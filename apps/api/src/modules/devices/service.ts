@@ -2,6 +2,7 @@ import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { devices, userSettings } from '../../db/schema/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
+import { decryptField, encryptField } from '../../lib/field-crypto.js';
 
 export type DeviceKind = 'sensor' | 'pen';
 export type DeviceStatus = 'active' | 'expiring' | 'expired' | 'ended';
@@ -84,7 +85,7 @@ export async function listDevices(
     .limit(opts.limit);
 
   const now = new Date();
-  return rows.map((row) => withStatus(row, now));
+  return rows.map((row) => withStatus({ ...row, note: decryptField(row.note) }, now));
 }
 
 export async function createDevice(
@@ -105,10 +106,10 @@ export async function createDevice(
       label: data.label ?? null,
       startedAt: data.startedAt,
       durationDays: data.durationDays,
-      note: data.note ?? null,
+      note: encryptField(data.note ?? null),
     })
     .returning();
-  return withStatus(row!, new Date());
+  return withStatus({ ...row!, note: decryptField(row!.note) }, new Date());
 }
 
 export async function updateDevice(
@@ -131,13 +132,13 @@ export async function updateDevice(
       ...(data.startedAt !== undefined ? { startedAt: data.startedAt } : {}),
       ...(data.durationDays !== undefined ? { durationDays: data.durationDays } : {}),
       ...(data.endedAt !== undefined ? { endedAt: data.endedAt } : {}),
-      ...(data.note !== undefined ? { note: data.note } : {}),
+      ...(data.note !== undefined ? { note: encryptField(data.note) } : {}),
       updatedAt: new Date(),
     })
     .where(and(eq(devices.id, id), eq(devices.userId, userId)))
     .returning();
   if (!row) throw new AppError(ErrorCode.NOT_FOUND);
-  return withStatus(row, new Date());
+  return withStatus({ ...row, note: decryptField(row.note) }, new Date());
 }
 
 export async function deleteDevice(userId: string, id: string): Promise<void> {
