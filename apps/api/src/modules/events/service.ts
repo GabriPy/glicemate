@@ -6,6 +6,7 @@ import {
   notes,
 } from '../../db/schema/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
+import { decryptField, encryptField } from '../../lib/field-crypto.js';
 
 export interface Range {
   from?: Date;
@@ -46,7 +47,7 @@ export async function listInsulin(
   if (range.from) conditions.push(gte(insulinDoses.takenAt, range.from));
   if (range.to) conditions.push(lte(insulinDoses.takenAt, range.to));
 
-  return db
+  const rows = await db
     .select({
       id: insulinDoses.id,
       units: insulinDoses.units,
@@ -58,6 +59,7 @@ export async function listInsulin(
     .where(and(...conditions))
     .orderBy(desc(insulinDoses.takenAt))
     .limit(range.limit);
+  return rows.map((r) => ({ ...r, note: decryptField(r.note) }));
 }
 
 export async function createInsulin(
@@ -70,11 +72,11 @@ export async function createInsulin(
       userId,
       units: data.units,
       kind: data.kind,
-      note: data.note ?? null,
+      note: encryptField(data.note ?? null),
       takenAt: data.takenAt,
     })
     .returning();
-  return row!;
+  return { ...row!, note: decryptField(row!.note) };
 }
 
 export async function updateInsulin(
@@ -87,13 +89,13 @@ export async function updateInsulin(
     .set({
       ...(data.units !== undefined ? { units: data.units } : {}),
       ...(data.kind !== undefined ? { kind: data.kind } : {}),
-      ...(data.note !== undefined ? { note: data.note } : {}),
+      ...(data.note !== undefined ? { note: encryptField(data.note) } : {}),
       ...(data.takenAt !== undefined ? { takenAt: data.takenAt } : {}),
     })
     .where(and(eq(insulinDoses.id, id), eq(insulinDoses.userId, userId)))
     .returning();
   if (!row) throw new AppError(ErrorCode.NOT_FOUND);
-  return row;
+  return { ...row, note: decryptField(row.note) };
 }
 
 export async function deleteInsulin(userId: string, id: string): Promise<void> {
@@ -111,7 +113,7 @@ export async function listCarbs(userId: string, range: Range): Promise<CarbRow[]
   if (range.from) conditions.push(gte(carbEntries.takenAt, range.from));
   if (range.to) conditions.push(lte(carbEntries.takenAt, range.to));
 
-  return db
+  const rows = await db
     .select({
       id: carbEntries.id,
       grams: carbEntries.grams,
@@ -122,6 +124,7 @@ export async function listCarbs(userId: string, range: Range): Promise<CarbRow[]
     .where(and(...conditions))
     .orderBy(desc(carbEntries.takenAt))
     .limit(range.limit);
+  return rows.map((r) => ({ ...r, note: decryptField(r.note) }));
 }
 
 export async function createCarbs(
@@ -133,11 +136,11 @@ export async function createCarbs(
     .values({
       userId,
       grams: data.grams,
-      note: data.note ?? null,
+      note: encryptField(data.note ?? null),
       takenAt: data.takenAt,
     })
     .returning();
-  return row!;
+  return { ...row!, note: decryptField(row!.note) };
 }
 
 export async function updateCarbs(
@@ -149,13 +152,13 @@ export async function updateCarbs(
     .update(carbEntries)
     .set({
       ...(data.grams !== undefined ? { grams: data.grams } : {}),
-      ...(data.note !== undefined ? { note: data.note } : {}),
+      ...(data.note !== undefined ? { note: encryptField(data.note) } : {}),
       ...(data.takenAt !== undefined ? { takenAt: data.takenAt } : {}),
     })
     .where(and(eq(carbEntries.id, id), eq(carbEntries.userId, userId)))
     .returning();
   if (!row) throw new AppError(ErrorCode.NOT_FOUND);
-  return row;
+  return { ...row, note: decryptField(row.note) };
 }
 
 export async function deleteCarbs(userId: string, id: string): Promise<void> {
@@ -173,12 +176,13 @@ export async function listNotes(userId: string, range: Range): Promise<NoteRow[]
   if (range.from) conditions.push(gte(notes.takenAt, range.from));
   if (range.to) conditions.push(lte(notes.takenAt, range.to));
 
-  return db
+  const rows = await db
     .select({ id: notes.id, text: notes.text, takenAt: notes.takenAt })
     .from(notes)
     .where(and(...conditions))
     .orderBy(desc(notes.takenAt))
     .limit(range.limit);
+  return rows.map((r) => ({ ...r, text: decryptField(r.text) ?? '' }));
 }
 
 export async function createNote(
@@ -187,9 +191,9 @@ export async function createNote(
 ): Promise<NoteRow> {
   const [row] = await db
     .insert(notes)
-    .values({ userId, text: data.text, takenAt: data.takenAt })
+    .values({ userId, text: encryptField(data.text) ?? '', takenAt: data.takenAt })
     .returning();
-  return row!;
+  return { ...row!, text: decryptField(row!.text) ?? '' };
 }
 
 export async function updateNote(
@@ -200,13 +204,13 @@ export async function updateNote(
   const [row] = await db
     .update(notes)
     .set({
-      ...(data.text !== undefined ? { text: data.text } : {}),
+      ...(data.text !== undefined ? { text: encryptField(data.text) ?? '' } : {}),
       ...(data.takenAt !== undefined ? { takenAt: data.takenAt } : {}),
     })
     .where(and(eq(notes.id, id), eq(notes.userId, userId)))
     .returning();
   if (!row) throw new AppError(ErrorCode.NOT_FOUND);
-  return row;
+  return { ...row, text: decryptField(row.text) ?? '' };
 }
 
 export async function deleteNote(userId: string, id: string): Promise<void> {

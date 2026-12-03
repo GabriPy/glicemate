@@ -26,6 +26,13 @@ const envSchema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(30),
   SESSION_IDLE_HOURS: z.coerce.number().int().positive().default(72),
 
+  // Cifratura applicativa dei campi sanitari liberi (busta "gmenc").
+  // Se DATA_ENCRYPTION_KEY non e' impostata si riusa ENCRYPTION_KEY.
+  DATA_ENCRYPTION_KEY: z.string().optional(),
+  DATA_ENCRYPTION_KEY_VERSION: z.coerce.number().int().positive().default(1),
+  // Chiave della versione precedente, presente solo durante una rotazione.
+  DATA_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
+
   EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().optional(),
@@ -83,6 +90,25 @@ function loadConfig(): AppConfig {
       'ENCRYPTION_KEY non valida: servono 32 byte in base64 (44 char) oppure 64 caratteri esadecimali.',
     );
     process.exit(1);
+  }
+
+  // Le chiavi di cifratura dei campi sanitari, se fornite, devono avere la
+  // stessa forma di ENCRYPTION_KEY (32 byte), altrimenti falliscono a runtime.
+  const isValidKey = (raw: string): boolean => {
+    const bytes = Buffer.from(raw, 'base64');
+    return bytes.length === 32 || /^[0-9a-fA-F]{64}$/.test(raw);
+  };
+  for (const [name, value] of [
+    ['DATA_ENCRYPTION_KEY', env.DATA_ENCRYPTION_KEY],
+    ['DATA_ENCRYPTION_KEY_PREVIOUS', env.DATA_ENCRYPTION_KEY_PREVIOUS],
+  ] as const) {
+    if (value && !isValidKey(value)) {
+      // eslint-disable-next-line no-console
+      console.error(
+        `${name} non valida: servono 32 byte in base64 (44 char) oppure 64 caratteri esadecimali.`,
+      );
+      process.exit(1);
+    }
   }
 
   return {
