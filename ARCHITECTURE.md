@@ -370,15 +370,16 @@ trattamento dei dati relativi alla salute, gestita dal modulo
   `revokedAt`).
 - **Effetti della revoca**: dopo la revoca **l'API blocca** nuove sincronizzazioni Gluroo e
   nuovi inserimenti di dati sanitari (insulina, carboidrati, note) restituendo
-  `CONSENT_REQUIRED`. I **dati già raccolti non vengono cancellati automaticamente**, in
-  attesa di definire e validare la procedura applicabile.
+  `CONSENT_REQUIRED`. I **dati già raccolti non vengono cancellati automaticamente**: restano
+  conservati salvo cancellazione dell'account (come dichiarato nell'Informativa privacy).
 - **Rinnovo**: se il testo cambia versione, lo stato segnala `requiresRenewal` e l'utente è
   invitato a prestare un nuovo consenso.
 
 > **Da verificare in sede legale.** La natura di servizio che tratta dati sanitari per sua
 > stessa finalità rende delicato il requisito di "consenso libero": va confermato con il
 > consulente se il consenso art. 9 sia la base corretta o se convenga un'altra base
-> giuridica, e se il testo oggi segnaposto sia adeguato (vedi §11).
+> giuridica. I testi legali (Informativa privacy e Termini) sono pubblicati nel sito e
+> versionati (vedi §11.2).
 
 **Ambito della condivisione caregiver.** La condivisione è **tutto-o-niente**: il caregiver
 autorizzato vede sempre fasce, ultima lettura, letture, timeline eventi e dispositivi
@@ -458,8 +459,8 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 
 ### 10.1 Dati del titolare e infrastruttura (da fornire)
 
-- **Titolare del trattamento**: soggetto giuridico (persona fisica, ditta individuale,
-  società), **ragione sociale, indirizzo, email di contatto privacy**.
+- **Titolare del trattamento**: **Gabriele Filippo Pili**, persona fisica (Italia);
+  **email di contatto privacy: `info@glicemate.it`**. Dati riportati nei testi pubblicati.
 - **Dove e in quale paese** è ospitato il servizio (es. server proprio / VPS / cloud). Per
   dati sanitari contano **sicurezza fisica, connettività e backup fuori sede** (un backup
   sullo stesso host non protegge da furto/guasto).
@@ -480,11 +481,11 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 
 ### 10.3 Da decidere ancora
 
-- **Retention dell'email del caregiver invitato** (terza persona, che potrebbe non essere
-  ancora utente): per quanto tempo conservarla se l'invito non viene accettato.
+- ~~Retention dell'email del caregiver invitato~~: **decisa a 7 giorni** se l'invito non
+  viene accettato (allineata al TTL dei token di invito), come dichiarato nella Informativa.
 - Se e dopo quanto **cancellare gli account inattivi**.
-- **Email di contatto privacy** e **procedura di risposta** alle richieste degli interessati
-  (entro 1 mese).
+- ~~Email di contatto privacy~~: **`info@glicemate.it`**; risposta alle richieste entro 1 mese
+  (prorogabile di 2 mesi in casi complessi), come dichiarato nella Informativa.
 
 ### 10.4 Adempimenti da non dimenticare
 
@@ -530,8 +531,10 @@ risolvere **prima** di dichiarare il servizio pronto per la produzione.
 - **Titolare del trattamento**: ragione sociale, indirizzo ed email di contatto privacy
   (§10.1).
 - **Testi legali definitivi**: Termini (`TERMS_VERSION`), Privacy (`PRIVACY_VERSION`) e
-  **testo del consenso sanitario** (`HEALTH_CONSENT_VERSION`, oggi `2026-01-draft`
-  segnaposto) — da redigere e **verificare in sede legale** (§7).
+  **testo del consenso sanitario** (`HEALTH_CONSENT_VERSION`) pubblicati nel sito
+  (versione `2026-12-03`), in italiano e inglese. Titolare: **Gabriele Filippo Pili**
+  (persona fisica, Italia), contatto `info@glicemate.it`; legge italiana con foro del
+  consumatore. Da **verificare in sede legale** prima del lancio (§7).
 - **Base giuridica dell'art. 9**: confermare col consulente che il **consenso esplicito**
   sia la base corretta per un servizio la cui finalità è proprio il trattamento di dati
   sanitari (§7).
