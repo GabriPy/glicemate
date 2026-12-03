@@ -158,8 +158,9 @@ async function main() {
   await tick();
   if (RUN_ONCE) return;
 
-  const timer = setInterval(tick, INTERVAL_HOURS * 3600 * 1000);
-  timer.unref?.();
+  // NB: il timer NON va "unref'd", altrimenti il processo terminerebbe subito
+  // dopo il primo backup e il container ripartirebbe in loop.
+  setInterval(tick, INTERVAL_HOURS * 3600 * 1000);
 }
 
 main().catch((err) => {

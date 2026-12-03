@@ -122,8 +122,9 @@ async function main() {
 
   await tick();
   if (process.argv.includes('--once')) return;
-  const timer = setInterval(tick, INTERVAL_HOURS * 3600 * 1000);
-  timer.unref?.();
+  // NB: il timer NON va "unref'd", altrimenti il processo terminerebbe subito
+  // dopo la prima verifica e il container ripartirebbe in loop.
+  setInterval(tick, INTERVAL_HOURS * 3600 * 1000);
 }
 
 main().catch((err) => {
