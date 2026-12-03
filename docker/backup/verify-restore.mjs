@@ -66,7 +66,7 @@ async function dropIsolatedDatabase() {
 }
 
 async function restoreInto(pgDatabase, file, key) {
-  const { child, done } = psqlRun(pgDatabase, ['-q', '-f', '-']);
+  const { child, done } = psqlRun(pgDatabase, ['-q', '-f', '-'], true);
   const gunzip = createGunzip();
   gunzip.pipe(child.stdin);
   const decrypted = decryptFileToStream(file, gunzip, key);

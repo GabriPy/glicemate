@@ -128,13 +128,17 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     '/auth/change-password',
-    { preHandler: app.requireAuth },
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
     async (request) => {
       const body = changePasswordSchema.parse(request.body);
       await authService.changePassword(
         request.currentUser!.id,
         body.currentPassword,
         body.newPassword,
+        request.currentSessionId ?? undefined,
       );
       return { ok: true };
     },
@@ -174,7 +178,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   // Cancellazione account (diritto all'oblio): richiede la password.
   app.delete(
     '/auth/account',
-    { preHandler: app.requireAuth },
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+    },
     async (request, reply) => {
       const body = deleteAccountSchema.parse(request.body);
       await authService.deleteAccount(request.currentUser!.id, body.password);

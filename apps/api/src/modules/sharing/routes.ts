@@ -29,20 +29,27 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Invita un caregiver via email (accesso in sola lettura).
-  app.post('/sharing/invite', auth, async (request) => {
-    const userId = request.currentUser!.id;
-    const body = inviteCaregiverSchema.parse(request.body);
-    const share = await inviteCaregiver(userId, body.email);
-    await logAudit({
-      actorUserId: userId,
-      action: 'sharing.invite',
-      resource: 'caregiver_share',
-      resourceId: share.id,
-      ipAddress: request.ip,
-      userAgent: request.headers['user-agent'] ?? null,
-    });
-    return { share };
-  });
+  app.post(
+    '/sharing/invite',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
+    },
+    async (request) => {
+      const userId = request.currentUser!.id;
+      const body = inviteCaregiverSchema.parse(request.body);
+      const share = await inviteCaregiver(userId, body.email);
+      await logAudit({
+        actorUserId: userId,
+        action: 'sharing.invite',
+        resource: 'caregiver_share',
+        resourceId: share.id,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+      return { share };
+    },
+  );
 
   // Revoca una condivisione.
   app.delete('/sharing/outgoing/:id', auth, async (request) => {

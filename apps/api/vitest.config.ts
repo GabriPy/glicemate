@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // I test di integrazione richiedono un PostgreSQL (vedi vitest.integration.config.ts).
+    exclude: ['**/node_modules/**', '**/dist/**', 'tests/integration/**'],
     env: {
       NODE_ENV: 'test',
       APP_NAME: 'Glicemate',

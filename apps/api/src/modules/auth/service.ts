@@ -403,6 +403,7 @@ export async function changePassword(
   userId: string,
   currentPassword: string,
   newPassword: string,
+  currentSessionId?: string,
 ): Promise<void> {
   const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   const user = rows[0];
@@ -423,6 +424,9 @@ export async function changePassword(
     .update(users)
     .set({ passwordHash, updatedAt: new Date() })
     .where(eq(users.id, userId));
+
+  // Cambiare password invalida le altre sessioni attive (mantiene quella in uso).
+  await revokeAllUserSessions(userId, currentSessionId);
 
   await logAudit({
     actorUserId: userId,

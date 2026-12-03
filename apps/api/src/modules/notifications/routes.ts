@@ -65,10 +65,17 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Invia una notifica di prova (push ed eventualmente email).
-  app.post('/notifications/test', auth, async (request) => {
-    const userId = request.currentUser!.id;
-    // Avviso di prova generico (senza dati sanitari); non aggiorna il cooldown.
-    const result = await dispatchGlucoseAlert(userId);
-    return { test: result };
-  });
+  app.post(
+    '/notifications/test',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+    },
+    async (request) => {
+      const userId = request.currentUser!.id;
+      // Avviso di prova generico (senza dati sanitari); non aggiorna il cooldown.
+      const result = await dispatchGlucoseAlert(userId);
+      return { test: result };
+    },
+  );
 }

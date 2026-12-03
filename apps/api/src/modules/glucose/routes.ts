@@ -20,57 +20,64 @@ export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Crea o aggiorna la connessione (credenziali cifrate a riposo).
-  app.put('/glucose/connection', auth, async (request) => {
-    const userId = request.currentUser!.id;
-    const body = upsertConnectionSchema.parse(request.body);
+  app.put(
+    '/glucose/connection',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
+    async (request) => {
+      const userId = request.currentUser!.id;
+      const body = upsertConnectionSchema.parse(request.body);
 
-    const creds: GlurooCredentials = {
-      ...(body.token ? { token: body.token } : {}),
-      ...(body.username ? { username: body.username } : {}),
-      ...(body.password ? { password: body.password } : {}),
-    };
-    const encrypted = encryptCredentials(creds);
-    const now = new Date();
+      const creds: GlurooCredentials = {
+        ...(body.token ? { token: body.token } : {}),
+        ...(body.username ? { username: body.username } : {}),
+        ...(body.password ? { password: body.password } : {}),
+      };
+      const encrypted = encryptCredentials(creds);
+      const now = new Date();
 
-    await db
-      .insert(glurooAccounts)
-      .values({
-        userId,
-        baseUrl: body.baseUrl,
-        credentialsEncrypted: encrypted,
-        enabled: true,
-        updatedAt: now,
-      })
-      .onConflictDoUpdate({
-        target: glurooAccounts.userId,
-        set: {
+      await db
+        .insert(glurooAccounts)
+        .values({
+          userId,
           baseUrl: body.baseUrl,
           credentialsEncrypted: encrypted,
           enabled: true,
-          lastSyncError: null,
           updatedAt: now,
-        },
+        })
+        .onConflictDoUpdate({
+          target: glurooAccounts.userId,
+          set: {
+            baseUrl: body.baseUrl,
+            credentialsEncrypted: encrypted,
+            enabled: true,
+            lastSyncError: null,
+            updatedAt: now,
+          },
+        });
+
+      await logAudit({
+        actorUserId: userId,
+        action: 'gluroo.connection.set',
+        resource: 'gluroo_account',
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
       });
 
-    await logAudit({
-      actorUserId: userId,
-      action: 'gluroo.connection.set',
-      resource: 'gluroo_account',
-      ipAddress: request.ip,
-      userAgent: request.headers['user-agent'] ?? null,
-    });
+      // Tentiamo subito un sync per dare feedback, ma non blocchiamo il salvataggio.
+      let sync: { ok: boolean; inserted?: number } = { ok: false };
+      try {
+        const result = await syncAccount(userId);
+        sync = { ok: true, inserted: result.inserted };
+      } catch {
+        sync = { ok: false };
+      }
 
-    // Tentiamo subito un sync per dare feedback, ma non blocchiamo il salvataggio.
-    let sync: { ok: boolean; inserted?: number } = { ok: false };
-    try {
-      const result = await syncAccount(userId);
-      sync = { ok: true, inserted: result.inserted };
-    } catch {
-      sync = { ok: false };
-    }
-
-    return { connection: await getConnection(userId), sync };
-  });
+      return { connection: await getConnection(userId), sync };
+    },
+  );
 
   // Rimuove la connessione (le letture gia' sincronizzate restano).
   app.delete('/glucose/connection', auth, async (request) => {
@@ -87,11 +94,18 @@ export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Sincronizzazione manuale.
-  app.post('/glucose/sync', auth, async (request) => {
-    const userId = request.currentUser!.id;
-    const result = await syncAccount(userId);
-    return { sync: { ok: true, ...result } };
-  });
+  app.post(
+    '/glucose/sync',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 20, timeWindow: '15 minutes' } },
+    },
+    async (request) => {
+      const userId = request.currentUser!.id;
+      const result = await syncAccount(userId);
+      return { sync: { ok: true, ...result } };
+    },
+  );
 
   // Letture in cache (filtri opzionali from/to, limit).
   app.get('/glucose/readings', auth, async (request) => {
