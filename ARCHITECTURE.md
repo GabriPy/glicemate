@@ -44,8 +44,9 @@ mock di Gluroo) e profilo `prod` (Caddy con HTTPS automatico).
 
 - **Privacy e sicurezza by design** (dati sanitari, GDPR art. 9).
 - **Tutto dockerizzato**: nessun servizio gestito fuori dalla propria infrastruttura.
-- **Nessuna risorsa esterna a runtime**, tranne: **provider glicemico (Gluroo)**, **server
-  SMTP** e **servizio di Web Push** (scelti e configurati dall'operatore).
+- **Nessuna risorsa esterna a runtime**, tranne: **provider glicemico (Gluroo)** dell'utente,
+  **server SMTP** scelto dall'operatore e il **servizio di Web Push del produttore del
+  browser** (Google/Apple/Mozilla, non scelto dall'operatore — vedi §5).
 - **i18n it/en fin dall'inizio**.
 - Timestamp sempre in **UTC**; glicemia canonica sempre in **mg/dL**.
 
@@ -169,6 +170,18 @@ automaticamente tutti i dati collegati.
 - La chiave (`ENCRYPTION_KEY`) **non è mai nel database**: vive in variabile d'ambiente.
 - Token monouso (verifica email, reset, inviti) salvati **solo come hash**.
 
+> **Limite attuale (importante per l'informativa).** La cifratura applicativa copre **solo**
+> credenziali Gluroo e segreto 2FA. I **dati sanitari** (glicemie, insulina, carboidrati,
+> note) sono memorizzati **in chiaro** nelle rispettive colonne. Le password sono hash
+> Argon2id; i token sono hash. Per poter scrivere "dati cifrati" nell'informativa serve:
+> 1. **cifratura del volume/disco** del database sul server (a livello di infrastruttura);
+> 2. valutare **cifratura a livello di colonna** per i campi liberi più sensibili (es. `notes`).
+>
+> Finché queste misure non sono attive, l'informativa deve descrivere i dati sanitari come
+> protetti da **controllo degli accessi, cifratura in transito (TLS) e hash dei token**, non
+> come cifrati a riposo.
+
+
 ### 4.4 Autorizzazione
 
 - Ogni rotta sui dati personali richiede autenticazione e filtra sempre per `user_id`.
@@ -181,18 +194,36 @@ automaticamente tutti i dati collegati.
 
 ## 5. Terze parti e trasferimenti
 
-Glicemate è progettato per funzionare interamente sulla propria infrastruttura. L'unico
-flusso verso l'esterno, e solo se configurato dall'operatore, è:
+Glicemate gira sulla propria infrastruttura. I flussi verso l'esterno sono:
 
-| Destinatario        | Dati inviati                                                   | Finalità                          |
-| ------------------- | ------------------------------------------------------------- | --------------------------------- |
-| **Provider Gluroo** | credenziali del provider (in uscita)                           | lettura delle glicemie dell'utente |
-| **Server SMTP**     | email transazionali (conferma, reset, inviti caregiver, avvisi) | recapito delle comunicazioni      |
-| **Servizio Web Push** | payload cifrato della notifica + endpoint                     | consegna delle notifiche push     |
+| Destinatario                | Dati inviati                                                   | Natura del rapporto |
+| --------------------------- | ------------------------------------------------------------- | ------------------- |
+| **Provider glicemico Gluroo** | credenziali del provider (in uscita, per leggere le glicemie) | **Servizio dell'utente**, non un responsabile del trattamento di Glicemate |
+| **Server SMTP** (scelto dall'operatore) | email transazionali (conferma, reset, inviti, avvisi) | Responsabile del trattamento (art. 28) |
+| **Servizio Web Push del browser** | payload della notifica cifrato end-to-end per il dispositivo + endpoint | **Infrastruttura del produttore del browser**, non scelta dall'operatore |
 
-Non sono integrati analytics, tracker, CDN o font esterni di default. L'informativa privacy
-dovrà indicare il titolare, il server di posta e l'eventuale provider push effettivamente
-scelti in fase di deploy.
+**Web Push.** La consegna delle notifiche push avviene tramite l'infrastruttura push del
+produttore del browser dell'utente (Google FCM per Chrome/Android, Apple per Safari/iOS,
+Mozilla per Firefox, ecc.). L'operatore **non** sceglie né controlla questi fornitori e non
+ha un accordo diretto con loro: sono possibili **trasferimenti extra-UE**, da dichiarare
+nell'informativa. Il payload è cifrato end-to-end verso il dispositivo, ma il **contenuto
+della notifica è visibile sul blocco schermo** del telefono.
+
+**Contenuto di email e push (dato sanitario in chiaro).** Gli avvisi glicemici **includono
+il valore** e la fascia (es. "146 mg/dL", "Glicemia alta") — vedi
+`renderGlucoseAlert` e il body push in `dispatchGlucoseAlert`. Questo significa che un
+**dato sanitario transita su SMTP, sui server push dei browser e appare sul blocco
+schermo**. Mitigazione consigliata (da implementare e poi dichiarare): testi **generici**
+("Glicemia fuori range, apri Glicemate") **senza valori**.
+
+**Gluroo — non affiliazione.** Gluroo è un servizio di terze parti **scelto dall'utente**,
+a cui l'utente autorizza Glicemate ad accedere tramite le proprie credenziali. Glicemate
+**non è affiliata a Gluroo**, non è responsabile della sua disponibilità né dei suoi dati.
+L'informativa deve includere una frase di non affiliazione e avvisare che il **token/credenziali
+concesse potrebbero avere più permessi della sola lettura**, raccomandando credenziali a
+privilegi minimi dove il provider le supporti.
+
+Non sono integrati analytics, tracker, CDN o font esterni di default.
 
 ---
 
@@ -203,13 +234,27 @@ scelti in fase di deploy.
 | Dati account e sanitari             | finché l'account esiste; rimossi in cascata alla cancellazione account |
 | Token monouso                       | fino a scadenza (24h / 60 min) o consumo                             |
 | Sessioni                            | fino a scadenza (30gg) o revoca                                      |
-| `audit_logs`                        | conservati secondo policy di sicurezza; `actor/target` → NULL se l'utente è cancellato |
-| Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` compresso (`.sql.gz`), da cifrare a riposo con la passphrase dedicata |
+| `audit_logs`                        | **nessuna retention automatica implementata** (vedi sotto); `actor/target` → NULL se l'utente è cancellato |
+| Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` compresso (`.sql.gz`), **non cifrato** allo stato attuale |
 | Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                 |
 
-La cancellazione account (`DELETE /api/auth/account`, con conferma password) revoca tutte le
-sessioni e rimuove l'utente; il `CASCADE` elimina letture, eventi, dispositivi, notifiche,
-condivisioni e consensi.
+**Cancellazione = hard delete.** `DELETE /api/auth/account` (con conferma password) revoca
+tutte le sessioni e rimuove **fisicamente** l'utente; il `CASCADE` elimina letture, eventi,
+dispositivi, notifiche, condivisioni e consensi. La colonna `users.deleted_at` **esiste ma
+non è mai valorizzata** da nessun codice: è un flag soft-delete dormiente, **non** usato dal
+flusso di cancellazione. Va rimosso o valorizzato con un senso preciso.
+
+**Backup e dati cancellati.** I backup conservano i dati **anche dopo** la cancellazione,
+per tutta la finestra di retention (default 30 giorni). L'informativa deve dichiararlo, con
+l'impegno a **non ripristinare** i dati di un utente cancellato e a **rieseguire la
+cancellazione** dopo un eventuale restore.
+
+**Gap di pulizia automatica.** Allo stato attuale **non esiste** alcun job che elimini token
+e sessioni scaduti, account **mai verificati** o `audit_logs` vecchi. Gli `audit_logs`
+contengono **IP e user agent** (dati personali) e cresceranno indefinitamente: serve definire
+una **retention** (es. 12 mesi) e implementare un job di pulizia schedulato. Finché non è
+fatto, l'informativa non può dichiarare tempi di conservazione per questi dati.
+
 
 ---
 
@@ -217,12 +262,28 @@ condivisioni e consensi.
 
 | Diritto GDPR                     | Implementazione                                                    |
 | -------------------------------- | ----------------------------------------------------------------- |
-| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un JSON completo (account, letture, eventi, dispositivi, condivisioni) |
+| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON** (account, letture, eventi, dispositivi, condivisioni). **Non** sono previsti CSV/PDF/AGP |
 | Rettifica (art. 16)              | modifica di impostazioni, eventi, dispositivi dal frontend         |
 | Cancellazione / oblio (art. 17)  | `DELETE /api/auth/account` con conferma password e cascata         |
 | Limitazione / opposizione        | disattivazione notifiche, revoca delle condivisioni caregiver      |
-| Consenso (art. 7)                | `consent_records` versionato (Termini + Privacy) alla registrazione |
+| Consenso (art. 7)                | `consent_records` versionato (**Termini + Privacy**) alla registrazione |
 | Revoca condivisione              | `DELETE /api/sharing/outgoing/:id`                                 |
+
+**Nota sui consensi.** `consent_records` copre **solo Termini e Privacy**. Alla
+registrazione ci sono tre spunte (età, Termini, Privacy) ma **manca un consenso esplicito e
+distinto per il trattamento dei dati sanitari** (art. 9.2.a), revocabile. Da aggiungere come
+spunta separata.
+
+**Ambito della condivisione caregiver.** La condivisione è **tutto-o-niente**: il caregiver
+autorizzato vede sempre fasce, ultima lettura, letture, timeline eventi e dispositivi
+([getSharedOverview](file:///c:/Users/02/Desktop/glicemate/apps/api/src/modules/sharing/service.ts)).
+Non è possibile scegliere l'ambito dei dati condivisi. Se si vuole granularità, va
+implementata e poi dichiarata.
+
+**Export.** L'export è **solo in formato JSON**; le esportazioni CSV/PDF e i report AGP
+(valutazione glicemica ambulatoriale) **non sono implementati** (l'AGP è descritto nella
+roadmap come visualizzazione in dashboard, non come export).
+
 
 ---
 
@@ -248,13 +309,52 @@ email, notifiche push, manifest PWA e container.
 
 ## 10. Punti da rifinire per l'informativa
 
-Elementi **placeholder** da completare con i dati reali del titolare prima della
-pubblicazione:
+### 10.1 Dati del titolare e infrastruttura (da fornire)
 
-- Identità/contatti del **titolare del trattamento** e del DPO (se nominato).
-- Provider **SMTP** e **Web Push** effettivamente usati e relativa localizzazione server.
-- Versione definitiva di **Termini** e **Privacy** (costanti `TERMS_VERSION` /
-  `PRIVACY_VERSION`).
-- Basi giuridiche e misure aggiuntive per i dati sanitari (art. 9.2).
-- Policy di conservazione degli `audit_logs` e delle procedure di risposta alle richieste
-  degli interessati.
+- **Titolare del trattamento**: soggetto giuridico (persona fisica, ditta individuale,
+  società), **ragione sociale, indirizzo, email di contatto privacy**.
+- **Dove e in quale paese** è ospitato il servizio (es. server proprio / VPS / cloud). Per
+  dati sanitari contano **sicurezza fisica, connettività e backup fuori sede** (un backup
+  sullo stesso host non protegge da furto/guasto).
+- **Provider SMTP** scelto, sua **localizzazione server** e **accordo art. 28**.
+- **Contatto per i diritti degli utenti** e procedura di risposta (entro 1 mese).
+- **Versione definitiva** di Termini e Privacy (costanti `TERMS_VERSION` / `PRIVACY_VERSION`).
+
+### 10.2 Decisioni da prendere
+
+- **Conservazione**: audit log (proposto 12 mesi), backup (default 30 giorni), e se
+  cancellare gli **account inattivi** (dopo quanto?).
+- **Età minima**: il default GDPR è 16; in Italia il consenso digitale vale dal **14° anno**
+  (da verificare con il Garante). Molti diabetici sono minorenni → decidere se fissare 14 o
+  16, oppure prevedere l'**account gestito da un genitore**.
+- **Retention dell'email del caregiver invitato** (terza persona, che potrebbe non essere
+  ancora utente): dichiarare come la si tratta e per quanto tempo la si conserva se l'invito
+  non viene accettato.
+
+### 10.3 Adempimenti da non dimenticare
+
+- **Base giuridica**: esecuzione del contratto (art. 6.1.b) per il servizio; **consenso
+  esplicito** (art. 9.2.a) per i **dati sanitari**.
+- **DPIA** (valutazione d'impatto): con dati sanitari su più utenti è molto probabile che sia
+  dovuta (elenco del Garante dell'11 ottobre 2018). Considerarla necessaria e redigerla.
+- **Registro dei trattamenti** (art. 30): con dati sanitari non occasionali **non** si applica
+  l'esenzione per le piccole realtà.
+- **Violazioni di dati (data breach)**: procedura scritta — notifica al Garante entro **72
+  ore** e comunicazione agli utenti se il rischio è elevato.
+- **Cookie**: solo cookie **tecnici** (sessione, CSRF) e preferenze locali; di norma niente
+  banner, ma **elencarli nell'informativa**.
+
+### 10.4 Gap tecnici che limitano quanto si può dichiarare
+
+Tabella riassuntiva di ciò che **non è ancora** implementato e che quindi l'informativa non
+può ancora affermare:
+
+| Affermazione che NON si può fare oggi        | Motivo / azione necessaria                          |
+| -------------------------------------------- | --------------------------------------------------- |
+| "I dati sanitari sono cifrati"               | cifratura applicativa solo per credenziali/TOTP → serve cifratura volume + (opz.) colonna |
+| "I backup sono cifrati"                      | `pg_dump | gzip`, nessuna cifratura                 |
+| "Conserviamo l'audit log per N mesi"         | manca retention e job di pulizia                    |
+| "Cancelliamo gli account non verificati"     | nessun job di pulizia                               |
+| "Consenso separato per i dati sanitari"      | manca la spunta dedicata (art. 9.2.a)               |
+| "Avvisi senza dati sensibili"                | email/push includono il valore glicemico            |
+
