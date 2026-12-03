@@ -12,6 +12,7 @@ import Checkbox from '@/components/ui/Checkbox.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
 import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
 import { sharingApi, type OutgoingShare, type IncomingShare } from '@/api/sharing';
+import { consentApi, type ConsentStatus } from '@/api/consent';
 import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push';
 import { ApiError } from '@/lib/api';
 import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
@@ -179,6 +180,47 @@ async function deleteAccount(): Promise<void> {
   }
 }
 
+// Consenso esplicito ai dati sanitari (art. 9 GDPR)
+const consent = ref<ConsentStatus | null>(null);
+const consentBusy = ref(false);
+const consentError = ref<string | null>(null);
+const consentNotice = ref<string | null>(null);
+
+async function loadConsent(): Promise<void> {
+  consent.value = await consentApi.get();
+}
+
+async function grantConsent(): Promise<void> {
+  consentBusy.value = true;
+  consentError.value = null;
+  consentNotice.value = null;
+  try {
+    await consentApi.grant();
+    consent.value = await consentApi.get();
+    consentNotice.value = t('consent.granted');
+  } catch (err) {
+    consentError.value = sharingErrorFrom(err);
+  } finally {
+    consentBusy.value = false;
+  }
+}
+
+async function revokeConsent(): Promise<void> {
+  if (!window.confirm(t('consent.revokeConfirm'))) return;
+  consentBusy.value = true;
+  consentError.value = null;
+  consentNotice.value = null;
+  try {
+    await consentApi.revoke();
+    consent.value = await consentApi.get();
+    consentNotice.value = t('consent.revoked');
+  } catch (err) {
+    consentError.value = sharingErrorFrom(err);
+  } finally {
+    consentBusy.value = false;
+  }
+}
+
 function applyPreferences(p: NotificationPreferences): void {
   notif.pushEnabled = p.pushEnabled;
   notif.emailAlertsEnabled = p.emailAlertsEnabled;
@@ -201,6 +243,7 @@ onMounted(async () => {
       settingsApi.get(),
       loadNotifications(),
       loadSharing(),
+      loadConsent(),
     ]);
     applySettings(settings);
   } catch (err) {
@@ -591,6 +634,71 @@ async function resetRanges(): Promise<void> {
             {{ t('sharing.export') }}
           </Button>
         </div>
+      </Card>
+
+      <Card class="space-y-4 p-6">
+        <h2 class="text-lg font-medium">{{ t('consent.title') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('consent.subtitle') }}</p>
+
+        <Alert v-if="consentError" variant="destructive">{{ consentError }}</Alert>
+        <Alert v-if="consentNotice" variant="success">{{ consentNotice }}</Alert>
+
+        <template v-if="consent">
+          <div class="rounded-md border border-input bg-surface-muted/50 p-3 text-sm">
+            <p v-if="consent.health.granted" class="text-muted-foreground">
+              {{ t('consent.statusGranted', { version: consent.health.version ?? '' }) }}
+            </p>
+            <p v-else class="text-muted-foreground">{{ t('consent.statusRevoked') }}</p>
+            <p v-if="consent.health.requiresRenewal" class="mt-1 text-destructive">
+              {{ t('consent.renewalNeeded') }}
+            </p>
+            <p class="mt-1 text-xs text-muted-foreground">
+              {{ t('consent.revokeConsequences') }}
+            </p>
+          </div>
+
+          <div>
+            <Button
+              v-if="consent.health.granted"
+              type="button"
+              variant="outline"
+              size="sm"
+              :loading="consentBusy"
+              @click="revokeConsent"
+            >
+              {{ t('consent.revoke') }}
+            </Button>
+            <Button
+              v-else
+              type="button"
+              size="sm"
+              :loading="consentBusy"
+              @click="grantConsent"
+            >
+              {{ t('consent.grant') }}
+            </Button>
+          </div>
+
+          <div v-if="consent.history.length" class="space-y-2">
+            <p class="text-sm font-medium">{{ t('consent.history') }}</p>
+            <ul class="divide-y divide-border rounded-md border border-input text-sm">
+              <li
+                v-for="item in consent.history"
+                :key="item.id"
+                class="flex items-center justify-between gap-3 p-3"
+              >
+                <span>{{ t(`consent.type_${item.type}`) }} &middot; v{{ item.version }}</span>
+                <span class="text-right text-xs text-muted-foreground">
+                  {{ new Date(item.acceptedAt).toLocaleString() }}
+                  <template v-if="item.revokedAt">
+                    <br />
+                    {{ t('consent.revokedOn', { date: new Date(item.revokedAt).toLocaleString() }) }}
+                  </template>
+                </span>
+              </li>
+            </ul>
+          </div>
+        </template>
       </Card>
 
       <Card class="space-y-4 border-destructive/40 p-6">

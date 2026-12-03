@@ -62,6 +62,8 @@
     "ageConfirm": "Confermo di avere almeno {age} anni",
     "acceptTerms": "Accetto i Termini di servizio",
     "acceptPrivacy": "Ho letto e accetto l'Informativa privacy",
+    "acceptHealth": "Acconsento al trattamento dei miei dati relativi alla salute",
+    "acceptHealthHint": "[TESTO IN PREPARAZIONE] Consenso separato, specifico e revocabile in qualsiasi momento dalle Impostazioni, per il trattamento di glicemia, insulina, carboidrati e note.",
     "passwordHint": "Almeno 10 caratteri, con lettere e numeri.",
     "logoutSuccess": "Sessione terminata."
   },
@@ -232,6 +234,24 @@
     "exportHint": "Scarica una copia completa dei tuoi dati in formato JSON.",
     "export": "Esporta i dati"
   },
+  "consent": {
+    "title": "Consenso ai dati sanitari",
+    "subtitle": "Gestisci il consenso esplicito al trattamento dei dati relativi alla salute.",
+    "statusGranted": "Consenso attivo (versione {version}).",
+    "statusRevoked": "Consenso revocato o assente.",
+    "renewalNeeded": "Il consenso si riferisce a una versione precedente del testo: e' necessaria una nuova accettazione.",
+    "revokeConsequences": "Revocando il consenso non potrai collegare o sincronizzare nuovi dati Gluroo ne' inserire nuovi dati sanitari. I dati gia' raccolti restano conservati finche' non sara' definita la procedura applicabile.",
+    "revoke": "Revoca il consenso",
+    "grant": "Concedi il consenso",
+    "granted": "Consenso concesso.",
+    "revoked": "Consenso revocato.",
+    "revokeConfirm": "Revocare il consenso al trattamento dei dati sanitari?",
+    "history": "Storico dei consensi",
+    "revokedOn": "revocato il {date}",
+    "type_terms": "Termini",
+    "type_privacy": "Privacy",
+    "type_health": "Dati sanitari"
+  },
   "account": {
     "deleteTitle": "Elimina account",
     "delete": "Elimina account",
@@ -286,6 +306,7 @@
     "USER_PASSWORD_TOO_WEAK": "La password non soddisfa i requisiti minimi.",
     "USER_MIN_AGE_REQUIRED": "Devi confermare l'eta' minima richiesta.",
     "USER_TERMS_NOT_ACCEPTED": "Devi accettare Termini e Informativa privacy.",
+    "CONSENT_REQUIRED": "Devi prestare il consenso al trattamento dei dati sanitari per usare questa funzione.",
     "TOKEN_INVALID": "Link non valido.",
     "TOKEN_EXPIRED": "Link scaduto. Richiedine uno nuovo.",
     "GLUROO_NOT_CONFIGURED": "Nessun provider glicemico configurato.",

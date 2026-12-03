@@ -19,6 +19,7 @@ export interface RegisterPayload {
   ageConfirmed: boolean;
   acceptedTerms: boolean;
   acceptedPrivacy: boolean;
+  acceptedHealth: boolean;
   locale?: string;
 }
 

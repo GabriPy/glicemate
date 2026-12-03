@@ -62,6 +62,8 @@
     "ageConfirm": "I confirm I am at least {age} years old",
     "acceptTerms": "I accept the Terms of Service",
     "acceptPrivacy": "I have read and accept the Privacy Policy",
+    "acceptHealth": "I consent to the processing of my health-related data",
+    "acceptHealthHint": "[TEXT IN PREPARATION] Separate, specific consent, revocable at any time from Settings, for the processing of glucose, insulin, carbs and notes.",
     "passwordHint": "At least 10 characters, with letters and numbers.",
     "logoutSuccess": "You have been signed out."
   },
@@ -232,6 +234,24 @@
     "exportHint": "Download a complete copy of your data as JSON.",
     "export": "Export data"
   },
+  "consent": {
+    "title": "Health data consent",
+    "subtitle": "Manage your explicit consent to the processing of health-related data.",
+    "statusGranted": "Consent active (version {version}).",
+    "statusRevoked": "Consent revoked or missing.",
+    "renewalNeeded": "The consent refers to a previous version of the text: a new acceptance is required.",
+    "revokeConsequences": "If you revoke consent you will not be able to connect or sync new Gluroo data or add new health data. Data already collected is kept until the applicable procedure is defined.",
+    "revoke": "Revoke consent",
+    "grant": "Grant consent",
+    "granted": "Consent granted.",
+    "revoked": "Consent revoked.",
+    "revokeConfirm": "Revoke consent to the processing of health data?",
+    "history": "Consent history",
+    "revokedOn": "revoked on {date}",
+    "type_terms": "Terms",
+    "type_privacy": "Privacy",
+    "type_health": "Health data"
+  },
   "account": {
     "deleteTitle": "Delete account",
     "delete": "Delete account",
@@ -286,6 +306,7 @@
     "USER_PASSWORD_TOO_WEAK": "The password does not meet the minimum requirements.",
     "USER_MIN_AGE_REQUIRED": "You must confirm the required minimum age.",
     "USER_TERMS_NOT_ACCEPTED": "You must accept the Terms and the Privacy Policy.",
+    "CONSENT_REQUIRED": "You must consent to the processing of health data to use this feature.",
     "TOKEN_INVALID": "Invalid link.",
     "TOKEN_EXPIRED": "Expired link. Please request a new one.",
     "GLUROO_NOT_CONFIGURED": "No glucose provider configured.",

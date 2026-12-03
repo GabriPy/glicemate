@@ -25,6 +25,7 @@ const confirmPassword = ref('');
 const ageConfirmed = ref(false);
 const acceptedTerms = ref(false);
 const acceptedPrivacy = ref(false);
+const acceptedHealth = ref(false);
 
 const error = ref<string | null>(null);
 const passwordReasons = ref<string[]>([]);
@@ -40,6 +41,7 @@ const canSubmit = computed(
     ageConfirmed.value &&
     acceptedTerms.value &&
     acceptedPrivacy.value &&
+    acceptedHealth.value &&
     username.value.length >= 3 &&
     email.value.includes('@'),
 );
@@ -58,6 +60,7 @@ async function onSubmit(): Promise<void> {
       ageConfirmed: ageConfirmed.value,
       acceptedTerms: acceptedTerms.value,
       acceptedPrivacy: acceptedPrivacy.value,
+      acceptedHealth: acceptedHealth.value,
       locale: currentLocale(),
     });
     await router.push({ name: 'verify-email', query: { email: email.value } });
@@ -163,6 +166,15 @@ async function onSubmit(): Promise<void> {
             (<RouterLink to="/privacy" class="text-primary hover:underline" target="_blank">
               {{ t('nav.privacy') }}
             </RouterLink>)
+          </span>
+        </label>
+        <label class="flex items-start gap-2 text-sm">
+          <Checkbox v-model="acceptedHealth" class="mt-0.5" />
+          <span>
+            {{ t('auth.acceptHealth') }}
+            <span class="block text-xs text-muted-foreground">
+              {{ t('auth.acceptHealthHint') }}
+            </span>
           </span>
         </label>
       </div>
