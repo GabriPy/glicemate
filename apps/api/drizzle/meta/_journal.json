@@ -15,6 +15,13 @@
       "when": 1796312590371,
       "tag": "0001_white_cerebro",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796312880142,
+      "tag": "0002_material_mongu",
+      "breakpoints": true
     }
   ]
 }
