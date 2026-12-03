@@ -1,0 +1,340 @@
+import { and, desc, eq, or } from 'drizzle-orm';
+import { db } from '../../db/index.js';
+import { caregiverShares, users } from '../../db/schema/index.js';
+import { AppError, ErrorCode } from '../../lib/errors.js';
+import { generateToken, sha256 } from '../../lib/crypto.js';
+import { config } from '../../config/index.js';
+import {
+  getEmailProvider,
+  renderCaregiverInvite,
+  toOutgoingEmail,
+} from '../../services/email/index.js';
+import { getLatest, getRanges, getReadings } from '../glucose/service.js';
+import { getTimeline } from '../events/service.js';
+import { listDevices } from '../devices/service.js';
+
+const INVITE_TTL_DAYS = 7;
+
+export interface OutgoingShare {
+  id: string;
+  invitedEmail: string;
+  status: string;
+  createdAt: Date;
+  acceptedAt: Date | null;
+  expiresAt: Date;
+  caregiver: { username: string; displayName: string | null } | null;
+}
+
+export interface IncomingShare {
+  id: string;
+  ownerUserId: string;
+  owner: { username: string; displayName: string | null };
+  acceptedAt: Date | null;
+}
+
+function ownerDisplay(row: { displayName: string | null; username: string }): string {
+  return row.displayName ?? row.username;
+}
+
+/** Condivisioni create dall'utente (verso i caregiver). */
+export async function listOutgoing(ownerId: string): Promise<OutgoingShare[]> {
+  const rows = await db
+    .select({
+      id: caregiverShares.id,
+      invitedEmail: caregiverShares.invitedEmail,
+      status: caregiverShares.status,
+      createdAt: caregiverShares.createdAt,
+      acceptedAt: caregiverShares.acceptedAt,
+      expiresAt: caregiverShares.expiresAt,
+      caregiverUsername: users.username,
+      caregiverDisplayName: users.displayName,
+    })
+    .from(caregiverShares)
+    .leftJoin(users, eq(users.id, caregiverShares.caregiverUserId))
+    .where(eq(caregiverShares.ownerUserId, ownerId))
+    .orderBy(desc(caregiverShares.createdAt));
+
+  return rows.map((r) => ({
+    id: r.id,
+    invitedEmail: r.invitedEmail,
+    status: r.status,
+    createdAt: r.createdAt,
+    acceptedAt: r.acceptedAt,
+    expiresAt: r.expiresAt,
+    caregiver:
+      r.status === 'accepted' && r.caregiverUsername
+        ? {
+            username: r.caregiverUsername,
+            displayName: r.caregiverDisplayName,
+          }
+        : null,
+  }));
+}
+
+/** Condivisioni ricevute (dove l'utente e' il caregiver). */
+export async function listIncoming(caregiverId: string): Promise<IncomingShare[]> {
+  const rows = await db
+    .select({
+      id: caregiverShares.id,
+      ownerUserId: caregiverShares.ownerUserId,
+      acceptedAt: caregiverShares.acceptedAt,
+      ownerUsername: users.username,
+      ownerDisplayName: users.displayName,
+    })
+    .from(caregiverShares)
+    .innerJoin(users, eq(users.id, caregiverShares.ownerUserId))
+    .where(
+      and(
+        eq(caregiverShares.caregiverUserId, caregiverId),
+        eq(caregiverShares.status, 'accepted'),
+      ),
+    )
+    .orderBy(desc(caregiverShares.acceptedAt));
+
+  return rows.map((r) => ({
+    id: r.id,
+    ownerUserId: r.ownerUserId,
+    owner: { username: r.ownerUsername, displayName: r.ownerDisplayName },
+    acceptedAt: r.acceptedAt,
+  }));
+}
+
+/**
+ * Invia un invito a un caregiver per l'indirizzo email indicato.
+ * Crea (o rinnova) una condivisione in attesa e spedisce l'email con il link.
+ */
+export async function inviteCaregiver(
+  ownerId: string,
+  email: string,
+): Promise<OutgoingShare> {
+  const normalized = email.trim().toLowerCase();
+
+  const ownerRows = await db
+    .select({ email: users.email, username: users.username, displayName: users.displayName, locale: users.locale })
+    .from(users)
+    .where(eq(users.id, ownerId))
+    .limit(1);
+  const owner = ownerRows[0];
+  if (!owner) throw new AppError(ErrorCode.NOT_FOUND);
+
+  if (owner.email.toLowerCase() === normalized) {
+    throw new AppError(ErrorCode.SHARE_SELF);
+  }
+
+  // Riusa un invito pendente verso lo stesso indirizzo (rinnova il token).
+  const existing = await db
+    .select()
+    .from(caregiverShares)
+    .where(
+      and(
+        eq(caregiverShares.ownerUserId, ownerId),
+        eq(caregiverShares.invitedEmail, normalized),
+        eq(caregiverShares.status, 'pending'),
+      ),
+    )
+    .limit(1);
+
+  const token = generateToken();
+  const tokenHash = sha256(token);
+  const expiresAt = new Date(Date.now() + INVITE_TTL_DAYS * 24 * 60 * 60 * 1000);
+
+  let shareId: string;
+  if (existing[0]) {
+    shareId = existing[0].id;
+    await db
+      .update(caregiverShares)
+      .set({ tokenHash, expiresAt })
+      .where(eq(caregiverShares.id, shareId));
+  } else {
+    const alreadyAccepted = await db
+      .select({ id: caregiverShares.id })
+      .from(caregiverShares)
+      .where(
+        and(
+          eq(caregiverShares.ownerUserId, ownerId),
+          eq(caregiverShares.invitedEmail, normalized),
+          eq(caregiverShares.status, 'accepted'),
+        ),
+      )
+      .limit(1);
+    if (alreadyAccepted[0]) throw new AppError(ErrorCode.SHARE_ALREADY);
+
+    const [created] = await db
+      .insert(caregiverShares)
+      .values({
+        ownerUserId: ownerId,
+        invitedEmail: normalized,
+        tokenHash,
+        expiresAt,
+      })
+      .returning();
+    shareId = created!.id;
+  }
+
+  const url = `${config.APP_BASE_URL}/caregiver/accept?token=${encodeURIComponent(token)}`;
+  const rendered = renderCaregiverInvite(owner.locale, ownerDisplay(owner), url);
+  try {
+    await getEmailProvider().send(toOutgoingEmail(normalized, rendered));
+  } catch {
+    // L'email e' best-effort: l'invito resta comunque creato e visibile.
+  }
+
+  const rows = await listOutgoing(ownerId);
+  return rows.find((r) => r.id === shareId)!;
+}
+
+/** Revoca una condivisione (solo il proprietario). */
+export async function revokeShare(ownerId: string, id: string): Promise<void> {
+  const rows = await db
+    .update(caregiverShares)
+    .set({ status: 'revoked' })
+    .where(and(eq(caregiverShares.id, id), eq(caregiverShares.ownerUserId, ownerId)))
+    .returning({ id: caregiverShares.id });
+  if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
+}
+
+/** Accetta un invito: collega il caregiver e attiva la condivisione. */
+export async function acceptInvite(
+  token: string,
+  caregiverUserId: string,
+): Promise<{ ownerUserId: string }> {
+  const tokenHash = sha256(token);
+  const rows = await db
+    .select()
+    .from(caregiverShares)
+    .where(eq(caregiverShares.tokenHash, tokenHash))
+    .limit(1);
+
+  const share = rows[0];
+  if (!share || share.status !== 'pending') {
+    throw new AppError(ErrorCode.TOKEN_INVALID);
+  }
+  if (share.expiresAt.getTime() < Date.now()) {
+    throw new AppError(ErrorCode.TOKEN_EXPIRED);
+  }
+  if (share.ownerUserId === caregiverUserId) {
+    throw new AppError(ErrorCode.SHARE_SELF);
+  }
+
+  await db
+    .update(caregiverShares)
+    .set({
+      caregiverUserId,
+      status: 'accepted',
+      acceptedAt: new Date(),
+      tokenHash: sha256(generateToken()),
+    })
+    .where(eq(caregiverShares.id, share.id));
+
+  return { ownerUserId: share.ownerUserId };
+}
+
+/** True se il caregiver ha accesso in sola lettura ai dati del proprietario. */
+export async function hasCaregiverAccess(
+  caregiverId: string,
+  ownerId: string,
+): Promise<boolean> {
+  const rows = await db
+    .select({ id: caregiverShares.id })
+    .from(caregiverShares)
+    .where(
+      and(
+        eq(caregiverShares.ownerUserId, ownerId),
+        eq(caregiverShares.caregiverUserId, caregiverId),
+        eq(caregiverShares.status, 'accepted'),
+      ),
+    )
+    .limit(1);
+  return Boolean(rows[0]);
+}
+
+export interface SharedOverview {
+  owner: { username: string; displayName: string | null };
+  ranges: Awaited<ReturnType<typeof getRanges>>;
+  latest: Awaited<ReturnType<typeof getLatest>>;
+  readings: Awaited<ReturnType<typeof getReadings>>;
+  timeline: Awaited<ReturnType<typeof getTimeline>>;
+  devices: Awaited<ReturnType<typeof listDevices>>;
+}
+
+/**
+ * Anteprima in sola lettura dei dati del proprietario, per il caregiver
+ * autorizzato. Non espone impostazioni, credenziali o dati di account.
+ */
+export async function getSharedOverview(ownerId: string): Promise<SharedOverview> {
+  const ownerRows = await db
+    .select({ username: users.username, displayName: users.displayName })
+    .from(users)
+    .where(eq(users.id, ownerId))
+    .limit(1);
+  const owner = ownerRows[0];
+  if (!owner) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const [ranges, latest, readings, timeline, devices] = await Promise.all([
+    getRanges(ownerId),
+    getLatest(ownerId),
+    getReadings(ownerId, { limit: 288 }),
+    getTimeline(ownerId, { limit: 100 }),
+    listDevices(ownerId, { limit: 50 }),
+  ]);
+
+  return {
+    owner: { username: owner.username, displayName: owner.displayName },
+    ranges,
+    latest,
+    readings,
+    timeline,
+    devices,
+  };
+}
+
+/** Esporta tutti i dati personali dell'utente (portabilita', GDPR art. 20). */
+export async function exportUserData(userId: string) {
+  const userRows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      username: users.username,
+      displayName: users.displayName,
+      locale: users.locale,
+      timezone: users.timezone,
+      createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const user = userRows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const [ranges, readings, timeline, devices, shares] = await Promise.all([
+    getRanges(userId),
+    getReadings(userId, { limit: 10000 }),
+    getTimeline(userId, { limit: 10000 }),
+    listDevices(userId, { limit: 1000 }),
+    db
+      .select({
+        id: caregiverShares.id,
+        invitedEmail: caregiverShares.invitedEmail,
+        status: caregiverShares.status,
+        createdAt: caregiverShares.createdAt,
+        acceptedAt: caregiverShares.acceptedAt,
+      })
+      .from(caregiverShares)
+      .where(
+        or(
+          eq(caregiverShares.ownerUserId, userId),
+          eq(caregiverShares.caregiverUserId, userId),
+        ),
+      ),
+  ]);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    account: user,
+    glucoseRanges: ranges,
+    readings,
+    events: timeline,
+    devices,
+    caregiverShares: shares,
+  };
+}

@@ -12,6 +12,7 @@ import {
 import { sessions } from './sessions.js';
 import { userSettings } from './settings.js';
 import { consentRecords } from './consent.js';
+import { caregiverShares } from './sharing.js';
 
 /**
  * Utenti. L'email e' l'identificativo di login; lo username e' univoco e
@@ -63,4 +64,6 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   sessions: many(sessions),
   consents: many(consentRecords),
   settings: one(userSettings),
+  sharedWithCaregivers: many(caregiverShares, { relationName: 'shareOwner' }),
+  caregiverFor: many(caregiverShares, { relationName: 'shareCaregiver' }),
 }));

@@ -20,5 +20,6 @@ export {
   renderVerifyEmail,
   renderResetPassword,
   renderGlucoseAlert,
+  renderCaregiverInvite,
   toOutgoingEmail,
 } from './templates.js';

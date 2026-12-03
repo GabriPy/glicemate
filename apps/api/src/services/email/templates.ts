@@ -25,6 +25,10 @@ interface TemplateStrings {
   resetFooter: string;
   ignoreNotice: string;
   footerRights: string;
+  inviteSubject: string;
+  inviteIntro: (name: string) => string;
+  inviteButton: string;
+  inviteFooter: string;
 }
 
 const STRINGS: Record<string, TemplateStrings> = {
@@ -40,6 +44,11 @@ const STRINGS: Record<string, TemplateStrings> = {
     ignoreNotice:
       'Se non hai richiesto questa operazione, puoi ignorare questa email.',
     footerRights: 'Hai ricevuto questa email perche\' e\' stata richiesta da un account su',
+    inviteSubject: `Invito a seguire una glicemia su ${config.APP_NAME}`,
+    inviteIntro: (name) =>
+      `${name} ti ha invitato a seguire i suoi dati glicemici in sola lettura su ${config.APP_NAME}. Accetta l'invito per accedere.`,
+    inviteButton: 'Accetta invito',
+    inviteFooter: 'Il link scade tra 7 giorni.',
   },
   en: {
     verifySubject: `Confirm your email address on ${config.APP_NAME}`,
@@ -53,6 +62,11 @@ const STRINGS: Record<string, TemplateStrings> = {
     ignoreNotice:
       'If you did not request this action, you can safely ignore this email.',
     footerRights: 'You received this email because it was requested by an account on',
+    inviteSubject: `Invitation to follow a glucose stream on ${config.APP_NAME}`,
+    inviteIntro: (name) =>
+      `${name} invited you to follow their glucose data in read-only mode on ${config.APP_NAME}. Accept the invitation to get access.`,
+    inviteButton: 'Accept invitation',
+    inviteFooter: 'The link expires in 7 days.',
   },
 };
 
@@ -138,6 +152,22 @@ export function toOutgoingEmail(
   rendered: RenderedTemplate,
 ): OutgoingEmail {
   return { to, subject: rendered.subject, text: rendered.text, html: rendered.html };
+}
+
+/** Invito a seguire i dati di un utente in sola lettura (caregiver). */
+export function renderCaregiverInvite(
+  locale: Locale,
+  ownerName: string,
+  url: string,
+): RenderedTemplate {
+  const s = stringsFor(locale);
+  const body = `<p>${escapeHtml(s.inviteIntro(ownerName))}</p>${button(url, s.inviteButton)}<p style="color:#8b93a1;font-size:13px;">${escapeHtml(s.inviteFooter)}</p>`;
+  const footer = `${escapeHtml(s.footerRights)} ${escapeHtml(config.APP_NAME)}.`;
+  return {
+    subject: s.inviteSubject,
+    text: `${s.inviteIntro(ownerName)}\n\n${url}\n\n${s.inviteFooter}`,
+    html: layout(body, footer),
+  };
 }
 
 /** Etichette di fascia usate negli avvisi glicemici. */

@@ -41,6 +41,10 @@ export const ErrorCode = {
 
   // Configurazione / feature non ancora disponibili
   NOT_IMPLEMENTED: 'NOT_IMPLEMENTED',
+
+  // Condivisione caregiver
+  SHARE_SELF: 'SHARE_SELF',
+  SHARE_ALREADY: 'SHARE_ALREADY',
 } as const;
 
 export type ErrorCodeType = (typeof ErrorCode)[keyof typeof ErrorCode];
@@ -77,6 +81,9 @@ const STATUS_BY_CODE: Record<ErrorCodeType, number> = {
   GLUROO_UNAVAILABLE: 502,
 
   NOT_IMPLEMENTED: 501,
+
+  SHARE_SELF: 400,
+  SHARE_ALREADY: 409,
 };
 
 /** Errore applicativo tipizzato. */
