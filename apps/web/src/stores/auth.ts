@@ -13,6 +13,11 @@ export const useAuthStore = defineStore('auth', () => {
     try {
       const { user: me } = await authApi.me();
       user.value = me;
+    } catch {
+      // API momentaneamente non raggiungibile: trattiamo l'utente come non
+      // autenticato, cosi' il guard del router reindirizza al login invece di
+      // abortire la navigazione (che lascerebbe topbar + pagina vuota).
+      user.value = null;
     } finally {
       initialized.value = true;
     }
