@@ -48,21 +48,38 @@ services:
       - "${HTTP_PORT:-80}:80"
     networks: [glicemate]
 
-  # Backup periodico del database (pg_dump + retention).
+  # Backup periodico cifrato (pg_dump + gzip + AES-256-GCM) con retention.
   backup:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
     restart: unless-stopped
     env_file: [.env]
     environment:
-      BACKUP_INTERVAL_HOURS: "24"
+      BACKUP_INTERVAL_HOURS: "${BACKUP_INTERVAL_HOURS:-24}"
       BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-30}"
     depends_on:
       glicemate-db:
         condition: service_healthy
     volumes:
-      - ./docker/backup/backup.sh:/usr/local/bin/backup.sh:ro
       - ./backups:/backups
-    entrypoint: ["sh", "/usr/local/bin/backup.sh"]
+    networks: [glicemate]
+
+  # Verifica periodica di ripristino su un database isolato.
+  backup-restore-check:
+    build:
+      context: .
+      dockerfile: docker/backup/Dockerfile
+    restart: unless-stopped
+    env_file: [.env]
+    environment:
+      BACKUP_RESTORE_CHECK_INTERVAL_HOURS: "${BACKUP_RESTORE_CHECK_INTERVAL_HOURS:-168}"
+    depends_on:
+      glicemate-db:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    command: ["verify-restore.mjs"]
     networks: [glicemate]
 
 volumes:
