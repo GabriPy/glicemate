@@ -320,18 +320,25 @@ email, notifiche push, manifest PWA e container.
 - **Contatto per i diritti degli utenti** e procedura di risposta (entro 1 mese).
 - **Versione definitiva** di Termini e Privacy (costanti `TERMS_VERSION` / `PRIVACY_VERSION`).
 
-### 10.2 Decisioni da prendere
+### 10.2 Decisioni prese
 
-- **Conservazione**: audit log (proposto 12 mesi), backup (default 30 giorni), e se
-  cancellare gli **account inattivi** (dopo quanto?).
-- **Età minima**: il default GDPR è 16; in Italia il consenso digitale vale dal **14° anno**
-  (da verificare con il Garante). Molti diabetici sono minorenni → decidere se fissare 14 o
-  16, oppure prevedere l'**account gestito da un genitore**.
+- **Età minima: 16 anni.** Coerente con il default già presente nel codice (`APP_MIN_AGE=16`
+  in API e frontend). L'informativa deve riportare la soglia e l'eventuale gestione di account
+  per minori non prevista.
+- **Hosting: server proprio (Radxa) in casa.** L'informativa dichiara l'ubicazione; restano
+  raccomandati **backup fuori sede**, sicurezza fisica e continuità di connettività.
+- **Retention `audit_logs`: 12 mesi.** Da **implementare**: serve un job schedulato che
+  elimini le voci più vecchie di 12 mesi (oggi non esiste — vedi §6 e §10.5).
+
+### 10.3 Da decidere ancora
+
 - **Retention dell'email del caregiver invitato** (terza persona, che potrebbe non essere
-  ancora utente): dichiarare come la si tratta e per quanto tempo la si conserva se l'invito
-  non viene accettato.
+  ancora utente): per quanto tempo conservarla se l'invito non viene accettato.
+- Se e dopo quanto **cancellare gli account inattivi**.
+- **Provider SMTP**, **email di contatto privacy** e **procedura di risposta** alle richieste
+  degli interessati (entro 1 mese).
 
-### 10.3 Adempimenti da non dimenticare
+### 10.4 Adempimenti da non dimenticare
 
 - **Base giuridica**: esecuzione del contratto (art. 6.1.b) per il servizio; **consenso
   esplicito** (art. 9.2.a) per i **dati sanitari**.
@@ -344,7 +351,7 @@ email, notifiche push, manifest PWA e container.
 - **Cookie**: solo cookie **tecnici** (sessione, CSRF) e preferenze locali; di norma niente
   banner, ma **elencarli nell'informativa**.
 
-### 10.4 Gap tecnici che limitano quanto si può dichiarare
+### 10.5 Gap tecnici che limitano quanto si può dichiarare
 
 Tabella riassuntiva di ciò che **non è ancora** implementato e che quindi l'informativa non
 può ancora affermare:
