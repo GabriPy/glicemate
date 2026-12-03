@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { BellOff, BellRing, Download, Eye, Loader2, RotateCcw, Send, Trash2, UserPlus } from 'lucide-vue-next';
+import { BellOff, BellRing, Download, Eye, Loader2, RotateCcw, Send, Trash2, TriangleAlert, UserPlus } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
@@ -16,10 +16,12 @@ import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/pus
 import { ApiError } from '@/lib/api';
 import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
 import { useTheme, type Theme } from '@/composables/useTheme';
+import { useAuthStore } from '@/stores/auth';
 import { fromMgdl, toMgdl } from '@/lib/glucose';
 
 const { t } = useI18n();
 const { setTheme } = useTheme();
+const auth = useAuthStore();
 const router = useRouter();
 
 const loading = ref(true);
@@ -155,6 +157,26 @@ async function exportData(): Promise<void> {
 
 function statusKey(status: string): string {
   return `sharing.status_${status}`;
+}
+
+// Cancellazione account
+const deletePassword = ref('');
+const deleting = ref(false);
+const deleteError = ref<string | null>(null);
+const showDeleteConfirm = ref(false);
+
+async function deleteAccount(): Promise<void> {
+  if (!deletePassword.value) return;
+  deleting.value = true;
+  deleteError.value = null;
+  try {
+    await auth.deleteAccount(deletePassword.value);
+    await router.push({ name: 'login' });
+  } catch (err) {
+    deleteError.value = sharingErrorFrom(err);
+  } finally {
+    deleting.value = false;
+  }
 }
 
 function applyPreferences(p: NotificationPreferences): void {
@@ -569,6 +591,44 @@ async function resetRanges(): Promise<void> {
             {{ t('sharing.export') }}
           </Button>
         </div>
+      </Card>
+
+      <Card class="space-y-4 border-destructive/40 p-6">
+        <h2 class="flex items-center gap-2 text-lg font-medium text-destructive">
+          <TriangleAlert class="h-5 w-5" />
+          {{ t('account.deleteTitle') }}
+        </h2>
+        <p class="text-sm text-muted-foreground">{{ t('account.deleteHint') }}</p>
+
+        <Alert v-if="deleteError" variant="destructive">{{ deleteError }}</Alert>
+
+        <div v-if="!showDeleteConfirm">
+          <Button type="button" variant="destructive" size="sm" @click="showDeleteConfirm = true">
+            <Trash2 class="h-4 w-4" />
+            {{ t('account.delete') }}
+          </Button>
+        </div>
+        <form v-else class="space-y-3" @submit.prevent="deleteAccount">
+          <div class="space-y-2">
+            <Label for="deletePassword">{{ t('account.password') }}</Label>
+            <Input
+              id="deletePassword"
+              v-model="deletePassword"
+              type="password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+          <div class="flex gap-2">
+            <Button type="submit" variant="destructive" :loading="deleting" :disabled="!deletePassword">
+              <Trash2 class="h-4 w-4" />
+              {{ t('account.confirmDelete') }}
+            </Button>
+            <Button type="button" variant="outline" @click="showDeleteConfirm = false">
+              {{ t('common.cancel') }}
+            </Button>
+          </div>
+        </form>
       </Card>
 
       <div class="flex justify-end">

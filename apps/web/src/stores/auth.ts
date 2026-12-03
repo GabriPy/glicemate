@@ -35,6 +35,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function deleteAccount(password: string): Promise<void> {
+    await authApi.deleteAccount(password);
+    user.value = null;
+  }
+
   return {
     user,
     initialized,
@@ -44,5 +49,6 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     logout,
+    deleteAccount,
   };
 });

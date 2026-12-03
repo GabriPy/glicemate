@@ -232,6 +232,13 @@
     "exportHint": "Download a complete copy of your data as JSON.",
     "export": "Export data"
   },
+  "account": {
+    "deleteTitle": "Delete account",
+    "delete": "Delete account",
+    "deleteHint": "Permanently delete your account and all linked data (readings, events, devices, notifications and shares). This action cannot be undone.",
+    "password": "Confirm with your password",
+    "confirmDelete": "Delete permanently"
+  },
   "privacy": {
     "title": "Privacy Policy",
     "draftNotice": "Placeholder document: the final legal text will be published separately.",

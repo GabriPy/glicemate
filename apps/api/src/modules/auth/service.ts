@@ -18,6 +18,7 @@ import {
 } from '../../lib/password.js';
 import { decryptString, encryptString, generateToken, sha256 } from '../../lib/crypto.js';
 import { logAudit } from '../../lib/audit.js';
+import { revokeAllUserSessions } from './session.js';
 import {
   getEmailProvider,
   renderResetPassword,
@@ -376,7 +377,6 @@ export async function resetPassword(
     .where(eq(users.id, record.userId));
 
   // Per sicurezza, invalida tutte le sessioni attive.
-  const { revokeAllUserSessions } = await import('./session.js');
   await revokeAllUserSessions(record.userId);
 
   await logAudit({
@@ -415,6 +415,33 @@ export async function changePassword(
   await logAudit({
     actorUserId: userId,
     action: 'auth.password_changed',
+    resource: 'user',
+    resourceId: userId,
+  });
+}
+
+/**
+ * Cancella l'account e tutti i dati collegati (diritto all'oblio, GDPR).
+ * Richiede la password per confermare. La cancellazione a cascata delle FK
+ * rimuove letture, eventi, dispositivi, notifiche, condivisioni e consensi.
+ */
+export async function deleteAccount(
+  userId: string,
+  password: string,
+): Promise<void> {
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
+  await revokeAllUserSessions(userId);
+  await db.delete(users).where(eq(users.id, userId));
+
+  // La voce di audit resta (actor_user_id verra' impostato a NULL).
+  await logAudit({
+    action: 'auth.account_deleted',
     resource: 'user',
     resourceId: userId,
   });

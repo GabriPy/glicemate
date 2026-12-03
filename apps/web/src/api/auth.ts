@@ -62,4 +62,10 @@ export const authApi = {
       method: 'POST',
       body: { token, password },
     }),
+
+  deleteAccount: (password: string) =>
+    apiRequest<{ ok: true }>('/auth/account', {
+      method: 'DELETE',
+      body: { password },
+    }),
 };

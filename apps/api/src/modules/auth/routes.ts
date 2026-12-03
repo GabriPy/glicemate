@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   changePasswordSchema,
+  deleteAccountSchema,
   disableTotpSchema,
   emailOnlySchema,
   loginSchema,
@@ -166,6 +167,18 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       const body = disableTotpSchema.parse(request.body);
       await authService.disableTotp(request.currentUser!.id, body.password);
+      return { ok: true };
+    },
+  );
+
+  // Cancellazione account (diritto all'oblio): richiede la password.
+  app.delete(
+    '/auth/account',
+    { preHandler: app.requireAuth },
+    async (request, reply) => {
+      const body = deleteAccountSchema.parse(request.body);
+      await authService.deleteAccount(request.currentUser!.id, body.password);
+      reply.clearCookie(COOKIE_NAMES.session, { path: '/' });
       return { ok: true };
     },
   );

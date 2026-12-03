@@ -232,6 +232,13 @@
     "exportHint": "Scarica una copia completa dei tuoi dati in formato JSON.",
     "export": "Esporta i dati"
   },
+  "account": {
+    "deleteTitle": "Elimina account",
+    "delete": "Elimina account",
+    "deleteHint": "Elimina definitivamente il tuo account e tutti i dati collegati (letture, eventi, dispositivi, notifiche e condivisioni). L'operazione non e' reversibile.",
+    "password": "Conferma con la password",
+    "confirmDelete": "Elimina definitivamente"
+  },
   "privacy": {
     "title": "Informativa privacy",
     "draftNotice": "Documento segnaposto: il testo legale definitivo sara' pubblicato separatamente.",

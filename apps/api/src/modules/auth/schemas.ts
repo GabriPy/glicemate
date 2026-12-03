@@ -47,5 +47,9 @@ export const disableTotpSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const deleteAccountSchema = z.object({
+  password: z.string().min(1).max(200),
+});
+
 export type RegisterBody = z.infer<typeof registerSchema>;
 export type LoginBody = z.infer<typeof loginSchema>;
