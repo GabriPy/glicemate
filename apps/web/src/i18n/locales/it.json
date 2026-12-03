@@ -85,7 +85,7 @@
     "acceptTerms": "Accetto i Termini di servizio",
     "acceptPrivacy": "Ho letto e accetto l'Informativa privacy",
     "acceptHealth": "Acconsento al trattamento dei miei dati relativi alla salute",
-    "acceptHealthHint": "[TESTO IN PREPARAZIONE] Consenso separato, specifico e revocabile in qualsiasi momento dalle Impostazioni, per il trattamento di glicemia, insulina, carboidrati e note.",
+    "acceptHealthHint": "Consenso separato, specifico e revocabile in qualsiasi momento dalle Impostazioni, per il trattamento di glicemia, insulina, carboidrati e note.",
     "passwordHint": "Almeno 10 caratteri, con lettere e numeri.",
     "logoutSuccess": "Sessione terminata."
   },
@@ -262,7 +262,7 @@
     "statusGranted": "Consenso attivo (versione {version}).",
     "statusRevoked": "Consenso revocato o assente.",
     "renewalNeeded": "Il consenso si riferisce a una versione precedente del testo: e' necessaria una nuova accettazione.",
-    "revokeConsequences": "Revocando il consenso non potrai collegare o sincronizzare nuovi dati Gluroo ne' inserire nuovi dati sanitari. I dati gia' raccolti restano conservati finche' non sara' definita la procedura applicabile.",
+    "revokeConsequences": "Revocando il consenso non potrai collegare o sincronizzare nuovi dati dal provider glicemico ne' inserire nuovi dati sanitari. I dati gia' raccolti restano conservati, salvo cancellazione dell'account.",
     "revoke": "Revoca il consenso",
     "grant": "Concedi il consenso",
     "granted": "Consenso concesso.",
@@ -282,30 +282,10 @@
     "confirmDelete": "Elimina definitivamente"
   },
   "privacy": {
-    "title": "Informativa privacy",
-    "draftNotice": "Documento segnaposto: il testo legale definitivo sara' pubblicato separatamente.",
-    "sectionsTitle": "Sezioni previste",
-    "section1": "Titolare del trattamento",
-    "section2": "Categorie di dati trattati",
-    "section3": "Finalita' e base giuridica",
-    "section4": "Destinatari e trasferimenti",
-    "section5": "Conservazione dei dati",
-    "section6": "Diritti dell'interessato",
-    "section7": "Cookie e storage locale",
-    "section8": "Contatti"
+    "title": "Informativa privacy"
   },
   "terms": {
-    "title": "Termini di servizio",
-    "draftNotice": "Documento segnaposto: il testo legale definitivo sara' pubblicato separatamente.",
-    "sectionsTitle": "Sezioni previste",
-    "section1": "Descrizione del servizio",
-    "section2": "Limitazioni e avvertenze mediche",
-    "section3": "Account e responsabilita' dell'utente",
-    "section4": "Uso accettabile",
-    "section5": "Sospensione e cessazione",
-    "section6": "Limitazioni di responsabilita'",
-    "section7": "Modifiche ai termini",
-    "section8": "Legge applicabile e contatti"
+    "title": "Termini di servizio"
   },
   "errors": {
     "INTERNAL_ERROR": "Si e' verificato un errore imprevisto. Riprova piu' tardi.",
