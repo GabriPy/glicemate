@@ -39,9 +39,9 @@ const privacyPoints = [
 
 <template>
   <div class="relative">
-    <!-- Sfondo decorativo: aloni morbidi e sfuocati dietro l'hero (nessuna risorsa esterna). -->
+    <!-- Sfondo decorativo full-bleed: aloni morbidi dietro l'hero (nessuna risorsa esterna). -->
     <div
-      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden"
+      class="pointer-events-none absolute left-1/2 top-0 -z-10 h-[34rem] w-screen -translate-x-1/2 overflow-hidden"
     >
       <div
         class="absolute left-1/2 top-[-12rem] h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-primary/25 blur-[120px]"

@@ -12,7 +12,7 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col">
+  <div class="flex min-h-screen flex-col overflow-x-clip">
     <header class="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
       <div class="container flex h-16 items-center justify-between gap-4">
         <RouterLink to="/welcome" class="shrink-0">
