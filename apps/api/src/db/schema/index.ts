@@ -5,5 +5,6 @@ export * from './settings.js';
 export * from './glucose.js';
 export * from './events.js';
 export * from './devices.js';
+export * from './notifications.js';
 export * from './consent.js';
 export * from './audit.js';

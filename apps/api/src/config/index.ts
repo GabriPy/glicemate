@@ -44,6 +44,7 @@ const envSchema = z.object({
 
   GLUROO_MOCK_BASE_URL: z.string().optional(),
   GLUROO_SYNC_INTERVAL_MINUTES: z.coerce.number().int().positive().default(2),
+  ALERT_CHECK_INTERVAL_MINUTES: z.coerce.number().int().positive().default(5),
 });
 
 export type AppConfig = z.infer<typeof envSchema> & {

@@ -16,4 +16,9 @@ export function getEmailProvider(): EmailProvider {
 }
 
 export type { EmailProvider, OutgoingEmail } from './types.js';
-export { renderVerifyEmail, renderResetPassword, toOutgoingEmail } from './templates.js';
+export {
+  renderVerifyEmail,
+  renderResetPassword,
+  renderGlucoseAlert,
+  toOutgoingEmail,
+} from './templates.js';

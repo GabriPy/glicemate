@@ -139,3 +139,63 @@ export function toOutgoingEmail(
 ): OutgoingEmail {
   return { to, subject: rendered.subject, text: rendered.text, html: rendered.html };
 }
+
+/** Etichette di fascia usate negli avvisi glicemici. */
+const ALERT_BANDS: Record<string, Record<string, string>> = {
+  it: {
+    very_low: 'Glicemia molto bassa',
+    low: 'Glicemia bassa',
+    high: 'Glicemia alta',
+    very_high: 'Glicemia molto alta',
+  },
+  en: {
+    very_low: 'Very low glucose',
+    low: 'Low glucose',
+    high: 'High glucose',
+    very_high: 'Very high glucose',
+  },
+};
+
+const ALERT_STRINGS: Record<
+  string,
+  { subject: (band: string) => string; intro: (band: string, value: string) => string; action: string; notice: string }
+> = {
+  it: {
+    subject: (band) => `${band} su ${config.APP_NAME}`,
+    intro: (band, value) =>
+      `Abbiamo rilevato un valore glicemico di ${value} (${band.toLowerCase()}).`,
+    action: 'Apri la dashboard',
+    notice:
+      'Questo avviso non sostituisce gli allarmi del sensore e non fornisce consigli di dosaggio.',
+  },
+  en: {
+    subject: (band) => `${band} on ${config.APP_NAME}`,
+    intro: (band, value) =>
+      `We detected a glucose value of ${value} (${band.toLowerCase()}).`,
+    action: 'Open the dashboard',
+    notice:
+      'This alert does not replace your sensor alarms and provides no dosing advice.',
+  },
+};
+
+/**
+ * Avviso glicemico (fuori range). `valueText` e' gia' formattato nell'unita'
+ * scelta dall'utente; `bandKey` e' la fascia clinica canonica.
+ */
+export function renderGlucoseAlert(
+  locale: Locale,
+  valueText: string,
+  bandKey: string,
+  url: string,
+): RenderedTemplate {
+  const s = ALERT_STRINGS[locale] ?? ALERT_STRINGS.it!;
+  const bandMap = ALERT_BANDS[locale] ?? ALERT_BANDS.it!;
+  const band = bandMap[bandKey] ?? bandMap.high!;
+  const body = `<p>${escapeHtml(s.intro(band, valueText))}</p>${button(url, s.action)}<p style="color:#8b93a1;font-size:13px;">${escapeHtml(s.notice)}</p>`;
+  const footer = `${escapeHtml(s.notice)} ${escapeHtml(config.APP_NAME)}.`;
+  return {
+    subject: s.subject(band),
+    text: `${s.intro(band, valueText)}\n\n${url}\n\n${s.notice}`,
+    html: layout(body, footer),
+  };
+}

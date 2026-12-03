@@ -1,5 +1,6 @@
 import { relations } from 'drizzle-orm';
 import {
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -58,6 +59,16 @@ export const userSettings = pgTable('user_settings', {
   penOpenShelfLifeDaysDefault: integer('pen_open_shelf_life_days_default')
     .notNull()
     .default(28),
+
+  // Notifiche (Fase 5): push web e avvisi email sugli eventi glicemici.
+  pushEnabled: boolean('push_enabled').notNull().default(false),
+  emailAlertsEnabled: boolean('email_alerts_enabled').notNull().default(false),
+  // Intervallo minimo tra due avvisi consecutivi (anti-spam).
+  alertCooldownMinutes: integer('alert_cooldown_minutes').notNull().default(30),
+  // Fascia di silenzio (formato "HH:MM", ora locale dell'utente). Null = attiva.
+  quietHoursStart: text('quiet_hours_start'),
+  quietHoursEnd: text('quiet_hours_end'),
+  lastAlertSentAt: timestamp('last_alert_sent_at', { withTimezone: true }),
 
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()
