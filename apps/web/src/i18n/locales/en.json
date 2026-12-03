@@ -2,6 +2,28 @@
   "app": {
     "tagline": "Your companion for blood glucose"
   },
+  "landing": {
+    "title": "Welcome",
+    "badge": "Privacy and security by design",
+    "heroTitle": "Keep your glucose under control, with your data kept safe",
+    "heroSubtitle": "Glicemate imports readings from your sensor, records insulin, carbs and notes, and alerts you when values leave your ranges. Share read-only access with the people close to you.",
+    "ctaPrimary": "Create your account",
+    "ctaSecondary": "Sign in",
+    "featuresTitle": "What you can do",
+    "f1Title": "Real-time glucose",
+    "f1Text": "Automatically import readings from your Gluroo/Nightscout server and follow trends over time.",
+    "f2Title": "Insulin, carbs and notes",
+    "f2Text": "Record boluses, basal, carbs and annotations to reconstruct each day.",
+    "f3Title": "Devices and expiry",
+    "f3Text": "Keep track of sensors and pens with their application and expiry dates.",
+    "f4Title": "Timely alerts",
+    "f4Text": "Push and email notifications when glucose leaves your ranges, without sending sensitive values in the messages.",
+    "privacyTitle": "Your health data, handled with care",
+    "privacyText": "Health is sensitive personal data. Glicemate is designed around privacy and security by design, in line with the GDPR.",
+    "privacyPoint1": "Explicit, specific and revocable consent for health data",
+    "privacyPoint2": "Encrypted backups and a protected session on a private server",
+    "privacyPoint3": "Export or delete your data at any time"
+  },
   "common": {
     "loading": "Loading...",
     "save": "Save",

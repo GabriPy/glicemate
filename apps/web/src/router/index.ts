@@ -5,6 +5,12 @@ import { APP_NAME } from '@/lib/branding';
 
 const routes: RouteRecordRaw[] = [
   {
+    path: '/welcome',
+    name: 'landing',
+    component: () => import('@/pages/LandingPage.vue'),
+    meta: { publicLayout: true, titleKey: 'landing.title' },
+  },
+  {
     path: '/',
     name: 'dashboard',
     component: () => import('@/pages/DashboardPage.vue'),
@@ -99,7 +105,7 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
-    return { name: 'login', query: { redirect: to.fullPath } };
+    return { name: 'landing', query: { redirect: to.fullPath } };
   }
 
   if (to.meta.guestOnly && auth.isAuthenticated) {

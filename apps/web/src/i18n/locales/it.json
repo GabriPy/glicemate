@@ -2,6 +2,28 @@
   "app": {
     "tagline": "Il tuo compagno per la glicemia"
   },
+  "landing": {
+    "title": "Benvenuto",
+    "badge": "Privacy e sicurezza by design",
+    "heroTitle": "Tieni sotto controllo la glicemia, con i tuoi dati al sicuro",
+    "heroSubtitle": "Glicemate importa le letture dal tuo sensore, annota insulina, carboidrati e note, e ti avvisa quando i valori escono dalle tue fasce. Condividi in sola lettura con chi ti sta vicino.",
+    "ctaPrimary": "Crea il tuo account",
+    "ctaSecondary": "Accedi",
+    "featuresTitle": "Cosa puoi fare",
+    "f1Title": "Glicemia in tempo reale",
+    "f1Text": "Importa automaticamente le letture dal tuo server Gluroo/Nightscout e guarda l'andamento nel tempo.",
+    "f2Title": "Insulina, carboidrati e note",
+    "f2Text": "Registra boli, basali, carboidrati e annotazioni per ricostruire ogni giornata.",
+    "f3Title": "Dispositivi e scadenze",
+    "f3Text": "Tieni traccia di sensori e penne con le date di applicazione e di scadenza.",
+    "f4Title": "Avvisi tempestivi",
+    "f4Text": "Notifiche push ed email quando la glicemia esce dalle fasce, senza trasmettere i valori sensibili nei messaggi.",
+    "privacyTitle": "I tuoi dati sanitari, trattati con cura",
+    "privacyText": "La salute e' un dato sensibile. Glicemate e' progettato secondo i principi di privacy e sicurezza by design, nel rispetto del GDPR.",
+    "privacyPoint1": "Consenso esplicito, specifico e revocabile per i dati sulla salute",
+    "privacyPoint2": "Backup cifrati e sessione protetta su un server privato",
+    "privacyPoint3": "Esporta o elimina i tuoi dati in qualsiasi momento"
+  },
   "common": {
     "loading": "Caricamento...",
     "save": "Salva",
