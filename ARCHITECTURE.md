@@ -111,11 +111,11 @@ automaticamente tutti i dati collegati.
 | Tabella              | Contenuto                                                              | Natura |
 | -------------------- | --------------------------------------------------------------------- | ------ |
 | `gluroo_accounts`    | baseUrl del provider + **credenziali cifrate AES-256-GCM**, stato ultimo sync | Dato personale + segreto |
-| `glucose_readings`   | valore in **mg/dL**, trend, `measured_at`                             | **Dato sanitario** |
-| `insulin_doses`      | unità, tipo (bolus/basale/correzione/altro), nota, `taken_at`         | **Dato sanitario** |
-| `carb_entries`       | grammi, nota, `taken_at`                                              | **Dato sanitario** |
-| `notes`              | testo libero (può contenere informazioni sulla salute)                | **Dato sanitario** |
-| `devices`            | tipo (sensore/penna), etichetta, data inizio, durata, fine, nota      | Dato su dispositivi medici personali |
+| `glucose_readings`   | valore in **mg/dL**, trend, `measured_at`                             | **Dato sanitario** (valore numerico in chiaro: serve a query/statistiche, vedi §4.3) |
+| `insulin_doses`      | unità, tipo (bolus/basale/correzione/altro), nota, `taken_at`         | **Dato sanitario** (nota libera **cifrata** `gmenc`) |
+| `carb_entries`       | grammi, nota, `taken_at`                                              | **Dato sanitario** (nota libera **cifrata** `gmenc`) |
+| `notes`              | testo libero (può contenere informazioni sulla salute)                | **Dato sanitario** (testo libero **cifrato** `gmenc`) |
+| `devices`            | tipo (sensore/penna), etichetta, data inizio, durata, fine, nota      | Dato su dispositivi medici personali (nota libera **cifrata** `gmenc`) |
 
 ### 3.3 Notifiche, condivisione e audit
 
@@ -166,29 +166,68 @@ automaticamente tutti i dati collegati.
 ### 4.3 Cifratura e segreti
 
 - **AES-256-GCM** per i segreti a riposo (credenziali Gluroo, segreto TOTP). Il formato
-  include un byte di versione per consentire rotazioni future.
+  include un byte di versione per consentire rotazioni future
+  ([crypto.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/lib/crypto.ts)).
 - La chiave (`ENCRYPTION_KEY`) **non è mai nel database**: vive in variabile d'ambiente.
 - Token monouso (verifica email, reset, inviti) salvati **solo come hash**.
 
-> **Limite attuale (importante per l'informativa).** La cifratura applicativa copre **solo**
-> credenziali Gluroo e segreto 2FA. I **dati sanitari** (glicemie, insulina, carboidrati,
-> note) sono memorizzati **in chiaro** nelle rispettive colonne. Le password sono hash
-> Argon2id; i token sono hash. Per poter scrivere "dati cifrati" nell'informativa serve:
-> 1. **cifratura del volume/disco** del database sul server (a livello di infrastruttura);
-> 2. valutare **cifratura a livello di colonna** per i campi liberi più sensibili (es. `notes`).
->
-> Finché queste misure non sono attive, l'informativa deve descrivere i dati sanitari come
-> protetti da **controllo degli accessi, cifratura in transito (TLS) e hash dei token**, non
-> come cifrati a riposo.
+#### Cifratura applicativa dei campi sanitari liberi
+
+Alcuni campi testuali a contenuto sanitario sono **cifrati a livello applicativo** prima di
+essere scritti nel database, con una **busta versionata** gestita da
+[field-crypto.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/lib/field-crypto.ts):
+
+- **Formato**: `gmenc:v<versione>:<base64([IV 12B][authTag 16B][ciphertext])>`, AES-256-GCM.
+- **Campi cifrati**: `insulin_doses.note`, `carb_entries.note`, `notes.text`,
+  `devices.note` (descrizioni libere).
+- **Chiavi**: `DATA_ENCRYPTION_KEY` (se assente, fallback a `ENCRYPTION_KEY`),
+  `DATA_ENCRYPTION_KEY_VERSION` (default 1) e `DATA_ENCRYPTION_KEY_PREVIOUS` (solo durante
+  una rotazione). La chiave sta **fuori dal database**, in variabile d'ambiente / secret.
+- **Rotazione**: si genera una nuova chiave, si imposta `..._VERSION` +1 e
+  `..._PREVIOUS` con la vecchia; le righe storiche restano decifrabili finché la chiave
+  precedente è presente. **Non esiste ancora** una migrazione automatica che riscriva i
+  valori nella versione corrente: la ri-cifratura va pianificata prima di rimuovere la
+  chiave precedente.
+- **Retrocompatibilità**: i valori **senza** prefisso `gmenc:` sono trattati come testo in
+  chiaro (passthrough), quindi l'attivazione non rompe i dati pre-esistenti.
+- **Conseguenze sulle funzionalità**:
+  - *Query e filtri*: nessuna query filtra per nota/testo, quindi non si perde nulla. I
+    **valori clinici numerici** (valore glicemico, unità di insulina, grammi di carboidrati)
+    restano **in chiaro**: servono a query per intervallo, statistiche e AGP.
+  - *Statistiche e ricerca*: non c'è full-text sui campi cifrati (limite accettato).
+  - *Export GDPR*: l'export decifra in memoria, quindi il JSON consegnato all'utente è in
+    chiaro (corretto: è il suo dato).
+  - *Backup e ripristino*: il dump contiene i **ciphertext**; dopo un restore serve la
+    stessa chiave per leggerli. Il file di backup è **a sua volta cifrato** (vedi §6), con
+    una chiave **separata** (`BACKUP_ENCRYPTION_KEY`).
+
+> **Limite dichiarabile.** Non essendo cifrati i valori numerici, l'informativa deve
+> descrivere i dati sanitari complessivamente come protetti da **controllo degli accessi,
+> cifratura in transito (TLS), cifratura dei campi testuali liberi, hash dei token e
+> cifratura dei backup**, **non** come "interamente cifrati a riposo". La cifratura
+> integrale a riposo richiede anche la **cifratura del volume/disco** del database a
+> livello di infrastruttura.
 
 
 ### 4.4 Autorizzazione
 
 - Ogni rotta sui dati personali richiede autenticazione e filtra sempre per `user_id`.
 - La condivisione caregiver è **in sola lettura**: `GET /api/sharing/view/:ownerId`
-  verifica un record `caregiver_shares` accettato e non revocato/scaduto.
+  verifica un record `caregiver_shares` accettato e non revocato/scaduto. La **revoca ha
+  effetto immediato** (lo stato `revoked` è verificato a ogni richiesta).
 - **Audit log** traccia le azioni sensibili (login, accessi condivisi, esportazioni,
   cancellazione account) senza mai registrare dati sanitari.
+- **Le autorizzazioni sono verificate nel backend**, non solo nel frontend: l'isolamento
+  tra utenti, l'accesso caregiver e la cancellazione a cascata sono coperti da test di
+  integrazione su PostgreSQL reale
+  ([access-control.test.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/tests/integration/access-control.test.ts)).
+- **Rate limiting** sulle rotte sensibili (registrazione, login, reset, cambio password,
+  cancellazione account, connessione/sync Gluroo, invito caregiver, notifica di prova) in
+  aggiunta al limite globale.
+- **Nessun endpoint amministrativo**: l'API non espone rotte con privilegi elevati
+  accessibili agli utenti normali.
+- Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (redazione di
+  header/cookie e assenza di logging dei segreti nei flussi Gluroo).
 
 ---
 
@@ -209,12 +248,18 @@ ha un accordo diretto con loro: sono possibili **trasferimenti extra-UE**, da di
 nell'informativa. Il payload è cifrato end-to-end verso il dispositivo, ma il **contenuto
 della notifica è visibile sul blocco schermo** del telefono.
 
-**Contenuto di email e push (dato sanitario in chiaro).** Gli avvisi glicemici **includono
-il valore** e la fascia (es. "146 mg/dL", "Glicemia alta") — vedi
-`renderGlucoseAlert` e il body push in `dispatchGlucoseAlert`. Questo significa che un
-**dato sanitario transita su SMTP, sui server push dei browser e appare sul blocco
-schermo**. Mitigazione consigliata (da implementare e poi dichiarare): testi **generici**
-("Glicemia fuori range, apri Glicemate") **senza valori**.
+**Contenuto di email e push (nessun dato sanitario).** Gli avvisi glicemici sono
+**generici e localizzati**: comunicano solo che la glicemia è fuori range e invitano ad
+aprire l'app, **senza alcun valore clinico** (né glicemia, né insulina, né carboidrati, né
+note, né fascia). Il testo è prodotto da `glucoseAlertBody(locale)` per il push e da
+`renderGlucoseAlert(locale, url)` per l'email
+([templates.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/services/email/templates.ts)).
+Esempio: *"Glicemia fuori range. Apri Glicemate per maggiori informazioni."* Anche il
+**tag push** è generico (`glucose-alert`), quindi il payload Web Push **non contiene dati
+sanitari**. I dettagli (valore, fascia, ecc.) restano visibili **solo** dopo l'accesso
+autenticato. Di conseguenza **non transitano dati sanitari** su SMTP né sui server push dei
+browser, e nulla di clinico appare sul blocco schermo. Gli **oggetti e i corpi delle email**
+e i **log del provider email** non riportano valori clinici.
 
 **Gluroo — non affiliazione.** Gluroo è un servizio di terze parti **scelto dall'utente**,
 a cui l'utente autorizza Glicemate ad accedere tramite le proprie credenziali. Glicemate
@@ -229,14 +274,36 @@ Non sono integrati analytics, tracker, CDN o font esterni di default.
 
 ## 6. Conservazione dei dati (retention)
 
+### 6.1 Job periodico di pulizia
+
+Un job schedulato in-process (nessun broker esterno) esegue periodicamente una passata
+**idempotente** ([cleanup/index.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/services/cleanup/index.ts)).
+L'intervallo è configurabile con `CLEANUP_INTERVAL_MINUTES` (default 60). Il logging riporta
+**solo conteggi tecnici**, mai dati sanitari, email o segreti.
+
+| Operazione                          | Criterio                                                        | Configurazione                          |
+| ----------------------------------- | --------------------------------------------------------------- | --------------------------------------- |
+| Sessioni scadute/revocate           | `expiresAt < now` oppure `revokedAt` valorizzato                | — (TTL sessione)                        |
+| Token verifica email                | `expiresAt < now` oppure consumato                              | TTL 24h                                 |
+| Token reset password                | `expiresAt < now` oppure consumato                              | TTL 60 min                              |
+| Account **mai verificati**          | `emailVerifiedAt IS NULL` e `createdAt` più vecchio di N giorni | `UNVERIFIED_ACCOUNT_RETENTION_DAYS` (7) |
+| `audit_logs` datati                 | `createdAt` più vecchio di N giorni                             | `AUDIT_LOG_RETENTION_DAYS` (365 = 12 mesi) |
+| Inviti caregiver scaduti            | `status = 'pending'` e `expiresAt < now`                        | — (TTL invito 7 giorni)                 |
+
+**Guardia anti-cancellazione accidentale.** La rimozione degli account tocca **solo** quelli
+con `emailVerifiedAt IS NULL`; **nessun account verificato** viene mai eliminato dal job.
+
+### 6.2 Tabella di sintesi della retention
+
 | Dato                                | Conservazione                                                         |
 | ----------------------------------- | -------------------------------------------------------------------- |
 | Dati account e sanitari             | finché l'account esiste; rimossi in cascata alla cancellazione account |
-| Token monouso                       | fino a scadenza (24h / 60 min) o consumo                             |
-| Sessioni                            | fino a scadenza (30gg) o revoca                                      |
-| `audit_logs`                        | **nessuna retention automatica implementata** (vedi sotto); `actor/target` → NULL se l'utente è cancellato |
-| Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` compresso (`.sql.gz`), **non cifrato** allo stato attuale |
-| Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                 |
+| Token monouso                       | fino a scadenza (24h / 60 min) o consumo, poi rimossi dal job         |
+| Sessioni                            | fino a scadenza (30gg) o revoca, poi rimosse dal job                  |
+| `audit_logs`                        | **12 mesi** (`AUDIT_LOG_RETENTION_DAYS`, default 365); `actor/target` → NULL se l'utente è cancellato |
+| Account mai verificati              | **7 giorni** (`UNVERIFIED_ACCOUNT_RETENTION_DAYS`, default)           |
+| Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` + gzip + **AES-256-GCM** (`.sql.gz.enc`) + checksum `.sha256` |
+| Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                  |
 
 **Cancellazione = hard delete.** `DELETE /api/auth/account` (con conferma password) revoca
 tutte le sessioni e rimuove **fisicamente** l'utente; il `CASCADE` elimina letture, eventi,
@@ -244,16 +311,33 @@ dispositivi, notifiche, condivisioni e consensi. La colonna `users.deleted_at` *
 non è mai valorizzata** da nessun codice: è un flag soft-delete dormiente, **non** usato dal
 flusso di cancellazione. Va rimosso o valorizzato con un senso preciso.
 
-**Backup e dati cancellati.** I backup conservano i dati **anche dopo** la cancellazione,
-per tutta la finestra di retention (default 30 giorni). L'informativa deve dichiararlo, con
-l'impegno a **non ripristinare** i dati di un utente cancellato e a **rieseguire la
-cancellazione** dopo un eventuale restore.
+### 6.3 Backup cifrati e dati cancellati
 
-**Gap di pulizia automatica.** Allo stato attuale **non esiste** alcun job che elimini token
-e sessioni scaduti, account **mai verificati** o `audit_logs` vecchi. Gli `audit_logs`
-contengono **IP e user agent** (dati personali) e cresceranno indefinitamente: serve definire
-una **retention** (es. 12 mesi) e implementare un job di pulizia schedulato. Finché non è
-fatto, l'informativa non può dichiarare tempi di conservazione per questi dati.
+Il backup (`docker/backup`, profilo `prod`) esegue **pg_dump → gzip → AES-256-GCM** in
+streaming, producendo un file `.sql.gz.enc` più un checksum `.sha256`:
+
+- La chiave arriva **solo** da `BACKUP_ENCRYPTION_KEY` (32 byte base64) oppure da una
+  passphrase (`BACKUP_ENCRYPTION_PASSPHRASE` + `BACKUP_ENCRYPTION_SALT`, derivazione scrypt).
+- La chiave **non è mai salvata insieme ai backup**.
+- Il file temporaneo diventa definitivo (`rename`) **solo dopo** cifratura e verifica di
+  integrità riuscite: un backup parziale **non** viene considerato valido.
+- Retention configurabile (`BACKUP_RETENTION_DAYS`, default 30) per data di modifica.
+- **Verifica periodica di ripristino** su un **database isolato** (`verify-restore.mjs`,
+  ogni `BACKUP_RESTORE_CHECK_INTERVAL_HOURS`, default 168h): decifra l'ultimo backup, lo
+  ripristina in un DB `{POSTGRES_DB}_restore_check`, controlla che lo schema e una query
+  minima funzionino, poi elimina il DB di verifica.
+- **Procedura di ripristino** documentata in `docker/backup/README` / `restore.mjs`
+  (`node restore.mjs <file.sql.gz.enc> [database] [--yes]`, con dry-run senza `--yes`).
+
+**Cosa succede ai dati di un account cancellato se si ripristina un backup precedente.**
+Un backup è un'istantanea puntuale: ripristinando un dump **precedente** alla cancellazione,
+l'utente cancellato e **tutti i suoi dati tornano presenti** nel database. Di conseguenza:
+1. il ripristino va trattato come operazione amministrativa consapevole;
+2. dopo un ripristino, le **richieste di cancellazione già evase** vanno **rieseguite**
+   (l'operatore deve riconciliare i backup con la lista delle cancellazioni avvenute dopo
+   l'istantanea);
+3. l'informativa deve dichiarare che i backup conservano i dati **anche dopo** la
+   cancellazione per l'intera finestra di retention (default 30 giorni).
 
 
 ---
@@ -266,19 +350,42 @@ fatto, l'informativa non può dichiarare tempi di conservazione per questi dati.
 | Rettifica (art. 16)              | modifica di impostazioni, eventi, dispositivi dal frontend         |
 | Cancellazione / oblio (art. 17)  | `DELETE /api/auth/account` con conferma password e cascata         |
 | Limitazione / opposizione        | disattivazione notifiche, revoca delle condivisioni caregiver      |
-| Consenso (art. 7)                | `consent_records` versionato (**Termini + Privacy**) alla registrazione |
+| Consenso (art. 7)                | `consent_records` versionato (**Termini + Privacy + dati sanitari**) |
+| Revoca consenso sanitario        | `DELETE /api/consent/health` (storico conservato)                  |
 | Revoca condivisione              | `DELETE /api/sharing/outgoing/:id`                                 |
 
-**Nota sui consensi.** `consent_records` copre **solo Termini e Privacy**. Alla
-registrazione ci sono tre spunte (età, Termini, Privacy) ma **manca un consenso esplicito e
-distinto per il trattamento dei dati sanitari** (art. 9.2.a), revocabile. Da aggiungere come
-spunta separata.
+**Consenso esplicito ai dati sanitari (art. 9.2.a).** Oltre a età, Termini e Privacy, la
+registrazione richiede una **spunta separata e distinta** (`acceptedHealth`) per il
+trattamento dei dati relativi alla salute, gestita dal modulo
+[consent](file:///c:/Users/02/Desktop/glicemate/apps/api/src/modules/consent/service.ts):
+
+- **Gratuito e specifico**: è una casella dedicata, separata da Termini/Privacy; testo e
+  versione sono **placeholder** finché non sarà redatto quello definitivo
+  (`HEALTH_CONSENT_VERSION`, oggi `2026-01-draft`).
+- **Informato**: il testo indica le categorie di dati trattati e le conseguenze della revoca.
+- **Revocabile**: dalle Impostazioni (`DELETE /api/consent/health`) o riconcedibile
+  (`POST /api/consent/health`), in qualsiasi momento.
+- **Tracciato**: per ogni concessione/revoca si salvano **versione del testo, timestamp UTC,
+  IP e `user_id`**; lo **storico** non viene mai cancellato dalla revoca (si valorizza
+  `revokedAt`).
+- **Effetti della revoca**: dopo la revoca **l'API blocca** nuove sincronizzazioni Gluroo e
+  nuovi inserimenti di dati sanitari (insulina, carboidrati, note) restituendo
+  `CONSENT_REQUIRED`. I **dati già raccolti non vengono cancellati automaticamente**, in
+  attesa di definire e validare la procedura applicabile.
+- **Rinnovo**: se il testo cambia versione, lo stato segnala `requiresRenewal` e l'utente è
+  invitato a prestare un nuovo consenso.
+
+> **Da verificare in sede legale.** La natura di servizio che tratta dati sanitari per sua
+> stessa finalità rende delicato il requisito di "consenso libero": va confermato con il
+> consulente se il consenso art. 9 sia la base corretta o se convenga un'altra base
+> giuridica, e se il testo oggi segnaposto sia adeguato (vedi §11).
 
 **Ambito della condivisione caregiver.** La condivisione è **tutto-o-niente**: il caregiver
 autorizzato vede sempre fasce, ultima lettura, letture, timeline eventi e dispositivi
 ([getSharedOverview](file:///c:/Users/02/Desktop/glicemate/apps/api/src/modules/sharing/service.ts)).
 Non è possibile scegliere l'ambito dei dati condivisi. Se si vuole granularità, va
-implementata e poi dichiarata.
+implementata e poi dichiarata. La revoca è **immediata** (l'accesso è ricontrollato a ogni
+richiesta) e coperta da test di integrazione.
 
 **Export.** L'export è **solo in formato JSON**; le esportazioni CSV/PDF e i report AGP
 (valutazione glicemica ambulatoriale) **non sono implementati** (l'AGP è descritto nella
@@ -301,9 +408,15 @@ email, notifiche push, manifest PWA e container.
 - **Migrazioni** Drizzle applicate automaticamente all'avvio dell'API, con retry se il
   database non è ancora pronto (`db:generate` esegue prima il type-check).
 - **Healthcheck** `/health` (usato da Docker e dal reverse proxy).
-- **Backup** periodico `pg_dump` con retention configurabile.
+- **Job di pulizia** in-process (vedi §6.1) avviato insieme all'API.
+- **Backup** periodico `pg_dump → gzip → AES-256-GCM` (`.sql.gz.enc` + checksum `.sha256`)
+  con retention configurabile (`BACKUP_RETENTION_DAYS`, default 30) e **verifica periodica
+  di ripristino** su database isolato (vedi §6.3 e
+  [docker/backup/README.md](file:///c:/Users/02/Desktop/glicemate/docker/backup/README.md)).
 - **Produzione**: Caddy termina HTTPS (certificati automatici) e inoltra `/api` all'API.
 - Segreti obbligatori: `SESSION_SECRET`, `ENCRYPTION_KEY`, credenziali DB, SMTP e VAPID.
+  Consigliati: `DATA_ENCRYPTION_KEY` (cifratura campi sanitari liberi, §4.3) e
+  `BACKUP_ENCRYPTION_KEY` (cifratura backup, §6.3).
 
 ---
 
@@ -327,8 +440,8 @@ email, notifiche push, manifest PWA e container.
   per minori non prevista.
 - **Hosting: server proprio (Radxa) in casa.** L'informativa dichiara l'ubicazione; restano
   raccomandati **backup fuori sede**, sicurezza fisica e continuità di connettività.
-- **Retention `audit_logs`: 12 mesi.** Da **implementare**: serve un job schedulato che
-  elimini le voci più vecchie di 12 mesi (oggi non esiste — vedi §6 e §10.5).
+- **Retention `audit_logs`: 12 mesi.** **Implementata**: il job periodico di pulizia elimina
+  le voci più vecchie di 12 mesi (`AUDIT_LOG_RETENTION_DAYS`, default 365 — vedi §6.1).
 
 ### 10.3 Da decidere ancora
 
@@ -351,17 +464,67 @@ email, notifiche push, manifest PWA e container.
 - **Cookie**: solo cookie **tecnici** (sessione, CSRF) e preferenze locali; di norma niente
   banner, ma **elencarli nell'informativa**.
 
-### 10.5 Gap tecnici che limitano quanto si può dichiarare
+### 10.5 Stato dei gap tecnici (superati)
 
-Tabella riassuntiva di ciò che **non è ancora** implementato e che quindi l'informativa non
-può ancora affermare:
+I gap tecnici individuati in fase di revisione sono **implementati e coperti da test**:
+job periodico di pulizia (§6.1), consenso sanitario separato e revocabile (§7), notifiche
+senza dati sensibili (§5), backup cifrati con verifica di ripristino (§6.3), cifratura
+applicativa dei campi testuali liberi (§4.3) e controlli di accesso verificati nel backend
+(§4.4). Le voci residue da chiudere **prima del lancio** sono elencate in §11.
 
-| Affermazione che NON si può fare oggi        | Motivo / azione necessaria                          |
-| -------------------------------------------- | --------------------------------------------------- |
-| "I dati sanitari sono cifrati"               | cifratura applicativa solo per credenziali/TOTP → serve cifratura volume + (opz.) colonna |
-| "I backup sono cifrati"                      | `pg_dump | gzip`, nessuna cifratura                 |
-| "Conserviamo l'audit log per N mesi"         | manca retention e job di pulizia                    |
-| "Cancelliamo gli account non verificati"     | nessun job di pulizia                               |
-| "Consenso separato per i dati sanitari"      | manca la spunta dedicata (art. 9.2.a)               |
-| "Avvisi senza dati sensibili"                | email/push includono il valore glicemico            |
+---
+
+## 11. Verifiche ancora necessarie prima del lancio pubblico
+
+I gap tecnici principali sono chiusi e verificati; restano aperte le voci seguenti, da
+risolvere **prima** di dichiarare il servizio pronto per la produzione.
+
+### 11.1 Cifratura a riposo incompleta
+
+- **Valori numerici in chiaro**: `glucose_readings.value`, `insulin_doses.units` e
+  `carb_entries.grams` restano **non cifrati** per preservare query per intervallo,
+  statistiche e AGP. La cifratura integrale a riposo richiede la **cifratura del
+  volume/disco** del database (LUKS/dm-crypt o equivalente) a livello di infrastruttura:
+  **da configurare sull'host** prima del lancio.
+- **Nessuna ri-cifratura automatica**: ruotando `DATA_ENCRYPTION_KEY`, le righe storiche
+  restano leggibili **solo** finché la chiave precedente è presente. Serve una **migrazione
+  di ri-cifratura** pianificata prima di rimuovere la chiave vecchia.
+
+### 11.2 Aspetti legali e organizzativi (non tecnici)
+
+- **Titolare del trattamento**: ragione sociale, indirizzo ed email di contatto privacy
+  (§10.1).
+- **Testi legali definitivi**: Termini (`TERMS_VERSION`), Privacy (`PRIVACY_VERSION`) e
+  **testo del consenso sanitario** (`HEALTH_CONSENT_VERSION`, oggi `2026-01-draft`
+  segnaposto) — da redigere e **verificare in sede legale** (§7).
+- **Base giuridica dell'art. 9**: confermare col consulente che il **consenso esplicito**
+  sia la base corretta per un servizio la cui finalità è proprio il trattamento di dati
+  sanitari (§7).
+- **DPIA** e **registro dei trattamenti** (art. 30): da redigere (§10.4).
+- **DPO / contatto per i diritti** e procedura di risposta entro 1 mese (§10.3).
+- **Provider SMTP**: scelta, localizzazione del server e **accordo art. 28** (§10.1, §5).
+
+### 11.3 Operatività
+
+- **Backup fuori sede**: un backup sullo stesso host non protegge da furto/guasto;
+  pianificare una copia **off-site cifrata**.
+- **Verifica di ripristino in produzione**: la procedura è implementata e testata in
+  ambiente locale; va eseguita **almeno una volta sull'infrastruttura reale**.
+- **`users.deleted_at`**: colonna **dormiente** (mai valorizzata). Va **rimossa** o le va
+  attribuito un significato preciso, per evitare ambiguità nell'informativa.
+- **Retention dell'email del caregiver invitato** (terza persona, se l'invito non viene
+  accettato) e **account inattivi**: da decidere (§10.3).
+
+### 11.4 Comportamenti ancora da riverificare
+
+- **Granularità della condivisione caregiver**: oggi è **tutto-o-niente**; se serve
+  selezionare l'ambito dei dati condivisi, va implementata e poi dichiarata (§7).
+- **Assenza di dati clinici nelle notifiche**: ricontrollare che nessun valore compaia in
+  **oggetti/corpi email**, **payload Web Push**, **preview del blocco schermo** e **log del
+  provider email** su tutti i percorsi (avvisi glicemici e notifica di prova).
+- **Rate limiting e isolamento**: ricontrollare le rotte aggiunte dopo l'ultima revisione.
+
+> **Nota.** Una build o una suite di test superata **non** rende di per sé il servizio
+> "pronto per la produzione": la messa in produzione richiede la chiusura delle voci
+> legali/organizzative e la cifratura del volume del database.
 
