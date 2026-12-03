@@ -209,6 +209,29 @@
     "test": "Send a test notification",
     "testSent": "Test notification sent (push: {push}, email: {email})."
   },
+  "sharing": {
+    "title": "Sharing",
+    "subtitle": "Invite a caregiver to follow your data in read-only mode.",
+    "emailPlaceholder": "Caregiver email",
+    "invite": "Invite",
+    "inviteSent": "Invitation sent. The caregiver will receive an email with the link.",
+    "outgoing": "People you invited",
+    "incoming": "Data you can follow",
+    "open": "Open",
+    "revoke": "Revoke",
+    "revokeConfirm": "Revoke this caregiver's access?",
+    "status_pending": "Invitation pending",
+    "status_accepted": "Access active",
+    "status_revoked": "Revoked",
+    "acceptTitle": "Caregiver invitation",
+    "acceptSuccess": "Invitation accepted. You can now follow this data.",
+    "openShared": "Open shared data",
+    "viewTitle": "Shared data",
+    "readOnlyNotice": "You are viewing this data in read-only mode.",
+    "exportTitle": "Your data",
+    "exportHint": "Download a complete copy of your data as JSON.",
+    "export": "Export data"
+  },
   "privacy": {
     "title": "Privacy Policy",
     "draftNotice": "Placeholder document: the final legal text will be published separately.",
@@ -262,6 +285,8 @@
     "GLUROO_AUTH_FAILED": "Authentication with the provider failed. Check your credentials.",
     "GLUROO_UNAVAILABLE": "The glucose provider is unreachable. Please try again later.",
     "NOT_IMPLEMENTED": "Feature not available yet.",
+    "SHARE_SELF": "You cannot share your data with yourself.",
+    "SHARE_ALREADY": "This caregiver already has access to your data.",
     "NETWORK_ERROR": "Cannot reach the server. Please check your connection."
   }
 }

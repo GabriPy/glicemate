@@ -29,6 +29,18 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, titleKey: 'nav.settings' },
   },
   {
+    path: '/caregiver/accept',
+    name: 'caregiver-accept',
+    component: () => import('@/pages/CaregiverAcceptPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'sharing.acceptTitle' },
+  },
+  {
+    path: '/caregiver/:ownerId',
+    name: 'caregiver-view',
+    component: () => import('@/pages/CaregiverViewPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'sharing.viewTitle' },
+  },
+  {
     path: '/login',
     name: 'login',
     component: () => import('@/pages/LoginPage.vue'),

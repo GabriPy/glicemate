@@ -209,6 +209,29 @@
     "test": "Invia notifica di prova",
     "testSent": "Notifica di prova inviata (push: {push}, email: {email})."
   },
+  "sharing": {
+    "title": "Condivisione",
+    "subtitle": "Invita un caregiver a seguire i tuoi dati in sola lettura.",
+    "emailPlaceholder": "Email del caregiver",
+    "invite": "Invita",
+    "inviteSent": "Invito inviato. Il caregiver ricevera' un'email con il link.",
+    "outgoing": "Persone che hai invitato",
+    "incoming": "Dati che puoi seguire",
+    "open": "Apri",
+    "revoke": "Revoca",
+    "revokeConfirm": "Revocare l'accesso di questo caregiver?",
+    "status_pending": "Invito in attesa",
+    "status_accepted": "Accesso attivo",
+    "status_revoked": "Revocato",
+    "acceptTitle": "Invito caregiver",
+    "acceptSuccess": "Invito accettato. Ora puoi seguire questi dati.",
+    "openShared": "Apri i dati condivisi",
+    "viewTitle": "Dati condivisi",
+    "readOnlyNotice": "Stai visualizzando questi dati in sola lettura.",
+    "exportTitle": "I tuoi dati",
+    "exportHint": "Scarica una copia completa dei tuoi dati in formato JSON.",
+    "export": "Esporta i dati"
+  },
   "privacy": {
     "title": "Informativa privacy",
     "draftNotice": "Documento segnaposto: il testo legale definitivo sara' pubblicato separatamente.",
@@ -262,6 +285,8 @@
     "GLUROO_AUTH_FAILED": "Autenticazione al provider fallita. Controlla le credenziali.",
     "GLUROO_UNAVAILABLE": "Il provider glicemico non e' raggiungibile. Riprova piu' tardi.",
     "NOT_IMPLEMENTED": "Funzionalita' non ancora disponibile.",
+    "SHARE_SELF": "Non puoi condividere i dati con te stesso.",
+    "SHARE_ALREADY": "Questo caregiver ha gia' accesso ai tuoi dati.",
     "NETWORK_ERROR": "Impossibile contattare il server. Controlla la connessione."
   }
 }

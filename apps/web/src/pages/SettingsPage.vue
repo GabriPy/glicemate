@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { BellOff, BellRing, Loader2, RotateCcw, Send } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
+import { BellOff, BellRing, Download, Eye, Loader2, RotateCcw, Send, Trash2, UserPlus } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
@@ -10,6 +11,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Checkbox from '@/components/ui/Checkbox.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
 import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
+import { sharingApi, type OutgoingShare, type IncomingShare } from '@/api/sharing';
 import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push';
 import { ApiError } from '@/lib/api';
 import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
@@ -18,6 +20,7 @@ import { fromMgdl, toMgdl } from '@/lib/glucose';
 
 const { t } = useI18n();
 const { setTheme } = useTheme();
+const router = useRouter();
 
 const loading = ref(true);
 const saving = ref(false);
@@ -88,6 +91,72 @@ const pushBusy = ref(false);
 const testing = ref(false);
 const testResult = ref<{ push: number; email: boolean } | null>(null);
 
+// Condivisione caregiver
+const inviteEmail = ref('');
+const inviting = ref(false);
+const outgoing = ref<OutgoingShare[]>([]);
+const incoming = ref<IncomingShare[]>([]);
+const sharingError = ref<string | null>(null);
+const sharingNotice = ref<string | null>(null);
+const exporting = ref(false);
+
+function sharingErrorFrom(err: unknown): string {
+  return err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+}
+
+async function loadSharing(): Promise<void> {
+  const [out, inc] = await Promise.all([
+    sharingApi.listOutgoing(),
+    sharingApi.listIncoming(),
+  ]);
+  outgoing.value = out.shares;
+  incoming.value = inc.shares;
+}
+
+async function invite(): Promise<void> {
+  if (!inviteEmail.value) return;
+  inviting.value = true;
+  sharingError.value = null;
+  sharingNotice.value = null;
+  try {
+    await sharingApi.invite(inviteEmail.value);
+    inviteEmail.value = '';
+    sharingNotice.value = t('sharing.inviteSent');
+    await loadSharing();
+  } catch (err) {
+    sharingError.value = sharingErrorFrom(err);
+  } finally {
+    inviting.value = false;
+  }
+}
+
+async function revoke(id: string): Promise<void> {
+  if (!window.confirm(t('sharing.revokeConfirm'))) return;
+  sharingError.value = null;
+  try {
+    await sharingApi.revoke(id);
+    await loadSharing();
+  } catch (err) {
+    sharingError.value = sharingErrorFrom(err);
+  }
+}
+
+async function exportData(): Promise<void> {
+  exporting.value = true;
+  sharingError.value = null;
+  try {
+    await sharingApi.exportData();
+  } catch (err) {
+    sharingError.value = sharingErrorFrom(err);
+  } finally {
+    exporting.value = false;
+  }
+}
+
+function statusKey(status: string): string {
+  return `sharing.status_${status}`;
+}
+
 function applyPreferences(p: NotificationPreferences): void {
   notif.pushEnabled = p.pushEnabled;
   notif.emailAlertsEnabled = p.emailAlertsEnabled;
@@ -106,7 +175,11 @@ async function loadNotifications(): Promise<void> {
 
 onMounted(async () => {
   try {
-    const [{ settings }] = await Promise.all([settingsApi.get(), loadNotifications()]);
+    const [{ settings }] = await Promise.all([
+      settingsApi.get(),
+      loadNotifications(),
+      loadSharing(),
+    ]);
     applySettings(settings);
   } catch (err) {
     error.value =
@@ -411,6 +484,89 @@ async function resetRanges(): Promise<void> {
           <Button type="button" variant="outline" size="sm" :loading="testing" @click="sendTest">
             <Send class="h-4 w-4" />
             {{ t('notifications.test') }}
+          </Button>
+        </div>
+      </Card>
+
+      <Card class="space-y-4 p-6">
+        <h2 class="text-lg font-medium">{{ t('sharing.title') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('sharing.subtitle') }}</p>
+
+        <Alert v-if="sharingError" variant="destructive">{{ sharingError }}</Alert>
+        <Alert v-if="sharingNotice" variant="success">{{ sharingNotice }}</Alert>
+
+        <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="invite">
+          <Input
+            v-model="inviteEmail"
+            type="email"
+            required
+            :placeholder="t('sharing.emailPlaceholder')"
+            class="flex-1"
+          />
+          <Button type="submit" :loading="inviting">
+            <UserPlus class="h-4 w-4" />
+            {{ t('sharing.invite') }}
+          </Button>
+        </form>
+
+        <div v-if="outgoing.length" class="space-y-2">
+          <p class="text-sm font-medium">{{ t('sharing.outgoing') }}</p>
+          <ul class="divide-y divide-border rounded-md border border-input">
+            <li
+              v-for="share in outgoing"
+              :key="share.id"
+              class="flex items-center justify-between gap-3 p-3 text-sm"
+            >
+              <div class="min-w-0">
+                <p class="truncate">{{ share.invitedEmail }}</p>
+                <p class="text-xs text-muted-foreground">{{ t(statusKey(share.status)) }}</p>
+              </div>
+              <Button
+                v-if="share.status !== 'revoked'"
+                type="button"
+                variant="ghost"
+                size="sm"
+                @click="revoke(share.id)"
+              >
+                <Trash2 class="h-4 w-4" />
+                {{ t('sharing.revoke') }}
+              </Button>
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="incoming.length" class="space-y-2">
+          <p class="text-sm font-medium">{{ t('sharing.incoming') }}</p>
+          <ul class="divide-y divide-border rounded-md border border-input">
+            <li
+              v-for="share in incoming"
+              :key="share.id"
+              class="flex items-center justify-between gap-3 p-3 text-sm"
+            >
+              <span class="truncate">
+                {{ share.owner.displayName || share.owner.username }}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="router.push(`/caregiver/${share.ownerUserId}`)"
+              >
+                <Eye class="h-4 w-4" />
+                {{ t('sharing.open') }}
+              </Button>
+            </li>
+          </ul>
+        </div>
+      </Card>
+
+      <Card class="space-y-4 p-6">
+        <h2 class="text-lg font-medium">{{ t('sharing.exportTitle') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('sharing.exportHint') }}</p>
+        <div>
+          <Button type="button" variant="outline" size="sm" :loading="exporting" @click="exportData">
+            <Download class="h-4 w-4" />
+            {{ t('sharing.export') }}
           </Button>
         </div>
       </Card>
