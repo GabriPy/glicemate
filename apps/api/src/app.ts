@@ -6,6 +6,7 @@ import { registerSecurity } from './plugins/security.js';
 import { registerAuth } from './plugins/auth.js';
 import { authRoutes } from './modules/auth/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
+import { glucoseRoutes } from './modules/glucose/routes.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
 import { APP_NAME } from './constants.js';
@@ -83,6 +84,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     async (api) => {
       await api.register(authRoutes);
       await api.register(settingsRoutes);
+      await api.register(glucoseRoutes);
     },
     { prefix: '/api' },
   );

@@ -23,3 +23,41 @@ export function fromMgdl(mgdl: number, unit: GlucoseUnit): number {
 export function toMgdl(value: number, unit: GlucoseUnit): number {
   return unit === 'mmol_l' ? mmolToMgdl(value) : value;
 }
+
+/** Fasce cliniche e relative classi di colore (verde/rosso sono dello stato). */
+export type GlucoseBand = 'very_low' | 'low' | 'in_range' | 'high' | 'very_high';
+
+const BAND_TEXT_CLASS: Record<GlucoseBand, string> = {
+  very_low: 'text-glucose-veryLow',
+  low: 'text-glucose-low',
+  in_range: 'text-glucose-inRange',
+  high: 'text-glucose-high',
+  very_high: 'text-glucose-veryHigh',
+};
+
+const BAND_BG_CLASS: Record<GlucoseBand, string> = {
+  very_low: 'bg-glucose-veryLow/10',
+  low: 'bg-glucose-low/10',
+  in_range: 'bg-glucose-inRange/10',
+  high: 'bg-glucose-high/10',
+  very_high: 'bg-glucose-veryHigh/10',
+};
+
+export function bandTextClass(band: GlucoseBand): string {
+  return BAND_TEXT_CLASS[band];
+}
+
+export function bandBgClass(band: GlucoseBand): string {
+  return BAND_BG_CLASS[band];
+}
+
+/** Formatta un valore mg/dL nell'unita' scelta con simbolo. */
+export function formatGlucose(mgdl: number, unit: GlucoseUnit): string {
+  const value = fromMgdl(mgdl, unit);
+  return unit === 'mmol_l' ? value.toFixed(1) : String(value);
+}
+
+export function glucoseUnitLabel(unit: GlucoseUnit): string {
+  return unit === 'mmol_l' ? 'mmol/L' : 'mg/dL';
+}
+

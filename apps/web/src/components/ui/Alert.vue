@@ -10,6 +10,7 @@ const alertVariants = cva('relative w-full rounded-lg border p-4 text-sm', {
       destructive: 'border-destructive/40 bg-destructive/10 text-destructive',
       info: 'border-primary/40 bg-primary/10 text-foreground',
       warning: 'border-glucose-high/40 bg-glucose-high/10 text-foreground',
+      success: 'border-glucose-inRange/40 bg-glucose-inRange/10 text-foreground',
     },
   },
   defaultVariants: { variant: 'default' },

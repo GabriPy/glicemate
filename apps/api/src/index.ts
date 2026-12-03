@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { config } from './config/index.js';
 import { runMigrations } from './db/migrate.js';
 import { queryClient } from './db/index.js';
+import { startGlurooSyncScheduler } from './services/gluroo/sync.js';
 import { APP_NAME } from './constants.js';
 
 async function main(): Promise<void> {
@@ -10,8 +11,14 @@ async function main(): Promise<void> {
 
   const app = await buildApp();
 
+  // Job periodico di sincronizzazione delle glicemie dal provider.
+  const stopScheduler = startGlurooSyncScheduler((message) =>
+    app.log.warn(message),
+  );
+
   const shutdown = async (signal: string) => {
     app.log.info(`Ricevuto ${signal}, chiusura in corso...`);
+    stopScheduler();
     await app.close();
     await queryClient.end();
     process.exit(0);
