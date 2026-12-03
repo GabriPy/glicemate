@@ -1,0 +1,45 @@
+# Override di SVILUPPO: hot reload per API e frontend + mock Gluroo.
+# Uso:  docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+name: glicemate
+
+services:
+  api:
+    build:
+      target: dev
+    command: npm run dev --workspace @glicemate/api
+    environment:
+      NODE_ENV: development
+      GLUROO_MOCK_BASE_URL: http://glicemate-gluroo-mock:4000
+    volumes:
+      - ./apps/api:/app/apps/api
+      - ./packages:/app/packages
+      - /app/node_modules
+    ports:
+      - "${API_PORT:-3000}:3000"
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      target: dev
+    command: npm run dev --workspace @glicemate/web -- --host
+    environment:
+      NODE_ENV: development
+      # Dentro la rete Docker l'API e' raggiungibile per nome servizio.
+      API_BASE_URL: http://api:3000
+    volumes:
+      - ./apps/web:/app/apps/web
+      - ./packages:/app/packages
+      - /app/node_modules
+    ports:
+      - "${WEB_DEV_PORT:-5173}:5173"
+
+  # Server Gluroo finto: nessuna dipendenza, dati simulati.
+  glicemate-gluroo-mock:
+    image: node:22-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: node server.mjs
+    volumes:
+      - ./docker/mock-gluroo:/app:ro
+    networks: [glicemate]

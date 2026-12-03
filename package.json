@@ -24,6 +24,7 @@
     "db:generate": "npm run db:generate --workspace @glicemate/api",
     "db:migrate": "npm run db:migrate --workspace @glicemate/api",
     "compose:up": "docker compose up -d --build",
+    "compose:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "compose:down": "docker compose down",
     "compose:logs": "docker compose logs -f"
   },

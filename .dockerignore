@@ -1,0 +1,26 @@
+# Dipendenze
+node_modules
+**/node_modules
+
+# Output di build
+**/dist
+**/dev-dist
+
+# Versionamento / editor
+.git
+.gitignore
+.vscode
+.idea
+*.log
+
+# Segreti e dati locali
+.env
+.env.*
+!.env.example
+backups
+data
+secrets
+
+# Test / coverage
+coverage
+**/*.test.ts

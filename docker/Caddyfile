@@ -1,0 +1,38 @@
+# Caddyfile di produzione: serve il frontend statico e inoltra /api all'API.
+# In locale usa HTTP su :80. Per HTTPS reale basta sostituire ":80" con il
+# dominio (es. glicemate.example.com): Caddy gestisce i certificati da solo.
+
+:80 {
+	encode zstd gzip
+
+	# Intestazioni di sicurezza (l'API aggiunge le sue tramite Helmet).
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		-Server
+	}
+
+	# Il service worker e il manifest non devono essere messi in cache a lungo.
+	@sw path /sw.js /registerSW.js /manifest.webmanifest
+	header @sw Cache-Control "no-cache, no-store, must-revalidate"
+
+	# Le risorse con hash nel nome possono essere messe in cache a lungo.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	handle /health {
+		reverse_proxy api:3000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
