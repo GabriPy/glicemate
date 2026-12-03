@@ -418,6 +418,40 @@ email, notifiche push, manifest PWA e container.
   Consigliati: `DATA_ENCRYPTION_KEY` (cifratura campi sanitari liberi, §4.3) e
   `BACKUP_ENCRYPTION_KEY` (cifratura backup, §6.3).
 
+### 9.1 Email transazionali (Brevo)
+
+L'invio email usa un **provider SMTP generico** (nodemailer, `SmtpEmailProvider`, vedi
+[smtp.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/services/email/smtp.ts)): nessun
+codice specifico per provider, basta configurare le variabili `SMTP_*`. In produzione è
+stato scelto **Brevo** (ex-Sendinblue) — servizio transazionale con **server in UE/Francia**
+e piano gratuito, coerente con i requisiti di localizzazione dei dati sanitari.
+
+Configurazione in `.env`:
+
+```
+EMAIL_PROVIDER=smtp
+SMTP_HOST=smtp-relay.brevo.com
+SMTP_PORT=587          # STARTTLS; in alternativa 465 con SMTP_SECURE=true
+SMTP_SECURE=false
+SMTP_USER=<login account Brevo>
+SMTP_PASS=<SMTP key>   # Brevo -> SMTP & API -> SMTP key
+MAIL_FROM=no-reply@glicemate.it
+MAIL_FROM_NAME=Glicemate
+```
+
+Autenticazione del dominio (record DNS da aggiungere su Cloudflare per `glicemate.it`,
+forniti dal pannello Brevo):
+
+- **SPF** (TXT), **DKIM** (record forniti), **DMARC** (TXT, iniziare con `p=none`).
+- Verificare il mittente `glicemate.it` in Brevo: senza questi record le email finiscono
+  in spam.
+
+**Contenuto**: le email non contengono dati sanitari (cfr. §5). Brevo riceve solo l'indirizzo
+del destinatario e testo generico con un link.
+
+**GDPR**: Brevo opera come **responsabile del trattamento (art. 28)** → firmare il **DPA** e
+registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
+
 ---
 
 ## 10. Punti da rifinire per l'informativa
@@ -429,7 +463,8 @@ email, notifiche push, manifest PWA e container.
 - **Dove e in quale paese** è ospitato il servizio (es. server proprio / VPS / cloud). Per
   dati sanitari contano **sicurezza fisica, connettività e backup fuori sede** (un backup
   sullo stesso host non protegge da furto/guasto).
-- **Provider SMTP** scelto, sua **localizzazione server** e **accordo art. 28**.
+- **Provider SMTP: Brevo** (§9.1) — confermare la **localizzazione server** e l'**accordo
+  art. 28**.
 - **Contatto per i diritti degli utenti** e procedura di risposta (entro 1 mese).
 - **Versione definitiva** di Termini e Privacy (costanti `TERMS_VERSION` / `PRIVACY_VERSION`).
 
@@ -448,8 +483,8 @@ email, notifiche push, manifest PWA e container.
 - **Retention dell'email del caregiver invitato** (terza persona, che potrebbe non essere
   ancora utente): per quanto tempo conservarla se l'invito non viene accettato.
 - Se e dopo quanto **cancellare gli account inattivi**.
-- **Provider SMTP**, **email di contatto privacy** e **procedura di risposta** alle richieste
-  degli interessati (entro 1 mese).
+- **Email di contatto privacy** e **procedura di risposta** alle richieste degli interessati
+  (entro 1 mese).
 
 ### 10.4 Adempimenti da non dimenticare
 
@@ -502,7 +537,8 @@ risolvere **prima** di dichiarare il servizio pronto per la produzione.
   sanitari (§7).
 - **DPIA** e **registro dei trattamenti** (art. 30): da redigere (§10.4).
 - **DPO / contatto per i diritti** e procedura di risposta entro 1 mese (§10.3).
-- **Provider SMTP**: scelta, localizzazione del server e **accordo art. 28** (§10.1, §5).
+- **Provider SMTP**: scelto **Brevo** (§9.1); restano da confermare la **localizzazione del
+  server** e l'**accordo art. 28** (§10.1, §5).
 
 ### 11.3 Operatività
 
