@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Data / volumes (local)
+data/
+backups/
+*.sql.gz
+*.dump
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Vite / Vue
+.vite/
+apps/web/dist/
+apps/web/dev-dist/
+
+# Drizzle
+apps/api/drizzle/meta/_journal.json.bak
+
+# Coverage / test
+coverage/
+.nyc_output/
+
+# Misc
+*.local

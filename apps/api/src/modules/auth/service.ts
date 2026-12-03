@@ -1,0 +1,510 @@
+import { eq, sql } from 'drizzle-orm';
+import { authenticator } from 'otplib';
+import { db } from '../../db/index.js';
+import {
+  consentRecords,
+  recoveryCodes,
+  users,
+  userSettings,
+  emailVerificationTokens,
+  passwordResetTokens,
+} from '../../db/schema/index.js';
+import { config } from '../../config/index.js';
+import { AppError, ErrorCode } from '../../lib/errors.js';
+import {
+  checkPasswordStrength,
+  hashPassword,
+  verifyPassword,
+} from '../../lib/password.js';
+import { decryptString, encryptString, generateToken, sha256 } from '../../lib/crypto.js';
+import { logAudit } from '../../lib/audit.js';
+import {
+  getEmailProvider,
+  renderResetPassword,
+  renderVerifyEmail,
+  toOutgoingEmail,
+} from '../../services/email/index.js';
+import {
+  EMAIL_VERIFICATION_TTL_MS,
+  LOGIN_LOCK_BASE_MS,
+  LOGIN_MAX_ATTEMPTS,
+  PASSWORD_RESET_TTL_MS,
+  TERMS_VERSION,
+  PRIVACY_VERSION,
+  APP_NAME,
+} from '../../constants.js';
+
+export interface RegisterInput {
+  email: string;
+  username: string;
+  password: string;
+  displayName?: string;
+  ageConfirmed: boolean;
+  acceptedTerms: boolean;
+  acceptedPrivacy: boolean;
+  locale?: string;
+}
+
+export interface RequestMeta {
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+type UserRow = typeof users.$inferSelect;
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+async function findUserByEmail(email: string): Promise<UserRow | undefined> {
+  const rows = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, normalizeEmail(email)))
+    .limit(1);
+  return rows[0];
+}
+
+async function issueEmailVerification(
+  user: Pick<UserRow, 'id' | 'email' | 'locale'>,
+): Promise<void> {
+  const token = generateToken(32);
+  await db.insert(emailVerificationTokens).values({
+    userId: user.id,
+    tokenHash: sha256(token),
+    expiresAt: new Date(Date.now() + EMAIL_VERIFICATION_TTL_MS),
+  });
+
+  const url = `${config.APP_BASE_URL}/verify-email?token=${encodeURIComponent(token)}`;
+  const rendered = renderVerifyEmail(user.locale, url);
+  await getEmailProvider().send(toOutgoingEmail(user.email, rendered));
+}
+
+export async function register(
+  input: RegisterInput,
+  meta: RequestMeta,
+): Promise<{ userId: string }> {
+  if (!input.ageConfirmed) throw new AppError(ErrorCode.USER_MIN_AGE_REQUIRED);
+  if (!input.acceptedTerms || !input.acceptedPrivacy) {
+    throw new AppError(ErrorCode.USER_TERMS_NOT_ACCEPTED);
+  }
+
+  const strength = checkPasswordStrength(input.password);
+  if (!strength.ok) {
+    throw new AppError(ErrorCode.USER_PASSWORD_TOO_WEAK, {
+      reasons: strength.reasons,
+    });
+  }
+
+  const email = normalizeEmail(input.email);
+  const existingEmail = await findUserByEmail(email);
+  if (existingEmail) throw new AppError(ErrorCode.USER_EMAIL_TAKEN);
+
+  const existingUsername = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(sql`lower(${users.username}) = lower(${input.username})`)
+    .limit(1);
+  if (existingUsername.length > 0) {
+    throw new AppError(ErrorCode.USER_USERNAME_TAKEN);
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const locale = input.locale && config.locales.includes(input.locale)
+    ? input.locale
+    : config.locales[0]!;
+
+  const created = await db
+    .insert(users)
+    .values({
+      email,
+      username: input.username,
+      passwordHash,
+      displayName: input.displayName?.trim() || null,
+      locale,
+      timezone: 'Europe/Rome',
+      ageConfirmed: true,
+    })
+    .returning({ id: users.id, email: users.email, locale: users.locale });
+
+  const user = created[0]!;
+
+  await db.insert(userSettings).values({ userId: user.id, locale });
+
+  const now = new Date();
+  await db.insert(consentRecords).values([
+    {
+      userId: user.id,
+      type: 'terms',
+      version: TERMS_VERSION,
+      acceptedAt: now,
+      ipAddress: meta.ipAddress ?? null,
+    },
+    {
+      userId: user.id,
+      type: 'privacy',
+      version: PRIVACY_VERSION,
+      acceptedAt: now,
+      ipAddress: meta.ipAddress ?? null,
+    },
+  ]);
+
+  await issueEmailVerification(user);
+
+  await logAudit({
+    actorUserId: user.id,
+    action: 'auth.register',
+    resource: 'user',
+    resourceId: user.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  return { userId: user.id };
+}
+
+export async function resendVerification(email: string): Promise<void> {
+  const user = await findUserByEmail(email);
+  // Risposta neutra: non riveliamo se l'email esiste.
+  if (!user || user.emailVerifiedAt) return;
+  await issueEmailVerification(user);
+}
+
+export async function verifyEmail(token: string): Promise<void> {
+  const rows = await db
+    .select()
+    .from(emailVerificationTokens)
+    .where(eq(emailVerificationTokens.tokenHash, sha256(token)))
+    .limit(1);
+  const record = rows[0];
+
+  if (!record) throw new AppError(ErrorCode.TOKEN_INVALID);
+  if (record.consumedAt) throw new AppError(ErrorCode.TOKEN_EXPIRED);
+  if (record.expiresAt.getTime() < Date.now()) {
+    throw new AppError(ErrorCode.TOKEN_EXPIRED);
+  }
+
+  await db
+    .update(emailVerificationTokens)
+    .set({ consumedAt: new Date() })
+    .where(eq(emailVerificationTokens.id, record.id));
+
+  await db
+    .update(users)
+    .set({ emailVerifiedAt: new Date(), updatedAt: new Date() })
+    .where(eq(users.id, record.userId));
+
+  await logAudit({
+    actorUserId: record.userId,
+    action: 'auth.email_verified',
+    resource: 'user',
+    resourceId: record.userId,
+  });
+}
+
+export interface LoginInput {
+  email: string;
+  password: string;
+  totpCode?: string;
+}
+
+export type LoginResult = { userId: string };
+
+export async function login(
+  input: LoginInput,
+  meta: RequestMeta,
+): Promise<LoginResult> {
+  const user = await findUserByEmail(input.email);
+
+  // Messaggio identico per utente inesistente o password errata.
+  if (!user || user.deletedAt) {
+    throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+  }
+
+  if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+    throw new AppError(ErrorCode.AUTH_ACCOUNT_LOCKED, {
+      until: user.lockedUntil.toISOString(),
+    });
+  }
+
+  const passwordOk = await verifyPassword(user.passwordHash, input.password);
+  if (!passwordOk) {
+    const attempts = user.failedLoginAttempts + 1;
+    let lockedUntil: Date | null = null;
+    if (attempts >= LOGIN_MAX_ATTEMPTS) {
+      const exponent = Math.min(attempts - LOGIN_MAX_ATTEMPTS, 4);
+      lockedUntil = new Date(Date.now() + LOGIN_LOCK_BASE_MS * 2 ** exponent);
+    }
+    await db
+      .update(users)
+      .set({ failedLoginAttempts: attempts, lockedUntil, updatedAt: new Date() })
+      .where(eq(users.id, user.id));
+
+    await logAudit({
+      actorUserId: user.id,
+      action: 'auth.login_failed',
+      resource: 'user',
+      resourceId: user.id,
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+    });
+
+    if (lockedUntil) throw new AppError(ErrorCode.AUTH_ACCOUNT_LOCKED);
+    throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+  }
+
+  if (!user.emailVerifiedAt) {
+    throw new AppError(ErrorCode.AUTH_EMAIL_NOT_VERIFIED);
+  }
+
+  if (user.totpEnabled) {
+    if (!input.totpCode) {
+      throw new AppError(ErrorCode.AUTH_2FA_REQUIRED);
+    }
+    const valid = await verifyTotpOrRecovery(user, input.totpCode);
+    if (!valid) throw new AppError(ErrorCode.AUTH_2FA_INVALID);
+  }
+
+  await db
+    .update(users)
+    .set({
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, user.id));
+
+  await logAudit({
+    actorUserId: user.id,
+    action: 'auth.login_success',
+    resource: 'user',
+    resourceId: user.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  return { userId: user.id };
+}
+
+async function verifyTotpOrRecovery(
+  user: UserRow,
+  code: string,
+): Promise<boolean> {
+  const normalized = code.replace(/\s+/g, '').toUpperCase();
+
+  // 1) Prova il codice TOTP a 6 cifre.
+  if (user.totpSecretEncrypted && /^\d{6}$/.test(normalized)) {
+    const secret = decryptString(user.totpSecretEncrypted);
+    if (authenticator.check(normalized, secret)) return true;
+  }
+
+  // 2) Prova i codici di recupero (monouso).
+  const codeHash = sha256(normalized);
+  const rows = await db
+    .select()
+    .from(recoveryCodes)
+    .where(eq(recoveryCodes.codeHash, codeHash))
+    .limit(1);
+  const match = rows[0];
+  if (match && match.userId === user.id && !match.usedAt) {
+    await db
+      .update(recoveryCodes)
+      .set({ usedAt: new Date() })
+      .where(eq(recoveryCodes.id, match.id));
+    return true;
+  }
+
+  return false;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const user = await findUserByEmail(email);
+  // Risposta neutra.
+  if (!user || user.deletedAt) return;
+
+  const token = generateToken(32);
+  await db.insert(passwordResetTokens).values({
+    userId: user.id,
+    tokenHash: sha256(token),
+    expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+  });
+
+  const url = `${config.APP_BASE_URL}/reset-password?token=${encodeURIComponent(token)}`;
+  const rendered = renderResetPassword(user.locale, url);
+  await getEmailProvider().send(toOutgoingEmail(user.email, rendered));
+
+  await logAudit({
+    actorUserId: user.id,
+    action: 'auth.password_reset_requested',
+    resource: 'user',
+    resourceId: user.id,
+  });
+}
+
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<void> {
+  const strength = checkPasswordStrength(newPassword);
+  if (!strength.ok) {
+    throw new AppError(ErrorCode.USER_PASSWORD_TOO_WEAK, {
+      reasons: strength.reasons,
+    });
+  }
+
+  const rows = await db
+    .select()
+    .from(passwordResetTokens)
+    .where(eq(passwordResetTokens.tokenHash, sha256(token)))
+    .limit(1);
+  const record = rows[0];
+
+  if (!record) throw new AppError(ErrorCode.TOKEN_INVALID);
+  if (record.consumedAt || record.expiresAt.getTime() < Date.now()) {
+    throw new AppError(ErrorCode.TOKEN_EXPIRED);
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  await db
+    .update(passwordResetTokens)
+    .set({ consumedAt: new Date() })
+    .where(eq(passwordResetTokens.id, record.id));
+
+  await db
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, record.userId));
+
+  // Per sicurezza, invalida tutte le sessioni attive.
+  const { revokeAllUserSessions } = await import('./session.js');
+  await revokeAllUserSessions(record.userId);
+
+  await logAudit({
+    actorUserId: record.userId,
+    action: 'auth.password_reset',
+    resource: 'user',
+    resourceId: record.userId,
+  });
+}
+
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const ok = await verifyPassword(user.passwordHash, currentPassword);
+  if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
+  const strength = checkPasswordStrength(newPassword);
+  if (!strength.ok) {
+    throw new AppError(ErrorCode.USER_PASSWORD_TOO_WEAK, {
+      reasons: strength.reasons,
+    });
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+  await db
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.password_changed',
+    resource: 'user',
+    resourceId: userId,
+  });
+}
+
+// --- 2FA TOTP ---------------------------------------------------------------
+
+export async function setupTotp(
+  userId: string,
+  email: string,
+): Promise<{ secret: string; otpauthUrl: string }> {
+  const secret = authenticator.generateSecret();
+  await db
+    .update(users)
+    .set({ totpSecretEncrypted: encryptString(secret), updatedAt: new Date() })
+    .where(eq(users.id, userId));
+
+  const otpauthUrl = authenticator.keyuri(email, APP_NAME, secret);
+  return { secret, otpauthUrl };
+}
+
+export async function confirmTotp(
+  userId: string,
+  code: string,
+): Promise<{ recoveryCodes: string[] }> {
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const user = rows[0];
+  if (!user?.totpSecretEncrypted) throw new AppError(ErrorCode.TOKEN_INVALID);
+
+  const secret = decryptString(user.totpSecretEncrypted);
+  if (!authenticator.check(code, secret)) {
+    throw new AppError(ErrorCode.AUTH_2FA_INVALID);
+  }
+
+  await db
+    .update(users)
+    .set({
+      totpEnabled: true,
+      totpConfirmedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId));
+
+  // Genera 10 codici di recupero monouso.
+  await db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId));
+  const codes: string[] = [];
+  const values = [];
+  for (let i = 0; i < 10; i += 1) {
+    const code = generateToken(6).replace(/[-_]/g, '').slice(0, 10).toUpperCase();
+    codes.push(code);
+    values.push({ userId, codeHash: sha256(code) });
+  }
+  await db.insert(recoveryCodes).values(values);
+
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.2fa_enabled',
+    resource: 'user',
+    resourceId: userId,
+  });
+
+  return { recoveryCodes: codes };
+}
+
+export async function disableTotp(
+  userId: string,
+  password: string,
+): Promise<void> {
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
+  await db
+    .update(users)
+    .set({
+      totpEnabled: false,
+      totpSecretEncrypted: null,
+      totpConfirmedAt: null,
+      updatedAt: new Date(),
+    })
+    .where(eq(users.id, userId));
+  await db.delete(recoveryCodes).where(eq(recoveryCodes.userId, userId));
+
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.2fa_disabled',
+    resource: 'user',
+    resourceId: userId,
+  });
+}

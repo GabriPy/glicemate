@@ -1,0 +1,37 @@
+{
+  "name": "glicemate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Glicemate - web app multi-utente per il monitoraggio della glicemia (dati Gluroo), insulina, carboidrati e dispositivi.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace @glicemate/api",
+    "dev:web": "npm run dev --workspace @glicemate/web",
+    "build": "npm run build --workspaces --if-present",
+    "build:api": "npm run build --workspace @glicemate/api",
+    "build:web": "npm run build --workspace @glicemate/web",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate --workspace @glicemate/api",
+    "db:migrate": "npm run db:migrate --workspace @glicemate/api",
+    "compose:up": "docker compose up -d --build",
+    "compose:down": "docker compose down",
+    "compose:logs": "docker compose logs -f"
+  },
+  "allowScripts": {
+    "argon2@0.41.1": true,
+    "esbuild@0.18.20": true,
+    "esbuild@0.19.12": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true
+  }
+}

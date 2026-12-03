@@ -1,0 +1,195 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import {
+  changePasswordSchema,
+  disableTotpSchema,
+  emailOnlySchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+  totpCodeSchema,
+  verifyEmailSchema,
+} from './schemas.js';
+import * as authService from './service.js';
+import { createSession, revokeSession } from './session.js';
+import {
+  getClientMeta,
+  sessionCookieOptions,
+} from '../../plugins/security.js';
+import { COOKIE_NAMES } from '../../lib/branding.js';
+import { AppError, ErrorCode } from '../../lib/errors.js';
+import type { AuthenticatedUser } from './session.js';
+
+function publicUser(user: AuthenticatedUser) {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    displayName: user.displayName,
+    locale: user.locale,
+    timezone: user.timezone,
+    emailVerified: Boolean(user.emailVerifiedAt),
+    totpEnabled: user.totpEnabled,
+  };
+}
+
+/** Handler per /auth/me, riusato come probe dal frontend. */
+function meHandler(request: FastifyRequest, reply: import('fastify').FastifyReply) {
+  reply.issueCsrfToken();
+  if (!request.currentUser) {
+    return { user: null };
+  }
+  return { user: publicUser(request.currentUser) };
+}
+
+export async function authRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/auth/csrf', async (_request, reply) => {
+    const csrfToken = reply.issueCsrfToken();
+    return { csrfToken };
+  });
+
+  app.get('/auth/me', async (request, reply) => meHandler(request, reply));
+
+  app.post(
+    '/auth/register',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
+    async (request, reply) => {
+      const body = registerSchema.parse(request.body);
+      await authService.register(body, getClientMeta(request));
+      reply.code(201);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/auth/verify-email',
+    { config: { rateLimit: { max: 20, timeWindow: '15 minutes' } } },
+    async (request) => {
+      const body = verifyEmailSchema.parse(request.body);
+      await authService.verifyEmail(body.token);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/auth/resend-verification',
+    { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } },
+    async (request) => {
+      const body = emailOnlySchema.parse(request.body);
+      await authService.resendVerification(body.email);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/auth/login',
+    { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } },
+    async (request, reply) => {
+      const body = loginSchema.parse(request.body);
+      const { userId } = await authService.login(body, getClientMeta(request));
+
+      const token = await createSession(userId, getClientMeta(request));
+      reply.setCookie(COOKIE_NAMES.session, token, sessionCookieOptions());
+
+      const user = await loadPublicUser(userId);
+      return { user: publicUser(user) };
+    },
+  );
+
+  app.post('/auth/logout', async (request, reply) => {
+    if (request.currentSessionId) {
+      await revokeSession(request.currentSessionId);
+    }
+    reply.clearCookie(COOKIE_NAMES.session, { path: '/' });
+    return { ok: true };
+  });
+
+  app.post(
+    '/auth/forgot-password',
+    { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } },
+    async (request) => {
+      const body = emailOnlySchema.parse(request.body);
+      await authService.requestPasswordReset(body.email);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/auth/reset-password',
+    { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } },
+    async (request) => {
+      const body = resetPasswordSchema.parse(request.body);
+      await authService.resetPassword(body.token, body.password);
+      return { ok: true };
+    },
+  );
+
+  app.post(
+    '/auth/change-password',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const body = changePasswordSchema.parse(request.body);
+      await authService.changePassword(
+        request.currentUser!.id,
+        body.currentPassword,
+        body.newPassword,
+      );
+      return { ok: true };
+    },
+  );
+
+  // --- 2FA -----------------------------------------------------------------
+
+  app.post(
+    '/auth/2fa/setup',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const user = request.currentUser!;
+      const result = await authService.setupTotp(user.id, user.email);
+      return result;
+    },
+  );
+
+  app.post(
+    '/auth/2fa/confirm',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const body = totpCodeSchema.parse(request.body);
+      return authService.confirmTotp(request.currentUser!.id, body.code);
+    },
+  );
+
+  app.post(
+    '/auth/2fa/disable',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const body = disableTotpSchema.parse(request.body);
+      await authService.disableTotp(request.currentUser!.id, body.password);
+      return { ok: true };
+    },
+  );
+}
+
+async function loadPublicUser(userId: string): Promise<AuthenticatedUser> {
+  const { db } = await import('../../db/index.js');
+  const { users } = await import('../../db/schema/index.js');
+  const { eq } = await import('drizzle-orm');
+  const rows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      username: users.username,
+      displayName: users.displayName,
+      locale: users.locale,
+      timezone: users.timezone,
+      emailVerifiedAt: users.emailVerifiedAt,
+      totpEnabled: users.totpEnabled,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+  return user;
+}

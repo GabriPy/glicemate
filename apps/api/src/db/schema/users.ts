@@ -1,0 +1,66 @@
+import { relations } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+import { sessions } from './sessions.js';
+import { userSettings } from './settings.js';
+import { consentRecords } from './consent.js';
+
+/**
+ * Utenti. L'email e' l'identificativo di login; lo username e' univoco e
+ * mostrato nella UI. I dati sanitari NON stanno qui.
+ */
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+
+    email: text('email').notNull(),
+    username: text('username').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    displayName: text('display_name'),
+
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    locale: text('locale').notNull().default('it'),
+    timezone: text('timezone').notNull().default('Europe/Rome'),
+
+    // Blocco progressivo sul login.
+    failedLoginAttempts: integer('failed_login_attempts').notNull().default(0),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+
+    // 2FA TOTP (il segreto e' cifrato a riposo con AES-256-GCM).
+    totpEnabled: boolean('totp_enabled').notNull().default(false),
+    totpSecretEncrypted: text('totp_secret_encrypted'),
+    totpConfirmedAt: timestamp('totp_confirmed_at', { withTimezone: true }),
+
+    // Consenso a eta' minima (dichiarazione utente).
+    ageConfirmed: boolean('age_confirmed').notNull().default(false),
+
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    // Cancellazione account: se valorizzato, l'utente e' in fase di purge.
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  },
+  (table) => ({
+    emailUnique: uniqueIndex('users_email_unique').on(table.email),
+    usernameUnique: uniqueIndex('users_username_unique').on(table.username),
+    createdIdx: index('users_created_idx').on(table.createdAt),
+  }),
+);
+
+export const usersRelations = relations(users, ({ many, one }) => ({
+  sessions: many(sessions),
+  consents: many(consentRecords),
+  settings: one(userSettings),
+}));
