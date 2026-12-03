@@ -14,6 +14,10 @@ export default defineConfig({
   plugins: [
     vue(),
     VitePWA({
+      // Service worker custom: oltre al precaching gestisce gli eventi push.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       // Nessun asset esterno: tutte le risorse sono servite dall'app.
@@ -44,8 +48,7 @@ export default defineConfig({
           },
         ],
       },
-      workbox: {
-        navigateFallback: '/index.html',
+      injectManifest: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
       },
     }),

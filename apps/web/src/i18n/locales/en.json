@@ -17,7 +17,9 @@
     "displayName": "Display name",
     "language": "Language",
     "required": "This field is required",
-    "optional": "optional"
+    "optional": "optional",
+    "yes": "Yes",
+    "no": "No"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -185,6 +187,27 @@
     "rangeVeryHigh": "Very high (above)",
     "resetRanges": "Reset to standard",
     "saved": "Settings saved."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Get an alert when your glucose leaves your ranges.",
+    "pushEnabled": "Push notifications",
+    "emailAlertsEnabled": "Email alerts",
+    "pushUnsupported": "This browser does not support push notifications.",
+    "pushNotConfigured": "Push notifications are not configured on the server.",
+    "deviceSubscribed": "This device receives push notifications.",
+    "deviceNotSubscribed": "This device does not receive push notifications yet.",
+    "enableDevice": "Enable on this device",
+    "disableDevice": "Disable on this device",
+    "permissionDenied": "Notification permission was denied by the browser.",
+    "cooldown": "Minimum interval between alerts (minutes)",
+    "cooldownHint": "Avoids alerts firing too close together.",
+    "quietHours": "Quiet hours",
+    "quietFrom": "From",
+    "quietTo": "To",
+    "quietHoursHint": "No alerts during this time window.",
+    "test": "Send a test notification",
+    "testSent": "Test notification sent (push: {push}, email: {email})."
   },
   "privacy": {
     "title": "Privacy Policy",

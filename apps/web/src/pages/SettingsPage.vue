@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Loader2, RotateCcw } from 'lucide-vue-next';
+import { BellOff, BellRing, Loader2, RotateCcw, Send } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
 import Button from '@/components/ui/Button.vue';
 import Alert from '@/components/ui/Alert.vue';
+import Checkbox from '@/components/ui/Checkbox.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
+import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
+import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push';
 import { ApiError } from '@/lib/api';
 import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
 import { useTheme, type Theme } from '@/composables/useTheme';
@@ -67,9 +70,43 @@ function applySettings(s: UserSettings): void {
   syncRangeInputs();
 }
 
+const notif = reactive({
+  pushEnabled: false,
+  emailAlertsEnabled: false,
+  alertCooldownMinutes: 30,
+  quietHoursStart: '' as string,
+  quietHoursEnd: '' as string,
+});
+
+const notifSaved = ref(false);
+const notifError = ref<string | null>(null);
+const subscriptions = ref(0);
+const pushConfigured = ref(false);
+const vapidPublicKey = ref<string | null>(null);
+const pushSupported = isPushSupported();
+const pushBusy = ref(false);
+const testing = ref(false);
+const testResult = ref<{ push: number; email: boolean } | null>(null);
+
+function applyPreferences(p: NotificationPreferences): void {
+  notif.pushEnabled = p.pushEnabled;
+  notif.emailAlertsEnabled = p.emailAlertsEnabled;
+  notif.alertCooldownMinutes = p.alertCooldownMinutes;
+  notif.quietHoursStart = p.quietHoursStart ?? '';
+  notif.quietHoursEnd = p.quietHoursEnd ?? '';
+}
+
+async function loadNotifications(): Promise<void> {
+  const state = await notificationsApi.get();
+  applyPreferences(state.preferences);
+  subscriptions.value = state.subscriptions;
+  pushConfigured.value = state.pushConfigured;
+  vapidPublicKey.value = state.vapidPublicKey;
+}
+
 onMounted(async () => {
   try {
-    const { settings } = await settingsApi.get();
+    const [{ settings }] = await Promise.all([settingsApi.get(), loadNotifications()]);
     applySettings(settings);
   } catch (err) {
     error.value =
@@ -83,28 +120,91 @@ async function save(): Promise<void> {
   saving.value = true;
   saved.value = false;
   error.value = null;
+  notifSaved.value = false;
+  notifError.value = null;
   try {
-    const { settings } = await settingsApi.update({
-      locale: form.locale,
-      timezone: form.timezone,
-      glucoseUnit: form.glucoseUnit,
-      theme: form.theme,
-      glucoseRanges: {
-        veryLow: toMgdl(rangeInputs.veryLow, form.glucoseUnit),
-        low: toMgdl(rangeInputs.low, form.glucoseUnit),
-        high: toMgdl(rangeInputs.high, form.glucoseUnit),
-        veryHigh: toMgdl(rangeInputs.veryHigh, form.glucoseUnit),
-      },
-    });
+    const [{ settings }, { preferences }] = await Promise.all([
+      settingsApi.update({
+        locale: form.locale,
+        timezone: form.timezone,
+        glucoseUnit: form.glucoseUnit,
+        theme: form.theme,
+        glucoseRanges: {
+          veryLow: toMgdl(rangeInputs.veryLow, form.glucoseUnit),
+          low: toMgdl(rangeInputs.low, form.glucoseUnit),
+          high: toMgdl(rangeInputs.high, form.glucoseUnit),
+          veryHigh: toMgdl(rangeInputs.veryHigh, form.glucoseUnit),
+        },
+      }),
+      notificationsApi.update({
+        pushEnabled: notif.pushEnabled,
+        emailAlertsEnabled: notif.emailAlertsEnabled,
+        alertCooldownMinutes: notif.alertCooldownMinutes,
+        quietHoursStart: notif.quietHoursStart || null,
+        quietHoursEnd: notif.quietHoursEnd || null,
+      }),
+    ]);
     applySettings(settings);
+    applyPreferences(preferences);
     setLocale(form.locale);
     setTheme(form.theme);
     saved.value = true;
+    notifSaved.value = true;
   } catch (err) {
     error.value =
       err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
   } finally {
     saving.value = false;
+  }
+}
+
+async function enableDevicePush(): Promise<void> {
+  if (!vapidPublicKey.value) return;
+  pushBusy.value = true;
+  notifError.value = null;
+  try {
+    const sub = await subscribeToPush(vapidPublicKey.value);
+    if (!sub) {
+      notifError.value = t('notifications.permissionDenied');
+      return;
+    }
+    await notificationsApi.subscribe(sub);
+    await loadNotifications();
+  } catch (err) {
+    notifError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    pushBusy.value = false;
+  }
+}
+
+async function disableDevicePush(): Promise<void> {
+  pushBusy.value = true;
+  notifError.value = null;
+  try {
+    const endpoint = await unsubscribeFromPush();
+    if (endpoint) await notificationsApi.unsubscribe(endpoint);
+    await loadNotifications();
+  } catch (err) {
+    notifError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    pushBusy.value = false;
+  }
+}
+
+async function sendTest(): Promise<void> {
+  testing.value = true;
+  testResult.value = null;
+  notifError.value = null;
+  try {
+    const { test } = await notificationsApi.test();
+    testResult.value = test;
+  } catch (err) {
+    notifError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    testing.value = false;
   }
 }
 
@@ -208,6 +308,110 @@ async function resetRanges(): Promise<void> {
             <Label for="rVeryHigh">{{ t('settings.rangeVeryHigh') }}</Label>
             <Input id="rVeryHigh" v-model.number="rangeInputs.veryHigh" type="number" step="any" />
           </div>
+        </div>
+      </Card>
+
+      <Card class="space-y-4 p-6">
+        <h2 class="text-lg font-medium">{{ t('notifications.title') }}</h2>
+        <p class="text-sm text-muted-foreground">{{ t('notifications.subtitle') }}</p>
+
+        <Alert v-if="notifError" variant="destructive">{{ notifError }}</Alert>
+        <Alert v-if="testResult" variant="info">
+          {{
+            t('notifications.testSent', {
+              push: testResult.push,
+              email: testResult.email ? t('common.yes') : t('common.no'),
+            })
+          }}
+        </Alert>
+
+        <div class="space-y-3">
+          <label class="flex items-center gap-3 text-sm">
+            <Checkbox v-model="notif.pushEnabled" />
+            {{ t('notifications.pushEnabled') }}
+          </label>
+          <label class="flex items-center gap-3 text-sm">
+            <Checkbox v-model="notif.emailAlertsEnabled" />
+            {{ t('notifications.emailAlertsEnabled') }}
+          </label>
+        </div>
+
+        <div class="rounded-md border border-input bg-surface-muted/50 p-3 text-sm">
+          <template v-if="!pushSupported">
+            <span class="text-muted-foreground">{{ t('notifications.pushUnsupported') }}</span>
+          </template>
+          <template v-else-if="!pushConfigured">
+            <span class="text-muted-foreground">{{ t('notifications.pushNotConfigured') }}</span>
+          </template>
+          <template v-else>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="text-muted-foreground">
+                {{
+                  subscriptions > 0
+                    ? t('notifications.deviceSubscribed')
+                    : t('notifications.deviceNotSubscribed')
+                }}
+              </span>
+              <Button
+                v-if="subscriptions > 0"
+                type="button"
+                variant="outline"
+                size="sm"
+                :loading="pushBusy"
+                @click="disableDevicePush"
+              >
+                <BellOff class="h-4 w-4" />
+                {{ t('notifications.disableDevice') }}
+              </Button>
+              <Button
+                v-else
+                type="button"
+                variant="outline"
+                size="sm"
+                :loading="pushBusy"
+                @click="enableDevicePush"
+              >
+                <BellRing class="h-4 w-4" />
+                {{ t('notifications.enableDevice') }}
+              </Button>
+            </div>
+          </template>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-2">
+            <Label for="cooldown">{{ t('notifications.cooldown') }}</Label>
+            <Input
+              id="cooldown"
+              v-model.number="notif.alertCooldownMinutes"
+              type="number"
+              min="5"
+              max="1440"
+            />
+            <p class="text-xs text-muted-foreground">{{ t('notifications.cooldownHint') }}</p>
+          </div>
+
+          <div class="space-y-2">
+            <Label>{{ t('notifications.quietHours') }}</Label>
+            <div class="flex items-center gap-2">
+              <div class="flex-1 space-y-1">
+                <span class="text-xs text-muted-foreground">{{ t('notifications.quietFrom') }}</span>
+                <Input v-model="notif.quietHoursStart" type="time" />
+              </div>
+              <div class="flex-1 space-y-1">
+                <span class="text-xs text-muted-foreground">{{ t('notifications.quietTo') }}</span>
+                <Input v-model="notif.quietHoursEnd" type="time" />
+              </div>
+            </div>
+            <p class="text-xs text-muted-foreground">{{ t('notifications.quietHoursHint') }}</p>
+          </div>
+        </div>
+
+        <div>
+          <Button type="button" variant="outline" size="sm" :loading="testing" @click="sendTest">
+            <Send class="h-4 w-4" />
+            {{ t('notifications.test') }}
+          </Button>
         </div>
       </Card>
 

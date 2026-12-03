@@ -17,7 +17,9 @@
     "displayName": "Nome visualizzato",
     "language": "Lingua",
     "required": "Campo obbligatorio",
-    "optional": "opzionale"
+    "optional": "opzionale",
+    "yes": "Si'",
+    "no": "No"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -185,6 +187,27 @@
     "rangeVeryHigh": "Molto alta (sopra)",
     "resetRanges": "Ripristina standard",
     "saved": "Impostazioni salvate."
+  },
+  "notifications": {
+    "title": "Notifiche",
+    "subtitle": "Ricevi un avviso quando la glicemia esce dalle tue fasce.",
+    "pushEnabled": "Notifiche push",
+    "emailAlertsEnabled": "Avvisi via email",
+    "pushUnsupported": "Questo browser non supporta le notifiche push.",
+    "pushNotConfigured": "Le notifiche push non sono configurate sul server.",
+    "deviceSubscribed": "Questo dispositivo riceve le notifiche push.",
+    "deviceNotSubscribed": "Questo dispositivo non riceve ancora le notifiche push.",
+    "enableDevice": "Attiva su questo dispositivo",
+    "disableDevice": "Disattiva su questo dispositivo",
+    "permissionDenied": "Permesso alle notifiche negato dal browser.",
+    "cooldown": "Intervallo minimo tra avvisi (minuti)",
+    "cooldownHint": "Evita avvisi ripetuti troppo ravvicinati.",
+    "quietHours": "Fascia di silenzio",
+    "quietFrom": "Dalle",
+    "quietTo": "Alle",
+    "quietHoursHint": "Nessun avviso in questa fascia oraria.",
+    "test": "Invia notifica di prova",
+    "testSent": "Notifica di prova inviata (push: {push}, email: {email})."
   },
   "privacy": {
     "title": "Informativa privacy",
