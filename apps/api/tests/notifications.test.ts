@@ -4,6 +4,11 @@ import {
   pushSubscriptionSchema,
   updateNotificationsSchema,
 } from '../src/modules/notifications/schemas.js';
+import {
+  glucoseAlertBody,
+  glucoseAlertSubject,
+  renderGlucoseAlert,
+} from '../src/services/email/index.js';
 
 function utc(hour: number, minute = 0): Date {
   return new Date(Date.UTC(2026, 0, 15, hour, minute));
@@ -55,5 +60,31 @@ describe('schemi notifiche', () => {
     expect(pushSubscriptionSchema.safeParse({ endpoint: 'nope', keys: {} }).success).toBe(
       false,
     );
+  });
+});
+
+describe('avvisi senza dati sanitari', () => {
+  const HAS_HEALTH_SUFFIX = /mg\/dl|mmol\/l|unit|insulin|carb/i;
+
+  it('il corpo del push (it/en) non contiene valori clinici ne unita', () => {
+    for (const locale of ['it', 'en']) {
+      const body = glucoseAlertBody(locale);
+      expect(body).not.toMatch(/\d/); // nessuna cifra = nessun valore
+      expect(body).not.toMatch(HAS_HEALTH_SUFFIX);
+    }
+  });
+
+  it('l email di avviso non contiene valori glicemici nel corpo', () => {
+    for (const locale of ['it', 'en']) {
+      const rendered = renderGlucoseAlert(locale, 'https://glicemate.local/');
+      expect(rendered.text).not.toMatch(HAS_HEALTH_SUFFIX);
+      expect(rendered.html).not.toMatch(HAS_HEALTH_SUFFIX);
+      expect(glucoseAlertSubject(locale)).not.toMatch(HAS_HEALTH_SUFFIX);
+    }
+  });
+
+  it('invita ad aprire l app per i dettagli (testo generico)', () => {
+    expect(glucoseAlertBody('it').toLowerCase()).toContain('fuori range');
+    expect(glucoseAlertBody('en').toLowerCase()).toContain('out of range');
   });
 });

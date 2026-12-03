@@ -5,8 +5,12 @@ import {
   userSettings,
   users,
 } from '../../db/schema/index.js';
-import { convertFromMgdl } from '../../lib/glucose.js';
-import { getEmailProvider, renderGlucoseAlert, toOutgoingEmail } from '../../services/email/index.js';
+import {
+  getEmailProvider,
+  glucoseAlertBody,
+  renderGlucoseAlert,
+  toOutgoingEmail,
+} from '../../services/email/index.js';
 import { isPushConfigured, sendPush, type PushPayload } from '../../services/push/index.js';
 import { config } from '../../config/index.js';
 
@@ -151,39 +155,34 @@ export async function sendPushToUser(
 
 /**
  * Invia un avviso glicemico (push + email in base alle preferenze).
- * `bandKey` e' la fascia clinica canonica (very_low..very_high).
+ *
+ * Il payload NON contiene dati sanitari: nessun valore glicemico, di insulina
+ * o carboidrati, nessuna nota. Il messaggio e' generico e localizzato; i
+ * dettagli restano visibili solo dopo l'accesso all'app.
  */
 export async function dispatchGlucoseAlert(
   userId: string,
-  bandKey: string,
-  valueMgdl: number,
 ): Promise<{ push: number; email: boolean }> {
   const prefs = await getPreferences(userId);
   const userRows = await db
-    .select({
-      email: users.email,
-      locale: users.locale,
-      unit: userSettings.glucoseUnit,
-    })
+    .select({ email: users.email, locale: users.locale })
     .from(users)
-    .leftJoin(userSettings, eq(userSettings.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1);
   const user = userRows[0];
   if (!user) return { push: 0, email: false };
 
-  const unit = user.unit ?? 'mg_dl';
-  const value = convertFromMgdl(valueMgdl, unit);
-  const valueText = unit === 'mmol_l' ? `${value.toFixed(1)} mmol/L` : `${value} mg/dL`;
   const dashboardUrl = `${config.APP_BASE_URL}/`;
+  const bodyText = glucoseAlertBody(user.locale);
 
   let push = 0;
   if (prefs.pushEnabled) {
     const res = await sendPushToUser(userId, {
       title: config.APP_NAME,
-      body: `${valueText}`,
+      body: bodyText,
       url: dashboardUrl,
-      tag: `glucose-${bandKey}`,
+      // Tag generico: niente fascia clinica nel payload.
+      tag: 'glucose-alert',
     });
     push = res.sent;
   }
@@ -191,7 +190,7 @@ export async function dispatchGlucoseAlert(
   let email = false;
   if (prefs.emailAlertsEnabled) {
     try {
-      const rendered = renderGlucoseAlert(user.locale, valueText, bandKey, dashboardUrl);
+      const rendered = renderGlucoseAlert(user.locale, dashboardUrl);
       await getEmailProvider().send(toOutgoingEmail(user.email, rendered));
       email = true;
     } catch {

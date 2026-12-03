@@ -71,7 +71,7 @@ export function startGlucoseAlertScheduler(
         }
 
         try {
-          const result = await dispatchGlucoseAlert(c.userId, band, latest.valueMgdl);
+          const result = await dispatchGlucoseAlert(c.userId);
           await markAlertSent(c.userId);
           if (result.push === 0 && !result.email) {
             log(`Avviso glicemico non recapitato per utente ${c.userId}`);

@@ -67,8 +67,8 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
   // Invia una notifica di prova (push ed eventualmente email).
   app.post('/notifications/test', auth, async (request) => {
     const userId = request.currentUser!.id;
-    // Usiamo un avviso "high" come contenuto di prova; non aggiorna il cooldown.
-    const result = await dispatchGlucoseAlert(userId, 'high', 200);
+    // Avviso di prova generico (senza dati sanitari); non aggiorna il cooldown.
+    const result = await dispatchGlucoseAlert(userId);
     return { test: result };
   });
 }

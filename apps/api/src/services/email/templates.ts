@@ -170,62 +170,56 @@ export function renderCaregiverInvite(
   };
 }
 
-/** Etichette di fascia usate negli avvisi glicemici. */
-const ALERT_BANDS: Record<string, Record<string, string>> = {
-  it: {
-    very_low: 'Glicemia molto bassa',
-    low: 'Glicemia bassa',
-    high: 'Glicemia alta',
-    very_high: 'Glicemia molto alta',
-  },
-  en: {
-    very_low: 'Very low glucose',
-    low: 'Low glucose',
-    high: 'High glucose',
-    very_high: 'Very high glucose',
-  },
-};
-
+/**
+ * Avvisi glicemici. I testi sono VOLUTAMENTE generici e NON contengono alcun
+ * dato sanitario (nessun valore glicemico, di insulina o carboidrati, nessuna
+ * nota): comunicano solo che la glicemia e' fuori range e invitano ad aprire
+ * l'app, dove l'utente trova i dettagli. Vale sia per le email sia per i push.
+ */
 const ALERT_STRINGS: Record<
   string,
-  { subject: (band: string) => string; intro: (band: string, value: string) => string; action: string; notice: string }
+  { subject: string; body: string; action: string; notice: string }
 > = {
   it: {
-    subject: (band) => `${band} su ${config.APP_NAME}`,
-    intro: (band, value) =>
-      `Abbiamo rilevato un valore glicemico di ${value} (${band.toLowerCase()}).`,
-    action: 'Apri la dashboard',
+    subject: `Glicemia fuori range su ${config.APP_NAME}`,
+    body: 'Glicemia fuori range. Apri Glicemate per maggiori informazioni.',
+    action: 'Apri Glicemate',
     notice:
       'Questo avviso non sostituisce gli allarmi del sensore e non fornisce consigli di dosaggio.',
   },
   en: {
-    subject: (band) => `${band} on ${config.APP_NAME}`,
-    intro: (band, value) =>
-      `We detected a glucose value of ${value} (${band.toLowerCase()}).`,
-    action: 'Open the dashboard',
+    subject: `Glucose out of range on ${config.APP_NAME}`,
+    body: 'Glucose out of range. Open Glicemate for more information.',
+    action: 'Open Glicemate',
     notice:
       'This alert does not replace your sensor alarms and provides no dosing advice.',
   },
 };
 
+/** Corpo localizzato dell'avviso glicemico (senza dati sanitari). */
+export function glucoseAlertBody(locale: Locale): string {
+  return (ALERT_STRINGS[locale] ?? ALERT_STRINGS.it!).body;
+}
+
+/** Oggetto localizzato dell'avviso glicemico (senza dati sanitari). */
+export function glucoseAlertSubject(locale: Locale): string {
+  return (ALERT_STRINGS[locale] ?? ALERT_STRINGS.it!).subject;
+}
+
 /**
- * Avviso glicemico (fuori range). `valueText` e' gia' formattato nell'unita'
- * scelta dall'utente; `bandKey` e' la fascia clinica canonica.
+ * Avviso glicemico (fuori range) come email. Nessun valore clinico nel corpo:
+ * solo un testo generico e un invito ad aprire l'app.
  */
 export function renderGlucoseAlert(
   locale: Locale,
-  valueText: string,
-  bandKey: string,
   url: string,
 ): RenderedTemplate {
   const s = ALERT_STRINGS[locale] ?? ALERT_STRINGS.it!;
-  const bandMap = ALERT_BANDS[locale] ?? ALERT_BANDS.it!;
-  const band = bandMap[bandKey] ?? bandMap.high!;
-  const body = `<p>${escapeHtml(s.intro(band, valueText))}</p>${button(url, s.action)}<p style="color:#8b93a1;font-size:13px;">${escapeHtml(s.notice)}</p>`;
+  const body = `<p>${escapeHtml(s.body)}</p>${button(url, s.action)}<p style="color:#8b93a1;font-size:13px;">${escapeHtml(s.notice)}</p>`;
   const footer = `${escapeHtml(s.notice)} ${escapeHtml(config.APP_NAME)}.`;
   return {
-    subject: s.subject(band),
-    text: `${s.intro(band, valueText)}\n\n${url}\n\n${s.notice}`,
+    subject: s.subject,
+    text: `${s.body}\n\n${url}\n\n${s.notice}`,
     html: layout(body, footer),
   };
 }

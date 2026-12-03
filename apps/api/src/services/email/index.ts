@@ -21,5 +21,7 @@ export {
   renderResetPassword,
   renderGlucoseAlert,
   renderCaregiverInvite,
+  glucoseAlertBody,
+  glucoseAlertSubject,
   toOutgoingEmail,
 } from './templates.js';
