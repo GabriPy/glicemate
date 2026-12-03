@@ -17,6 +17,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, titleKey: 'nav.events' },
   },
   {
+    path: '/devices',
+    name: 'devices',
+    component: () => import('@/pages/DevicesPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'nav.devices' },
+  },
+  {
     path: '/settings',
     name: 'settings',
     component: () => import('@/pages/SettingsPage.vue'),
