@@ -39,10 +39,20 @@ const privacyPoints = [
 
 <template>
   <div class="relative">
-    <!-- Sfondo decorativo sobrio (nessuna risorsa esterna). -->
+    <!-- Sfondo decorativo: aloni morbidi e sfuocati dietro l'hero (nessuna risorsa esterna). -->
     <div
-      class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_40rem_at_50%_-10%,hsl(var(--primary)/0.16),transparent)]"
-    />
+      class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[34rem] overflow-hidden"
+    >
+      <div
+        class="absolute left-1/2 top-[-12rem] h-[34rem] w-[34rem] -translate-x-1/2 rounded-full bg-primary/25 blur-[120px]"
+      />
+      <div
+        class="absolute left-[12%] top-[3rem] h-64 w-64 rounded-full bg-primary/15 blur-[100px]"
+      />
+      <div
+        class="absolute right-[12%] top-[5rem] h-72 w-72 rounded-full bg-primary/15 blur-[110px]"
+      />
+    </div>
 
     <!-- Hero -->
     <section class="mx-auto max-w-3xl text-center animate-fade-in">
