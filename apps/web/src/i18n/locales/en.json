@@ -21,6 +21,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "events": "Log",
     "settings": "Settings",
     "privacy": "Privacy",
     "terms": "Terms",
@@ -108,6 +109,30 @@
     "bandInRange": "In target",
     "bandHigh": "High",
     "bandVeryHigh": "Very high"
+  },
+  "events": {
+    "title": "Log",
+    "subtitle": "Record insulin, carbs and notes to reconstruct your day.",
+    "tab_insulin": "Insulin",
+    "tab_carbs": "Carbs",
+    "tab_note": "Note",
+    "units": "Doses (units)",
+    "kind": "Type",
+    "kind_bolus": "Bolus",
+    "kind_basal": "Basal",
+    "kind_correction": "Correction",
+    "kind_other": "Other",
+    "grams": "Carbs (grams)",
+    "note": "Note",
+    "textLabel": "Text",
+    "textPlaceholder": "How do you feel? What happened?",
+    "when": "When",
+    "add": "Add",
+    "added": "Entry added to the log.",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this entry?",
+    "timeline": "Timeline",
+    "empty": "No entries yet. Add your first one above."
   },
   "settings": {
     "title": "Settings",

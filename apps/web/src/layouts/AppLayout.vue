@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { LayoutDashboard, Settings, LogOut, ChevronDown } from 'lucide-vue-next';
+import { LayoutDashboard, Settings, LogOut, ChevronDown, NotebookPen } from 'lucide-vue-next';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
@@ -44,6 +44,14 @@ async function handleLogout(): Promise<void> {
           >
             <LayoutDashboard class="h-4 w-4" />
             {{ t('nav.dashboard') }}
+          </RouterLink>
+          <RouterLink
+            to="/events"
+            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+            active-class="!text-foreground"
+          >
+            <NotebookPen class="h-4 w-4" />
+            {{ t('nav.events') }}
           </RouterLink>
           <RouterLink
             to="/settings"

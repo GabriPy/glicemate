@@ -21,6 +21,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "events": "Registro",
     "settings": "Impostazioni",
     "privacy": "Privacy",
     "terms": "Termini",
@@ -108,6 +109,30 @@
     "bandInRange": "Nel target",
     "bandHigh": "Alta",
     "bandVeryHigh": "Molto alta"
+  },
+  "events": {
+    "title": "Registro",
+    "subtitle": "Annota insulina, carboidrati e note per ricostruire la giornata.",
+    "tab_insulin": "Insulina",
+    "tab_carbs": "Carboidrati",
+    "tab_note": "Nota",
+    "units": "Dosi (unita')",
+    "kind": "Tipo",
+    "kind_bolus": "Bolo",
+    "kind_basal": "Basale",
+    "kind_correction": "Correzione",
+    "kind_other": "Altro",
+    "grams": "Carboidrati (grammi)",
+    "note": "Nota",
+    "textLabel": "Testo",
+    "textPlaceholder": "Come ti senti? Cosa e' successo?",
+    "when": "Quando",
+    "add": "Aggiungi",
+    "added": "Voce aggiunta al registro.",
+    "delete": "Elimina",
+    "deleteConfirm": "Vuoi eliminare questa voce?",
+    "timeline": "Cronologia",
+    "empty": "Nessuna voce registrata. Aggiungi la prima qui sopra."
   },
   "settings": {
     "title": "Impostazioni",
