@@ -27,11 +27,16 @@
     "compose:down": "docker compose down",
     "compose:logs": "docker compose logs -f"
   },
+  "overrides": {
+    "vite": "^6.0.7"
+  },
   "allowScripts": {
     "argon2@0.41.1": true,
     "esbuild@0.18.20": true,
     "esbuild@0.19.12": true,
     "esbuild@0.28.2": true,
-    "esbuild@0.21.5": true
+    "esbuild@0.21.5": true,
+    "esbuild@0.25.12": true,
+    "vue-demi@0.14.10": true
   }
 }

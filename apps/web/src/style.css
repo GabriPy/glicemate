@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tema: variabili CSS. Nota: niente font esterni; usiamo lo stack di sistema. */
+@layer base {
+  :root {
+    --background: 220 25% 98%;
+    --foreground: 224 25% 12%;
+
+    --surface: 0 0% 100%;
+    --surface-muted: 220 20% 96%;
+
+    --primary: 243 70% 55%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 20% 94%;
+    --secondary-foreground: 224 25% 15%;
+
+    --muted: 220 20% 94%;
+    --muted-foreground: 222 12% 42%;
+
+    --destructive: 4 80% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 18% 88%;
+    --input: 220 18% 88%;
+    --ring: 243 70% 55%;
+
+    --radius: 0.9rem;
+  }
+
+  .dark {
+    --background: 224 25% 7%;
+    --foreground: 220 20% 92%;
+
+    --surface: 223 21% 11%;
+    --surface-muted: 223 18% 15%;
+
+    --primary: 243 78% 68%;
+    --primary-foreground: 230 30% 9%;
+
+    --secondary: 223 18% 18%;
+    --secondary-foreground: 220 20% 92%;
+
+    --muted: 223 18% 18%;
+    --muted-foreground: 220 12% 66%;
+
+    --destructive: 4 82% 58%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 223 16% 22%;
+    --input: 223 16% 22%;
+    --ring: 243 78% 68%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      Helvetica,
+      Arial,
+      sans-serif;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}
+
+@layer components {
+  /* Superficie "glass" per card e pannelli. */
+  .glass-panel {
+    @apply rounded-lg border border-border/70 bg-surface/80 shadow-lg backdrop-blur;
+  }
+}

@@ -1,0 +1,92 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+import { i18n } from '@/i18n';
+import { APP_NAME } from '@/lib/branding';
+
+const routes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    name: 'dashboard',
+    component: () => import('@/pages/DashboardPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'nav.dashboard' },
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/pages/SettingsPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'nav.settings' },
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/pages/LoginPage.vue'),
+    meta: { guestOnly: true, titleKey: 'nav.login' },
+  },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/pages/RegisterPage.vue'),
+    meta: { guestOnly: true, titleKey: 'nav.register' },
+  },
+  {
+    path: '/verify-email',
+    name: 'verify-email',
+    component: () => import('@/pages/VerifyEmailPage.vue'),
+    meta: { titleKey: 'auth.verifyTitle' },
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('@/pages/ForgotPasswordPage.vue'),
+    meta: { guestOnly: true, titleKey: 'auth.forgotTitle' },
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('@/pages/ResetPasswordPage.vue'),
+    meta: { titleKey: 'auth.resetTitle' },
+  },
+  {
+    path: '/privacy',
+    name: 'privacy',
+    component: () => import('@/pages/PrivacyPage.vue'),
+    meta: { titleKey: 'privacy.title' },
+  },
+  {
+    path: '/terms',
+    name: 'terms',
+    component: () => import('@/pages/TermsPage.vue'),
+    meta: { titleKey: 'terms.title' },
+  },
+  { path: '/:pathMatch(.*)*', redirect: '/' },
+];
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 }),
+});
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore();
+
+  if (!auth.initialized) {
+    await auth.fetchMe();
+  }
+
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } };
+  }
+
+  if (to.meta.guestOnly && auth.isAuthenticated) {
+    return { name: 'dashboard' };
+  }
+
+  return true;
+});
+
+router.afterEach((to) => {
+  const titleKey = to.meta.titleKey as string | undefined;
+  const section = titleKey ? i18n.global.t(titleKey) : '';
+  document.title = section ? `${section} · ${APP_NAME}` : APP_NAME;
+});

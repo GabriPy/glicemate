@@ -1,0 +1,65 @@
+import { apiRequest } from '@/lib/api';
+
+export interface PublicUser {
+  id: string;
+  email: string;
+  username: string;
+  displayName: string | null;
+  locale: string;
+  timezone: string;
+  emailVerified: boolean;
+  totpEnabled: boolean;
+}
+
+export interface RegisterPayload {
+  email: string;
+  username: string;
+  password: string;
+  displayName?: string;
+  ageConfirmed: boolean;
+  acceptedTerms: boolean;
+  acceptedPrivacy: boolean;
+  locale?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+  totpCode?: string;
+}
+
+export const authApi = {
+  me: () => apiRequest<{ user: PublicUser | null }>('/auth/me'),
+
+  register: (payload: RegisterPayload) =>
+    apiRequest<{ ok: true }>('/auth/register', { method: 'POST', body: payload }),
+
+  login: (payload: LoginPayload) =>
+    apiRequest<{ user: PublicUser }>('/auth/login', { method: 'POST', body: payload }),
+
+  logout: () => apiRequest<{ ok: true }>('/auth/logout', { method: 'POST' }),
+
+  verifyEmail: (token: string) =>
+    apiRequest<{ ok: true }>('/auth/verify-email', {
+      method: 'POST',
+      body: { token },
+    }),
+
+  resendVerification: (email: string) =>
+    apiRequest<{ ok: true }>('/auth/resend-verification', {
+      method: 'POST',
+      body: { email },
+    }),
+
+  forgotPassword: (email: string) =>
+    apiRequest<{ ok: true }>('/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+    }),
+
+  resetPassword: (token: string, password: string) =>
+    apiRequest<{ ok: true }>('/auth/reset-password', {
+      method: 'POST',
+      body: { token, password },
+    }),
+};

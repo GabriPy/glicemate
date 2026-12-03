@@ -1,0 +1,48 @@
+import { defineStore } from 'pinia';
+import { ref, computed } from 'vue';
+import { authApi, type LoginPayload, type PublicUser, type RegisterPayload } from '@/api/auth';
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref<PublicUser | null>(null);
+  const initialized = ref(false);
+
+  const isAuthenticated = computed(() => user.value !== null);
+  const isEmailVerified = computed(() => Boolean(user.value?.emailVerified));
+
+  async function fetchMe(): Promise<void> {
+    try {
+      const { user: me } = await authApi.me();
+      user.value = me;
+    } finally {
+      initialized.value = true;
+    }
+  }
+
+  async function login(payload: LoginPayload): Promise<void> {
+    const { user: me } = await authApi.login(payload);
+    user.value = me;
+  }
+
+  async function register(payload: RegisterPayload): Promise<void> {
+    await authApi.register(payload);
+  }
+
+  async function logout(): Promise<void> {
+    try {
+      await authApi.logout();
+    } finally {
+      user.value = null;
+    }
+  }
+
+  return {
+    user,
+    initialized,
+    isAuthenticated,
+    isEmailVerified,
+    fetchMe,
+    login,
+    register,
+    logout,
+  };
+});

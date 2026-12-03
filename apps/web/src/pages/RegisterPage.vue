@@ -1,0 +1,183 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { Loader2 } from 'lucide-vue-next';
+import Card from '@/components/ui/Card.vue';
+import Input from '@/components/ui/Input.vue';
+import Label from '@/components/ui/Label.vue';
+import Button from '@/components/ui/Button.vue';
+import Alert from '@/components/ui/Alert.vue';
+import Checkbox from '@/components/ui/Checkbox.vue';
+import { authApi } from '@/api/auth';
+import { ApiError } from '@/lib/api';
+import { translateError, currentLocale } from '@/i18n';
+import { APP_MIN_AGE } from '@/lib/branding';
+
+const router = useRouter();
+const { t } = useI18n();
+
+const displayName = ref('');
+const username = ref('');
+const email = ref('');
+const password = ref('');
+const confirmPassword = ref('');
+const ageConfirmed = ref(false);
+const acceptedTerms = ref(false);
+const acceptedPrivacy = ref(false);
+
+const error = ref<string | null>(null);
+const passwordReasons = ref<string[]>([]);
+const submitting = ref(false);
+
+const passwordsMatch = computed(
+  () => password.value.length > 0 && password.value === confirmPassword.value,
+);
+
+const canSubmit = computed(
+  () =>
+    passwordsMatch.value &&
+    ageConfirmed.value &&
+    acceptedTerms.value &&
+    acceptedPrivacy.value &&
+    username.value.length >= 3 &&
+    email.value.includes('@'),
+);
+
+async function onSubmit(): Promise<void> {
+  if (!canSubmit.value) return;
+  error.value = null;
+  passwordReasons.value = [];
+  submitting.value = true;
+  try {
+    await authApi.register({
+      email: email.value,
+      username: username.value,
+      password: password.value,
+      displayName: displayName.value || undefined,
+      ageConfirmed: ageConfirmed.value,
+      acceptedTerms: acceptedTerms.value,
+      acceptedPrivacy: acceptedPrivacy.value,
+      locale: currentLocale(),
+    });
+    await router.push({ name: 'verify-email', query: { email: email.value } });
+  } catch (err) {
+    if (err instanceof ApiError) {
+      error.value = translateError(err.code);
+      if (err.code === 'USER_PASSWORD_TOO_WEAK' && Array.isArray(err.details)) {
+        passwordReasons.value = (err.details as Array<{ message?: string }>)
+          .map((d) => d.message ?? '')
+          .filter(Boolean);
+      } else if (
+        err.code === 'USER_PASSWORD_TOO_WEAK' &&
+        typeof err.details === 'object' &&
+        err.details !== null &&
+        'reasons' in err.details
+      ) {
+        passwordReasons.value = (err.details as { reasons: string[] }).reasons;
+      }
+    } else {
+      error.value = translateError('NETWORK_ERROR');
+    }
+  } finally {
+    submitting.value = false;
+  }
+}
+</script>
+
+<template>
+  <Card class="p-6">
+    <h1 class="text-xl font-semibold">{{ t('auth.registerTitle') }}</h1>
+    <p class="mt-1 text-sm text-muted-foreground">{{ t('auth.registerSubtitle') }}</p>
+
+    <form class="mt-6 space-y-4" @submit.prevent="onSubmit">
+      <Alert v-if="error" variant="destructive">
+        <p>{{ error }}</p>
+        <ul v-if="passwordReasons.length" class="mt-2 list-disc pl-4">
+          <li v-for="reason in passwordReasons" :key="reason">
+            {{ t(`passwordReasons.${reason}`) }}
+          </li>
+        </ul>
+      </Alert>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="space-y-2">
+          <Label for="displayName">{{ t('common.displayName') }}</Label>
+          <Input id="displayName" v-model="displayName" autocomplete="name" />
+        </div>
+        <div class="space-y-2">
+          <Label for="username">{{ t('common.username') }}</Label>
+          <Input id="username" v-model="username" autocomplete="username" required />
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <Label for="email">{{ t('common.email') }}</Label>
+        <Input id="email" v-model="email" type="email" autocomplete="email" required />
+      </div>
+
+      <div class="space-y-2">
+        <Label for="password">{{ t('common.password') }}</Label>
+        <Input
+          id="password"
+          v-model="password"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+        <p class="text-xs text-muted-foreground">{{ t('auth.passwordHint') }}</p>
+      </div>
+
+      <div class="space-y-2">
+        <Label for="confirmPassword">{{ t('common.confirmPassword') }}</Label>
+        <Input
+          id="confirmPassword"
+          v-model="confirmPassword"
+          type="password"
+          autocomplete="new-password"
+          required
+        />
+        <p v-if="confirmPassword && !passwordsMatch" class="text-xs text-destructive">
+          {{ t('passwordReasons.TOO_SHORT') }}
+        </p>
+      </div>
+
+      <div class="space-y-3 pt-1">
+        <label class="flex items-start gap-2 text-sm">
+          <Checkbox v-model="ageConfirmed" class="mt-0.5" />
+          <span>{{ t('auth.ageConfirm', { age: APP_MIN_AGE }) }}</span>
+        </label>
+        <label class="flex items-start gap-2 text-sm">
+          <Checkbox v-model="acceptedTerms" class="mt-0.5" />
+          <span>
+            {{ t('auth.acceptTerms') }}
+            (<RouterLink to="/terms" class="text-primary hover:underline" target="_blank">
+              {{ t('nav.terms') }}
+            </RouterLink>)
+          </span>
+        </label>
+        <label class="flex items-start gap-2 text-sm">
+          <Checkbox v-model="acceptedPrivacy" class="mt-0.5" />
+          <span>
+            {{ t('auth.acceptPrivacy') }}
+            (<RouterLink to="/privacy" class="text-primary hover:underline" target="_blank">
+              {{ t('nav.privacy') }}
+            </RouterLink>)
+          </span>
+        </label>
+      </div>
+
+      <Button type="submit" class="w-full" :loading="submitting" :disabled="!canSubmit">
+        <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
+        {{ t('auth.registerButton') }}
+      </Button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-muted-foreground">
+      {{ t('auth.hasAccount') }}
+      <RouterLink to="/login" class="text-primary hover:underline">
+        {{ t('nav.login') }}
+      </RouterLink>
+    </p>
+  </Card>
+</template>
