@@ -11,6 +11,7 @@ import { eventsRoutes } from './modules/events/routes.js';
 import { devicesRoutes } from './modules/devices/routes.js';
 import { notificationsRoutes } from './modules/notifications/routes.js';
 import { sharingRoutes } from './modules/sharing/routes.js';
+import { consentRoutes } from './modules/consent/routes.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
 import { APP_NAME } from './constants.js';
@@ -93,6 +94,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await api.register(devicesRoutes);
       await api.register(notificationsRoutes);
       await api.register(sharingRoutes);
+      await api.register(consentRoutes);
     },
     { prefix: '/api' },
   );

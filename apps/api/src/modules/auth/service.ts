@@ -32,6 +32,7 @@ import {
   PASSWORD_RESET_TTL_MS,
   TERMS_VERSION,
   PRIVACY_VERSION,
+  HEALTH_CONSENT_VERSION,
   APP_NAME,
 } from '../../constants.js';
 
@@ -43,6 +44,7 @@ export interface RegisterInput {
   ageConfirmed: boolean;
   acceptedTerms: boolean;
   acceptedPrivacy: boolean;
+  acceptedHealth: boolean;
   locale?: string;
 }
 
@@ -89,6 +91,9 @@ export async function register(
   if (!input.acceptedTerms || !input.acceptedPrivacy) {
     throw new AppError(ErrorCode.USER_TERMS_NOT_ACCEPTED);
   }
+  // Il consenso ai dati sanitari e' separato e obbligatorio per erogare il
+  // servizio (l'app tratta dati relativi alla salute per sua natura).
+  if (!input.acceptedHealth) throw new AppError(ErrorCode.CONSENT_REQUIRED);
 
   const strength = checkPasswordStrength(input.password);
   if (!strength.ok) {
@@ -145,6 +150,13 @@ export async function register(
       userId: user.id,
       type: 'privacy',
       version: PRIVACY_VERSION,
+      acceptedAt: now,
+      ipAddress: meta.ipAddress ?? null,
+    },
+    {
+      userId: user.id,
+      type: 'health',
+      version: HEALTH_CONSENT_VERSION,
       acceptedAt: now,
       ipAddress: meta.ipAddress ?? null,
     },

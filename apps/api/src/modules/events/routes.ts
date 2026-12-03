@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { logAudit } from '../../lib/audit.js';
+import { ensureHealthConsent } from '../consent/service.js';
 import {
   createCarbSchema,
   createInsulinSchema,
@@ -51,6 +52,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/events/insulin', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const body = createInsulinSchema.parse(request.body);
     const dose = await createInsulin(userId, {
       units: body.units,
@@ -71,6 +73,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.patch('/events/insulin/:id', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const { id } = request.params as { id: string };
     const body = updateInsulinSchema.parse(request.body);
     const dose = await updateInsulin(userId, id, {
@@ -98,6 +101,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/events/carbs', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const body = createCarbSchema.parse(request.body);
     const entry = await createCarbs(userId, {
       grams: body.grams,
@@ -117,6 +121,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.patch('/events/carbs/:id', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const { id } = request.params as { id: string };
     const body = updateCarbSchema.parse(request.body);
     const entry = await updateCarbs(userId, id, {
@@ -143,6 +148,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/events/notes', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const body = createNoteSchema.parse(request.body);
     const note = await createNote(userId, {
       text: body.text,
@@ -161,6 +167,7 @@ export async function eventsRoutes(app: FastifyInstance): Promise<void> {
 
   app.patch('/events/notes/:id', auth, async (request) => {
     const userId = request.currentUser!.id;
+    await ensureHealthConsent(userId);
     const { id } = request.params as { id: string };
     const body = updateNoteSchema.parse(request.body);
     const note = await updateNote(userId, id, {

@@ -12,6 +12,8 @@ export const registerSchema = z.object({
   ageConfirmed: z.boolean(),
   acceptedTerms: z.boolean(),
   acceptedPrivacy: z.boolean(),
+  // Consenso ESPLICITO, separato, al trattamento dei dati sanitari (art. 9).
+  acceptedHealth: z.boolean(),
   locale: z.string().max(5).optional(),
 });
 

@@ -4,6 +4,7 @@ import { glurooAccounts, glucoseReadings } from '../../db/schema/index.js';
 import { decryptString, encryptString } from '../../lib/crypto.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { config } from '../../config/index.js';
+import { hasActiveHealthConsent } from '../../modules/consent/service.js';
 import {
   fetchEntries,
   GlurooError,
@@ -30,6 +31,11 @@ export interface SyncResult {
  * Aggiorna lo stato del sync (ok/errore) e propaga un AppError tipizzato.
  */
 export async function syncAccount(userId: string): Promise<SyncResult> {
+  // Nessuna nuova acquisizione di dati sanitari senza consenso esplicito attivo.
+  if (!(await hasActiveHealthConsent(userId))) {
+    throw new AppError(ErrorCode.CONSENT_REQUIRED);
+  }
+
   const rows = await db
     .select()
     .from(glurooAccounts)
