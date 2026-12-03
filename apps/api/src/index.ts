@@ -4,6 +4,7 @@ import { runMigrations } from './db/migrate.js';
 import { queryClient } from './db/index.js';
 import { startGlurooSyncScheduler } from './services/gluroo/sync.js';
 import { startGlucoseAlertScheduler } from './modules/notifications/alerts.js';
+import { startCleanupScheduler } from './services/cleanup/index.js';
 import { APP_NAME } from './constants.js';
 
 async function main(): Promise<void> {
@@ -22,10 +23,16 @@ async function main(): Promise<void> {
     app.log.warn(message),
   );
 
+  // Job periodico di pulizia (sessioni, token, account non verificati, audit).
+  const stopCleanupScheduler = startCleanupScheduler((message) =>
+    app.log.info(message),
+  );
+
   const shutdown = async (signal: string) => {
     app.log.info(`Ricevuto ${signal}, chiusura in corso...`);
     stopScheduler();
     stopAlertScheduler();
+    stopCleanupScheduler();
     await app.close();
     await queryClient.end();
     process.exit(0);

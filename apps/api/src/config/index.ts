@@ -45,6 +45,13 @@ const envSchema = z.object({
   GLUROO_MOCK_BASE_URL: z.string().optional(),
   GLUROO_SYNC_INTERVAL_MINUTES: z.coerce.number().int().positive().default(2),
   ALERT_CHECK_INTERVAL_MINUTES: z.coerce.number().int().positive().default(5),
+
+  // Job periodico di pulizia e relative finestre di retention.
+  CLEANUP_INTERVAL_MINUTES: z.coerce.number().int().positive().default(60),
+  // Gli audit log piu' vecchi di N giorni vengono eliminati (default 12 mesi).
+  AUDIT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
+  // Account registrati ma mai verificati: eliminati dopo N giorni.
+  UNVERIFIED_ACCOUNT_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
 });
 
 export type AppConfig = z.infer<typeof envSchema> & {
