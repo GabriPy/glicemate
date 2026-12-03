@@ -1,0 +1,115 @@
+# Glicemate
+
+Web app pubblica multi-utente per il monitoraggio della glicemia: legge i dati dal
+provider **Gluroo**, permette di registrare **insulina, carboidrati e note**, tiene lo
+storico dei **dispositivi** (sensori e penne) e invia **notifiche**. Ogni utente puo'
+condividere i propri dati in sola lettura con un caregiver.
+
+> **Nota importante.** Glicemate non e' un dispositivo medico e non fornisce consigli
+> terapeutici. I dati mostrati hanno finalita' informative e non sostituiscono il parere
+> di un professionista sanitario.
+
+---
+
+## Stack
+
+| Livello   | Tecnologie                                                                    |
+| --------- | ----------------------------------------------------------------------------- |
+| Frontend  | Vue 3, TypeScript, Vite 6, Tailwind CSS, Pinia, vue-router, vue-i18n, PWA      |
+| Backend   | Node.js 22, TypeScript, Fastify 5, Drizzle ORM, Zod, Argon2id, otplib (TOTP)   |
+| Database  | PostgreSQL 16                                                                  |
+| Deploy    | Docker, Docker Compose, Caddy (reverse proxy + HTTPS automatico)               |
+
+Principi trasversali: **sicurezza e privacy by design** (dati sanitari, GDPR art. 9),
+tutto **dockerizzato**, **nessuna risorsa esterna a runtime** (eccetto Gluroo, SMTP e
+web push), **i18n it/en fin dall'inizio**, timestamp in **UTC** e glicemia canonica in
+**mg/dL**.
+
+---
+
+## Struttura del repository
+
+```
+glicemate/
+  apps/
+    api/           # backend Fastify + Drizzle
+    web/           # frontend Vue 3 + Vite
+  docker/          # Dockerfile, Caddyfile, backup, mock Gluroo
+  docker-compose.yml         # stack di produzione
+  docker-compose.dev.yml     # override per lo sviluppo (hot reload)
+  .env.example               # tutte le variabili d'ambiente documentate
+```
+
+---
+
+## Avvio rapido
+
+### Con Docker (consigliato)
+
+```bash
+cp .env.example .env       # poi compila i segreti (SESSION_SECRET, ENCRYPTION_KEY, ...)
+npm run compose:up         # build + avvio dello stack
+```
+
+L'app sara' su `http://localhost`. Il reverse proxy serve il frontend e inoltra `/api`
+all'API; le migrazioni del database vengono applicate automaticamente all'avvio.
+
+### Sviluppo in locale
+
+```bash
+npm install
+cp .env.example .env
+npm run db:generate        # genera le migrazioni Drizzle (solo dopo modifiche allo schema)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up glicemate-db -d
+npm run dev:api            # API su http://localhost:3000
+npm run dev:web            # frontend su http://localhost:5173 (proxy /api -> API)
+```
+
+### Sviluppo in Docker (hot reload + mock Gluroo)
+
+```bash
+npm run compose:dev
+```
+
+---
+
+## Comandi principali
+
+| Comando             | Descrizione                                          |
+| ------------------- | ---------------------------------------------------- |
+| `npm run dev:api`   | Avvia l'API in watch mode                            |
+| `npm run dev:web`   | Avvia il frontend Vite                               |
+| `npm run build`     | Build di tutti i workspace                           |
+| `npm run typecheck` | Type-check di tutti i workspace                      |
+| `npm run test`      | Esegue i test                                        |
+| `npm run db:generate` | Genera una migrazione Drizzle dallo schema         |
+| `npm run db:migrate`  | Applica le migrazioni manualmente                  |
+| `npm run compose:up`  | Avvia lo stack di produzione                       |
+| `npm run compose:dev` | Avvia lo stack di sviluppo con hot reload          |
+| `npm run compose:down`| Ferma lo stack                                     |
+
+---
+
+## Sicurezza e privacy
+
+- Sessioni **server-side** (solo l'hash del token e' salvato nel database).
+- Cookie `httpOnly` + `secure` + `SameSite`, **CSRF** double-submit.
+- **Rate limiting**, **lockout progressivo** sui tentativi di login, **2FA TOTP** con
+  codice di recupero.
+- Credenziali di terze parti cifrate a riposo con **AES-256-GCM**.
+- Password con **Argon2id**; **audit log** e **registro dei consensi**.
+- Intestazioni di sicurezza tramite Helmet (CSP in produzione) e Caddy.
+
+---
+
+## Internazionalizzazione
+
+Le lingue supportate sono definite da `APP_LOCALES` (default `it,en`). L'API risponde
+sempre con **codici di errore stabili**: la traduzione avviene nel frontend, sotto il
+namespace `errors`.
+
+---
+
+## Licenza
+
+Progetto privato - licenza `UNLICENSED`. Tutti i diritti riservati.
