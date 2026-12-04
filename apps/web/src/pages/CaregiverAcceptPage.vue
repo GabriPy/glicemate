@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { Loader2 } from 'lucide-vue-next';
+import { CheckCircle2, Loader2, ShieldCheck } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -38,19 +38,30 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-md space-y-6 py-10">
-    <Card class="space-y-4 p-6 text-center">
-      <h1 class="text-xl font-semibold">{{ t('sharing.acceptTitle') }}</h1>
+  <div class="mx-auto max-w-md py-6">
+    <Card padding="lg" class="text-center">
+      <span
+        class="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary"
+      >
+        <ShieldCheck class="h-6 w-6" />
+      </span>
+      <h1 class="mt-4 text-2xl font-semibold tracking-tight">{{ t('sharing.acceptTitle') }}</h1>
+      <p class="mt-1.5 text-sm text-muted-foreground">{{ t('sharing.readOnlyNotice') }}</p>
 
-      <div v-if="loading" class="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+      <div v-if="loading" class="mt-6 flex items-center justify-center gap-2 text-sm text-muted-foreground">
         <Loader2 class="h-4 w-4 animate-spin" /> {{ t('common.loading') }}
       </div>
 
-      <Alert v-else-if="error" variant="destructive">{{ error }}</Alert>
+      <Alert v-else-if="error" variant="destructive" class="mt-6 text-left">{{ error }}</Alert>
 
       <template v-else>
-        <Alert variant="success">{{ t('sharing.acceptSuccess') }}</Alert>
-        <Button v-if="ownerUserId" @click="router.push(`/caregiver/${ownerUserId}`)">
+        <Alert variant="success" class="mt-6 text-left">
+          <div class="flex items-center gap-2">
+            <CheckCircle2 class="h-4 w-4 text-glucose-inRange" />
+            {{ t('sharing.acceptSuccess') }}
+          </div>
+        </Alert>
+        <Button v-if="ownerUserId" class="mt-5 w-full" @click="router.push(`/caregiver/${ownerUserId}`)">
           {{ t('sharing.openShared') }}
         </Button>
       </template>

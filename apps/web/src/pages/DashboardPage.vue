@@ -53,7 +53,6 @@ import {
   formatGlucose,
   fromMgdl,
   glucoseUnitLabel,
-  trendDirection,
   type GlucoseUnit,
 } from '@/lib/glucose';
 import { computeGlucoseStats } from '@/lib/glucoseStats';
@@ -137,9 +136,9 @@ const latestRelative = computed(() =>
 );
 
 const trendIcon = computed(() => {
-  const direction = latest.value ? trendDirection(latest.value.trend) : 'unknown';
-  if (direction === 'up') return ArrowUpRight;
-  if (direction === 'down') return ArrowDownRight;
+  if (deltaMgdl.value === null) return Minus;
+  if (deltaMgdl.value > 0) return ArrowUpRight;
+  if (deltaMgdl.value < 0) return ArrowDownRight;
   return Minus;
 });
 
@@ -727,7 +726,7 @@ async function disconnect(): Promise<void> {
               {{ t('chart.target') }}
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-glucose-veryLow" />
+              <span class="h-2 w-2 rounded-full bg-gradient-to-br from-glucose-high to-glucose-veryLow" />
               {{ t('chart.outOfRange') }}
             </span>
             <span v-if="chartEvents.length" class="inline-flex items-center gap-1.5">
@@ -831,7 +830,7 @@ async function disconnect(): Promise<void> {
           <Card padding="lg">
             <div class="flex items-center gap-2 text-sm font-semibold">
               <Sparkles class="h-4 w-4 text-primary" />
-              {{ t('stats.timeInRange') }}
+              {{ t('dashboard.insightsTitle') }}
             </div>
             <p v-if="insight" class="mt-3 text-sm leading-relaxed text-muted-foreground">
               {{ insight.text }}

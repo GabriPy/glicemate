@@ -7,7 +7,6 @@ import {
   BellRing,
   CalendarClock,
   Check,
-  ChevronRight,
   Fingerprint,
   LineChart,
   ShieldCheck,
@@ -109,7 +108,7 @@ const trust = [
     </div>
 
     <!-- Hero -->
-    <section class="container relative pb-16 pt-12 sm:pt-16 lg:pb-24 lg:pt-20">
+    <section class="container relative pb-10 pt-12 sm:pt-16 lg:pb-16 lg:pt-20">
       <div class="grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-16">
         <div class="animate-fade-up">
           <span
@@ -219,18 +218,7 @@ const trust = [
             </div>
           </Card>
 
-          <!-- Etichette fluttuanti -->
-          <div
-            class="absolute -bottom-6 -left-6 hidden items-center gap-3 rounded-2xl border border-border/70 bg-surface p-3 shadow-lift sm:flex"
-          >
-            <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-glucose-inRange/10 text-glucose-inRange">
-              <ShieldCheck class="h-4 w-4" />
-            </span>
-            <div>
-              <p class="text-[0.65rem] text-muted-foreground">{{ t('stats.timeInRange') }}</p>
-              <p class="text-sm font-semibold">{{ demoTir }}%</p>
-            </div>
-          </div>
+          <!-- Etichetta fluttuante -->
           <div
             class="absolute -right-4 -top-4 hidden items-center gap-2 rounded-full border border-border/70 bg-surface px-3 py-1.5 shadow-soft sm:flex"
           >
@@ -242,7 +230,7 @@ const trust = [
     </section>
 
     <!-- Funzioni -->
-    <section id="funzioni" class="container scroll-mt-28 py-14 lg:py-20">
+    <section id="funzioni" class="container scroll-mt-28 py-12 lg:py-16">
       <div class="mx-auto max-w-2xl text-center">
         <p class="eyebrow">{{ t('landing.navFeatures') }}</p>
         <h2 class="font-display mt-3 text-balance text-3xl tracking-tight sm:text-4xl">
@@ -253,11 +241,11 @@ const trust = [
         </p>
       </div>
 
-      <div class="mt-10 grid gap-4 sm:grid-cols-2">
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card
           v-for="feature in features"
           :key="feature.titleKey"
-          padding="lg"
+          padding="md"
           class="card-interactive group"
         >
           <div
@@ -275,7 +263,7 @@ const trust = [
     </section>
 
     <!-- Come funziona -->
-    <section id="come-funziona" class="scroll-mt-28 py-14 lg:py-20">
+    <section id="come-funziona" class="scroll-mt-28 py-12 lg:py-16">
       <div class="container">
         <div class="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
           <div>
@@ -290,7 +278,7 @@ const trust = [
 
           <ol class="relative space-y-3">
             <li
-              v-for="(step, index) in steps"
+              v-for="step in steps"
               :key="step.number"
               class="relative flex gap-4 rounded-2xl border border-border/70 bg-surface p-5 shadow-soft sm:gap-5 sm:p-6"
             >
@@ -305,11 +293,6 @@ const trust = [
                   {{ t(step.textKey) }}
                 </p>
               </div>
-              <ChevronRight
-                v-if="index < steps.length - 1"
-                class="absolute -bottom-4 left-[2.1rem] hidden h-4 w-4 rotate-90 text-border sm:block"
-                aria-hidden="true"
-              />
             </li>
           </ol>
         </div>
@@ -317,7 +300,7 @@ const trust = [
     </section>
 
     <!-- Sicurezza -->
-    <section id="sicurezza" class="container scroll-mt-28 py-14 lg:py-20">
+    <section id="sicurezza" class="container scroll-mt-28 py-12 lg:py-16">
       <div
         class="relative overflow-hidden rounded-3xl bg-[#0a1020] px-6 py-10 text-white shadow-lift sm:px-10 lg:px-14 lg:py-14"
       >
@@ -396,7 +379,7 @@ const trust = [
     </section>
 
     <!-- FAQ -->
-    <section class="container py-14 lg:py-20">
+    <section class="container py-12 lg:py-16">
       <div class="mx-auto max-w-3xl">
         <div class="text-center">
           <p class="eyebrow">FAQ</p>

@@ -99,7 +99,7 @@ export function bandLabelKey(band: GlucoseBand): string {
 /** Formatta un valore mg/dL nell'unita' scelta con simbolo. */
 export function formatGlucose(mgdl: number, unit: GlucoseUnit): string {
   const value = fromMgdl(mgdl, unit);
-  return unit === 'mmol_l' ? value.toFixed(1) : String(value);
+  return unit === 'mmol_l' ? value.toFixed(1) : String(Math.round(value));
 }
 
 export function glucoseUnitLabel(unit: GlucoseUnit): string {

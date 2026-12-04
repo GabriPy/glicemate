@@ -127,6 +127,7 @@
     "acceptHealth": "I consent to the processing of my health-related data",
     "acceptHealthHint": "Separate, specific consent, revocable at any time from Settings, for the processing of glucose, insulin, carbs and notes.",
     "passwordHint": "At least 10 characters, with letters and numbers.",
+    "passwordsMismatch": "The passwords do not match.",
     "logoutSuccess": "You have been signed out.",
     "panelBadge": "Your glucose space",
     "panelTitle": "A clear reading, every day.",
@@ -163,6 +164,7 @@
     "insightHigh": "{percent} of the time above target: review it with your team.",
     "insightBalanced": "{low}% below and {high}% above target.",
     "statsLabel": "Range statistics",
+    "insightsTitle": "At a glance",
     "connectionTitle": "Sensor connection",
     "onboardingEyebrow": "First step",
     "onboardingTitle": "Connect your glucose",
@@ -417,6 +419,9 @@
   },
   "privacy": {
     "title": "Privacy Policy"
+  },
+  "legal": {
+    "toc": "Contents"
   },
   "terms": {
     "title": "Terms of Service"

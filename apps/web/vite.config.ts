@@ -65,6 +65,11 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.WEB_DEV_PORT ?? 5173),
+    watch: {
+      // Ignora i file temporanei creati dagli editor (su Windows il watcher
+      // può fallire con EBUSY se prova ad aprire una directory temporanea).
+      ignored: ['**/*.tmpdir/**', '**/*.tmp', '**/.git/**'],
+    },
     proxy: {
       '/api': {
         target: process.env.API_BASE_URL ?? 'http://localhost:3000',

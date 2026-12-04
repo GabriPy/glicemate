@@ -2,13 +2,33 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { BellOff, BellRing, Download, Eye, Loader2, RotateCcw, Send, Trash2, TriangleAlert, UserPlus } from 'lucide-vue-next';
+import {
+  BellOff,
+  BellRing,
+  Check,
+  Download,
+  Eye,
+  HeartPulse,
+  Loader2,
+  Palette,
+  RotateCcw,
+  Send,
+  Share2,
+  ShieldCheck,
+  Target,
+  Trash2,
+  TriangleAlert,
+  UserPlus,
+  UserRound,
+} from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
 import Button from '@/components/ui/Button.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Checkbox from '@/components/ui/Checkbox.vue';
+import Badge from '@/components/ui/Badge.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
 import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
 import { sharingApi, type OutgoingShare, type IncomingShare } from '@/api/sharing';
@@ -18,7 +38,7 @@ import { ApiError } from '@/lib/api';
 import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } from '@/i18n';
 import { useTheme, type Theme } from '@/composables/useTheme';
 import { useAuthStore } from '@/stores/auth';
-import { fromMgdl, toMgdl } from '@/lib/glucose';
+import { formatGlucose, fromMgdl, toMgdl } from '@/lib/glucose';
 
 const { t } = useI18n();
 const { setTheme } = useTheme();
@@ -29,6 +49,22 @@ const loading = ref(true);
 const saving = ref(false);
 const saved = ref(false);
 const error = ref<string | null>(null);
+
+const SELECT_CLASS =
+  'h-11 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-sm transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/10';
+
+const sections = [
+  { id: 'preferences', labelKey: 'settings.navPreferences', icon: Palette },
+  { id: 'ranges', labelKey: 'settings.navRanges', icon: Target },
+  { id: 'notifications', labelKey: 'settings.navNotifications', icon: BellRing },
+  { id: 'sharing', labelKey: 'settings.navSharing', icon: Share2 },
+  { id: 'consent', labelKey: 'settings.navConsent', icon: HeartPulse },
+  { id: 'account', labelKey: 'settings.navAccount', icon: UserRound },
+];
+
+function scrollToSection(id: string): void {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 const timezones = ((): string[] => {
   try {
@@ -66,6 +102,32 @@ function syncRangeInputs(): void {
   rangeInputs.high = fromMgdl(form.ranges.high, form.glucoseUnit);
   rangeInputs.veryHigh = fromMgdl(form.ranges.veryHigh, form.glucoseUnit);
 }
+
+/** Barra clinica: posizione relativa delle soglie su una scala 40-300 mg/dL. */
+const RANGE_DOMAIN = { min: 40, max: 300 };
+
+function rangePosition(valueMgdl: number): number {
+  const ratio = (valueMgdl - RANGE_DOMAIN.min) / (RANGE_DOMAIN.max - RANGE_DOMAIN.min);
+  return Math.min(100, Math.max(0, ratio * 100));
+}
+
+const rangeSegments = computed(() => {
+  const veryLow = toMgdl(Number(rangeInputs.veryLow), form.glucoseUnit);
+  const low = toMgdl(Number(rangeInputs.low), form.glucoseUnit);
+  const high = toMgdl(Number(rangeInputs.high), form.glucoseUnit);
+  const veryHigh = toMgdl(Number(rangeInputs.veryHigh), form.glucoseUnit);
+  const pVeryLow = rangePosition(veryLow);
+  const pLow = rangePosition(low);
+  const pHigh = rangePosition(high);
+  const pVeryHigh = rangePosition(veryHigh);
+  return [
+    { width: pVeryLow, class: 'bg-glucose-veryLow' },
+    { width: Math.max(0, pLow - pVeryLow), class: 'bg-glucose-low' },
+    { width: Math.max(0, pHigh - pLow), class: 'bg-glucose-inRange' },
+    { width: Math.max(0, pVeryHigh - pHigh), class: 'bg-glucose-high' },
+    { width: Math.max(0, 100 - pVeryHigh), class: 'bg-glucose-veryHigh' },
+  ];
+});
 
 function applySettings(s: UserSettings): void {
   form.locale = s.locale as SupportedLocale;
@@ -158,6 +220,12 @@ async function exportData(): Promise<void> {
 
 function statusKey(status: string): string {
   return `sharing.status_${status}`;
+}
+
+function statusVariant(status: string): 'success' | 'warning' | 'neutral' {
+  if (status === 'accepted') return 'success';
+  if (status === 'pending') return 'warning';
+  return 'neutral';
 }
 
 // Cancellazione account
@@ -350,401 +418,552 @@ async function resetRanges(): Promise<void> {
   const { settings } = await settingsApi.resetRanges();
   applySettings(settings);
 }
+
+function rangeSummary(mgdl: number): string {
+  return `${formatGlucose(mgdl, form.glucoseUnit)} ${unitLabel.value}`;
+}
+
+const rangeTargetLabel = computed(
+  () =>
+    `${rangeSummary(toMgdl(Number(rangeInputs.low), form.glucoseUnit))} – ${rangeSummary(
+      toMgdl(Number(rangeInputs.high), form.glucoseUnit),
+    )}`,
+);
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-6">
-    <h1 class="text-2xl font-semibold">{{ t('settings.title') }}</h1>
+  <div class="space-y-6">
+    <PageHeader :eyebrow="t('nav.settings')" :title="t('settings.title')">
+      <template #actions>
+        <Button type="submit" form="settings-form" :loading="saving">
+          <Check v-if="!saving" class="h-4 w-4" />
+          {{ t('common.save') }}
+        </Button>
+      </template>
+    </PageHeader>
 
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
-    <Alert v-if="saved" variant="info">{{ t('settings.saved') }}</Alert>
+    <Alert v-if="saved" variant="success">
+      <div class="flex items-center gap-2">
+        <Check class="h-4 w-4 text-glucose-inRange" />
+        {{ t('settings.saved') }}
+      </div>
+    </Alert>
 
-    <div v-if="loading" class="flex items-center gap-2 text-sm text-muted-foreground">
+    <div v-if="loading" class="flex items-center gap-2 py-10 text-sm text-muted-foreground">
       <Loader2 class="h-4 w-4 animate-spin" /> {{ t('common.loading') }}
     </div>
 
-    <form v-else class="space-y-6" @submit.prevent="save">
-      <Card class="space-y-4 p-6">
-        <h2 class="text-lg font-medium">{{ t('settings.preferences') }}</h2>
+    <div v-else class="grid gap-6 xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-start">
+      <aside class="hidden xl:sticky xl:top-24 xl:block">
+        <p class="eyebrow mb-2 px-3">{{ t('settings.sectionNav') }}</p>
+        <nav class="space-y-0.5">
+          <button
+            v-for="section in sections"
+            :key="section.id"
+            type="button"
+            class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+            @click="scrollToSection(section.id)"
+          >
+            <component :is="section.icon" class="h-4 w-4 shrink-0" />
+            {{ t(section.labelKey) }}
+          </button>
+        </nav>
+      </aside>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div class="space-y-2">
-            <Label for="locale">{{ t('settings.language') }}</Label>
-            <select
-              id="locale"
-              v-model="form.locale"
-              class="h-10 w-full rounded-md border border-input bg-surface-muted px-3 text-sm"
+      <form id="settings-form" class="min-w-0 space-y-5" @submit.prevent="save">
+        <!-- Preferenze -->
+        <Card id="preferences" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
             >
-              <option v-for="l in SUPPORTED_LOCALES" :key="l" :value="l">
-                {{ l === 'it' ? 'Italiano' : 'English' }}
-              </option>
-            </select>
+              <Palette class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('settings.preferences') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                {{ t('settings.preferencesHint') }}
+              </p>
+            </div>
           </div>
 
-          <div class="space-y-2">
-            <Label for="timezone">{{ t('settings.timezone') }}</Label>
-            <select
-              id="timezone"
-              v-model="form.timezone"
-              class="h-10 w-full rounded-md border border-input bg-surface-muted px-3 text-sm"
-            >
-              <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
-            </select>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-2">
+              <Label for="locale">{{ t('settings.language') }}</Label>
+              <select id="locale" v-model="form.locale" :class="SELECT_CLASS">
+                <option v-for="l in SUPPORTED_LOCALES" :key="l" :value="l">
+                  {{ l === 'it' ? 'Italiano' : 'English' }}
+                </option>
+              </select>
+            </div>
+
+            <div class="space-y-2">
+              <Label for="timezone">{{ t('settings.timezone') }}</Label>
+              <select id="timezone" v-model="form.timezone" :class="SELECT_CLASS">
+                <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
+              </select>
+            </div>
+
+            <div class="space-y-2">
+              <Label for="unit">{{ t('settings.glucoseUnit') }}</Label>
+              <select
+                id="unit"
+                v-model="form.glucoseUnit"
+                :class="SELECT_CLASS"
+                @change="syncRangeInputs"
+              >
+                <option value="mg_dl">{{ t('settings.unitMgdl') }}</option>
+                <option value="mmol_l">{{ t('settings.unitMmol') }}</option>
+              </select>
+            </div>
+
+            <div class="space-y-2">
+              <Label for="theme">{{ t('settings.theme') }}</Label>
+              <select id="theme" v-model="form.theme" :class="SELECT_CLASS">
+                <option value="system">{{ t('settings.themeSystem') }}</option>
+                <option value="light">{{ t('settings.themeLight') }}</option>
+                <option value="dark">{{ t('settings.themeDark') }}</option>
+              </select>
+            </div>
           </div>
+        </Card>
 
-          <div class="space-y-2">
-            <Label for="unit">{{ t('settings.glucoseUnit') }}</Label>
-            <select
-              id="unit"
-              v-model="form.glucoseUnit"
-              class="h-10 w-full rounded-md border border-input bg-surface-muted px-3 text-sm"
-              @change="syncRangeInputs"
-            >
-              <option value="mg_dl">{{ t('settings.unitMgdl') }}</option>
-              <option value="mmol_l">{{ t('settings.unitMmol') }}</option>
-            </select>
-          </div>
-
-          <div class="space-y-2">
-            <Label for="theme">{{ t('settings.theme') }}</Label>
-            <select
-              id="theme"
-              v-model="form.theme"
-              class="h-10 w-full rounded-md border border-input bg-surface-muted px-3 text-sm"
-            >
-              <option value="system">{{ t('settings.themeSystem') }}</option>
-              <option value="light">{{ t('settings.themeLight') }}</option>
-              <option value="dark">{{ t('settings.themeDark') }}</option>
-            </select>
-          </div>
-        </div>
-      </Card>
-
-      <Card class="space-y-4 p-6">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-medium">{{ t('settings.ranges') }} ({{ unitLabel }})</h2>
-          <Button type="button" variant="outline" size="sm" @click="resetRanges">
-            <RotateCcw class="h-4 w-4" />
-            {{ t('settings.resetRanges') }}
-          </Button>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div class="space-y-2">
-            <Label for="rVeryLow">{{ t('settings.rangeVeryLow') }}</Label>
-            <Input id="rVeryLow" v-model.number="rangeInputs.veryLow" type="number" step="any" />
-          </div>
-          <div class="space-y-2">
-            <Label for="rLow">{{ t('settings.rangeLow') }}</Label>
-            <Input id="rLow" v-model.number="rangeInputs.low" type="number" step="any" />
-          </div>
-          <div class="space-y-2">
-            <Label for="rHigh">{{ t('settings.rangeHigh') }}</Label>
-            <Input id="rHigh" v-model.number="rangeInputs.high" type="number" step="any" />
-          </div>
-          <div class="space-y-2">
-            <Label for="rVeryHigh">{{ t('settings.rangeVeryHigh') }}</Label>
-            <Input id="rVeryHigh" v-model.number="rangeInputs.veryHigh" type="number" step="any" />
-          </div>
-        </div>
-      </Card>
-
-      <Card class="space-y-4 p-6">
-        <h2 class="text-lg font-medium">{{ t('notifications.title') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('notifications.subtitle') }}</p>
-
-        <Alert v-if="notifError" variant="destructive">{{ notifError }}</Alert>
-        <Alert v-if="testResult" variant="info">
-          {{
-            t('notifications.testSent', {
-              push: testResult.push,
-              email: testResult.email ? t('common.yes') : t('common.no'),
-            })
-          }}
-        </Alert>
-
-        <div class="space-y-3">
-          <label class="flex items-center gap-3 text-sm">
-            <Checkbox v-model="notif.pushEnabled" />
-            {{ t('notifications.pushEnabled') }}
-          </label>
-          <label class="flex items-center gap-3 text-sm">
-            <Checkbox v-model="notif.emailAlertsEnabled" />
-            {{ t('notifications.emailAlertsEnabled') }}
-          </label>
-        </div>
-
-        <div class="rounded-md border border-input bg-surface-muted/50 p-3 text-sm">
-          <template v-if="!pushSupported">
-            <span class="text-muted-foreground">{{ t('notifications.pushUnsupported') }}</span>
-          </template>
-          <template v-else-if="!pushConfigured">
-            <span class="text-muted-foreground">{{ t('notifications.pushNotConfigured') }}</span>
-          </template>
-          <template v-else>
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <span class="text-muted-foreground">
-                {{
-                  subscriptions > 0
-                    ? t('notifications.deviceSubscribed')
-                    : t('notifications.deviceNotSubscribed')
-                }}
+        <!-- Fasce glicemiche -->
+        <Card id="ranges" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-glucose-inRange/10 text-glucose-inRange"
+              >
+                <Target class="h-4 w-4" />
               </span>
+              <div>
+                <h2 class="text-base font-semibold">
+                  {{ t('settings.ranges') }}
+                  <span class="font-normal text-muted-foreground">({{ unitLabel }})</span>
+                </h2>
+                <p class="mt-0.5 text-xs text-muted-foreground">{{ t('settings.rangesHint') }}</p>
+              </div>
+            </div>
+            <Button type="button" variant="outline" size="sm" @click="resetRanges">
+              <RotateCcw class="h-4 w-4" />
+              {{ t('settings.resetRanges') }}
+            </Button>
+          </div>
+
+          <div>
+            <div class="flex h-2.5 overflow-hidden rounded-full bg-surface-muted">
+              <span
+                v-for="(segment, index) in rangeSegments"
+                :key="index"
+                class="h-full transition-all duration-300"
+                :class="segment.class"
+                :style="{ width: `${segment.width}%` }"
+              />
+            </div>
+            <div class="mt-2 flex items-center justify-between text-[0.6875rem] text-muted-foreground">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-glucose-inRange" />
+                {{ rangeTargetLabel }}
+              </span>
+              <span>{{ t('glucose.target') }}</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <div class="space-y-2">
+              <Label for="rVeryLow">{{ t('settings.rangeVeryLow') }}</Label>
+              <Input id="rVeryLow" v-model.number="rangeInputs.veryLow" type="number" step="any" />
+            </div>
+            <div class="space-y-2">
+              <Label for="rLow">{{ t('settings.rangeLow') }}</Label>
+              <Input id="rLow" v-model.number="rangeInputs.low" type="number" step="any" />
+            </div>
+            <div class="space-y-2">
+              <Label for="rHigh">{{ t('settings.rangeHigh') }}</Label>
+              <Input id="rHigh" v-model.number="rangeInputs.high" type="number" step="any" />
+            </div>
+            <div class="space-y-2">
+              <Label for="rVeryHigh">{{ t('settings.rangeVeryHigh') }}</Label>
+              <Input id="rVeryHigh" v-model.number="rangeInputs.veryHigh" type="number" step="any" />
+            </div>
+          </div>
+        </Card>
+
+        <!-- Notifiche -->
+        <Card id="notifications" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+            >
+              <BellRing class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('notifications.title') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('notifications.subtitle') }}</p>
+            </div>
+          </div>
+
+          <Alert v-if="notifError" variant="destructive">{{ notifError }}</Alert>
+          <Alert v-if="testResult" variant="info">
+            {{
+              t('notifications.testSent', {
+                push: testResult.push,
+                email: testResult.email ? t('common.yes') : t('common.no'),
+              })
+            }}
+          </Alert>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label
+              class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/70 bg-surface p-4"
+            >
+              <span class="flex items-center gap-2 text-sm font-medium">
+                <BellRing class="h-4 w-4 text-muted-foreground" />
+                {{ t('notifications.pushEnabled') }}
+              </span>
+              <Checkbox v-model="notif.pushEnabled" />
+            </label>
+            <label
+              class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/70 bg-surface p-4"
+            >
+              <span class="flex items-center gap-2 text-sm font-medium">
+                <Send class="h-4 w-4 text-muted-foreground" />
+                {{ t('notifications.emailAlertsEnabled') }}
+              </span>
+              <Checkbox v-model="notif.emailAlertsEnabled" />
+            </label>
+          </div>
+
+          <div class="rounded-xl border border-border/70 bg-surface-muted/50 p-4 text-sm">
+            <template v-if="!pushSupported">
+              <span class="text-muted-foreground">{{ t('notifications.pushUnsupported') }}</span>
+            </template>
+            <template v-else-if="!pushConfigured">
+              <span class="text-muted-foreground">{{ t('notifications.pushNotConfigured') }}</span>
+            </template>
+            <template v-else>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2 text-muted-foreground">
+                  <span
+                    class="h-1.5 w-1.5 rounded-full"
+                    :class="subscriptions > 0 ? 'bg-glucose-inRange' : 'bg-muted-foreground/50'"
+                  />
+                  {{
+                    subscriptions > 0
+                      ? t('notifications.deviceSubscribed')
+                      : t('notifications.deviceNotSubscribed')
+                  }}
+                </span>
+                <Button
+                  v-if="subscriptions > 0"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :loading="pushBusy"
+                  @click="disableDevicePush"
+                >
+                  <BellOff class="h-4 w-4" />
+                  {{ t('notifications.disableDevice') }}
+                </Button>
+                <Button
+                  v-else
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :loading="pushBusy"
+                  @click="enableDevicePush"
+                >
+                  <BellRing class="h-4 w-4" />
+                  {{ t('notifications.enableDevice') }}
+                </Button>
+              </div>
+            </template>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="space-y-2">
+              <Label for="cooldown">{{ t('notifications.cooldown') }}</Label>
+              <Input
+                id="cooldown"
+                v-model.number="notif.alertCooldownMinutes"
+                type="number"
+                min="5"
+                max="1440"
+              />
+              <p class="text-xs text-muted-foreground">{{ t('notifications.cooldownHint') }}</p>
+            </div>
+
+            <div class="space-y-2">
+              <Label>{{ t('notifications.quietHours') }}</Label>
+              <div class="flex items-center gap-2">
+                <div class="flex-1 space-y-1">
+                  <span class="text-[0.6875rem] text-muted-foreground">
+                    {{ t('notifications.quietFrom') }}
+                  </span>
+                  <Input v-model="notif.quietHoursStart" type="time" />
+                </div>
+                <div class="flex-1 space-y-1">
+                  <span class="text-[0.6875rem] text-muted-foreground">
+                    {{ t('notifications.quietTo') }}
+                  </span>
+                  <Input v-model="notif.quietHoursEnd" type="time" />
+                </div>
+              </div>
+              <p class="text-xs text-muted-foreground">{{ t('notifications.quietHoursHint') }}</p>
+            </div>
+          </div>
+
+          <div>
+            <Button type="button" variant="outline" size="sm" :loading="testing" @click="sendTest">
+              <Send class="h-4 w-4" />
+              {{ t('notifications.test') }}
+            </Button>
+          </div>
+        </Card>
+
+        <!-- Condivisione -->
+        <Card id="sharing" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+            >
+              <Share2 class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('sharing.title') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('sharing.subtitle') }}</p>
+            </div>
+          </div>
+
+          <Alert v-if="sharingError" variant="destructive">{{ sharingError }}</Alert>
+          <Alert v-if="sharingNotice" variant="success">{{ sharingNotice }}</Alert>
+
+          <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="invite">
+            <Input
+              v-model="inviteEmail"
+              type="email"
+              required
+              :placeholder="t('sharing.emailPlaceholder')"
+              class="flex-1"
+            />
+            <Button type="submit" :loading="inviting">
+              <UserPlus class="h-4 w-4" />
+              {{ t('sharing.invite') }}
+            </Button>
+          </form>
+
+          <div v-if="outgoing.length" class="space-y-2">
+            <p class="text-sm font-medium">{{ t('sharing.outgoing') }}</p>
+            <ul class="divide-y divide-border/70 rounded-xl border border-border/70">
+              <li
+                v-for="share in outgoing"
+                :key="share.id"
+                class="flex items-center justify-between gap-3 p-3 text-sm"
+              >
+                <div class="min-w-0">
+                  <p class="truncate">{{ share.invitedEmail }}</p>
+                  <Badge size="sm" :variant="statusVariant(share.status)" class="mt-1">
+                    {{ t(statusKey(share.status)) }}
+                  </Badge>
+                </div>
+                <Button
+                  v-if="share.status !== 'revoked'"
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  @click="revoke(share.id)"
+                >
+                  <Trash2 class="h-4 w-4" />
+                  {{ t('sharing.revoke') }}
+                </Button>
+              </li>
+            </ul>
+          </div>
+
+          <div v-if="incoming.length" class="space-y-2">
+            <p class="text-sm font-medium">{{ t('sharing.incoming') }}</p>
+            <ul class="divide-y divide-border/70 rounded-xl border border-border/70">
+              <li
+                v-for="share in incoming"
+                :key="share.id"
+                class="flex items-center justify-between gap-3 p-3 text-sm"
+              >
+                <span class="truncate">
+                  {{ share.owner.displayName || share.owner.username }}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="router.push(`/caregiver/${share.ownerUserId}`)"
+                >
+                  <Eye class="h-4 w-4" />
+                  {{ t('sharing.open') }}
+                </Button>
+              </li>
+            </ul>
+          </div>
+
+          <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-4">
+            <p class="text-sm font-medium">{{ t('sharing.exportTitle') }}</p>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t('sharing.exportHint') }}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              class="mt-3"
+              :loading="exporting"
+              @click="exportData"
+            >
+              <Download class="h-4 w-4" />
+              {{ t('sharing.export') }}
+            </Button>
+          </div>
+        </Card>
+
+        <!-- Consenso -->
+        <Card id="consent" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-glucose-inRange/10 text-glucose-inRange"
+            >
+              <HeartPulse class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('consent.title') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('consent.subtitle') }}</p>
+            </div>
+          </div>
+
+          <Alert v-if="consentError" variant="destructive">{{ consentError }}</Alert>
+          <Alert v-if="consentNotice" variant="success">{{ consentNotice }}</Alert>
+
+          <template v-if="consent">
+            <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-4 text-sm">
+              <p v-if="consent.health.granted" class="font-medium">
+                {{ t('consent.statusGranted', { version: consent.health.version ?? '' }) }}
+              </p>
+              <p v-else class="font-medium">{{ t('consent.statusRevoked') }}</p>
+              <p v-if="consent.health.requiresRenewal" class="mt-1 text-destructive">
+                {{ t('consent.renewalNeeded') }}
+              </p>
+              <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
+                {{ t('consent.revokeConsequences') }}
+              </p>
+            </div>
+
+            <div>
               <Button
-                v-if="subscriptions > 0"
+                v-if="consent.health.granted"
                 type="button"
                 variant="outline"
                 size="sm"
-                :loading="pushBusy"
-                @click="disableDevicePush"
+                :loading="consentBusy"
+                @click="revokeConsent"
               >
-                <BellOff class="h-4 w-4" />
-                {{ t('notifications.disableDevice') }}
+                {{ t('consent.revoke') }}
               </Button>
               <Button
                 v-else
                 type="button"
-                variant="outline"
                 size="sm"
-                :loading="pushBusy"
-                @click="enableDevicePush"
+                :loading="consentBusy"
+                @click="grantConsent"
               >
-                <BellRing class="h-4 w-4" />
-                {{ t('notifications.enableDevice') }}
+                {{ t('consent.grant') }}
               </Button>
+            </div>
+
+            <div v-if="consent.history.length" class="space-y-2">
+              <p class="text-sm font-medium">{{ t('consent.history') }}</p>
+              <ul class="divide-y divide-border/70 rounded-xl border border-border/70 text-sm">
+                <li
+                  v-for="item in consent.history"
+                  :key="item.id"
+                  class="flex items-center justify-between gap-3 p-3"
+                >
+                  <span>
+                    <Badge size="sm" variant="neutral" class="mr-2">
+                      {{ t(`consent.type_${item.type}`) }}
+                    </Badge>
+                    v{{ item.version }}
+                  </span>
+                  <span class="text-right text-xs text-muted-foreground">
+                    {{ new Date(item.acceptedAt).toLocaleString() }}
+                    <template v-if="item.revokedAt">
+                      <br />
+                      {{ t('consent.revokedOn', { date: new Date(item.revokedAt).toLocaleString() }) }}
+                    </template>
+                  </span>
+                </li>
+              </ul>
             </div>
           </template>
-        </div>
+        </Card>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div class="space-y-2">
-            <Label for="cooldown">{{ t('notifications.cooldown') }}</Label>
-            <Input
-              id="cooldown"
-              v-model.number="notif.alertCooldownMinutes"
-              type="number"
-              min="5"
-              max="1440"
-            />
-            <p class="text-xs text-muted-foreground">{{ t('notifications.cooldownHint') }}</p>
-          </div>
-
-          <div class="space-y-2">
-            <Label>{{ t('notifications.quietHours') }}</Label>
-            <div class="flex items-center gap-2">
-              <div class="flex-1 space-y-1">
-                <span class="text-xs text-muted-foreground">{{ t('notifications.quietFrom') }}</span>
-                <Input v-model="notif.quietHoursStart" type="time" />
-              </div>
-              <div class="flex-1 space-y-1">
-                <span class="text-xs text-muted-foreground">{{ t('notifications.quietTo') }}</span>
-                <Input v-model="notif.quietHoursEnd" type="time" />
-              </div>
+        <!-- Account -->
+        <Card id="account" padding="lg" class="scroll-mt-24 space-y-4 border-destructive/30">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive"
+            >
+              <TriangleAlert class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold text-destructive">{{ t('account.deleteTitle') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('settings.accountHint') }}</p>
             </div>
-            <p class="text-xs text-muted-foreground">{{ t('notifications.quietHoursHint') }}</p>
-          </div>
-        </div>
-
-        <div>
-          <Button type="button" variant="outline" size="sm" :loading="testing" @click="sendTest">
-            <Send class="h-4 w-4" />
-            {{ t('notifications.test') }}
-          </Button>
-        </div>
-      </Card>
-
-      <Card class="space-y-4 p-6">
-        <h2 class="text-lg font-medium">{{ t('sharing.title') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('sharing.subtitle') }}</p>
-
-        <Alert v-if="sharingError" variant="destructive">{{ sharingError }}</Alert>
-        <Alert v-if="sharingNotice" variant="success">{{ sharingNotice }}</Alert>
-
-        <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="invite">
-          <Input
-            v-model="inviteEmail"
-            type="email"
-            required
-            :placeholder="t('sharing.emailPlaceholder')"
-            class="flex-1"
-          />
-          <Button type="submit" :loading="inviting">
-            <UserPlus class="h-4 w-4" />
-            {{ t('sharing.invite') }}
-          </Button>
-        </form>
-
-        <div v-if="outgoing.length" class="space-y-2">
-          <p class="text-sm font-medium">{{ t('sharing.outgoing') }}</p>
-          <ul class="divide-y divide-border rounded-md border border-input">
-            <li
-              v-for="share in outgoing"
-              :key="share.id"
-              class="flex items-center justify-between gap-3 p-3 text-sm"
-            >
-              <div class="min-w-0">
-                <p class="truncate">{{ share.invitedEmail }}</p>
-                <p class="text-xs text-muted-foreground">{{ t(statusKey(share.status)) }}</p>
-              </div>
-              <Button
-                v-if="share.status !== 'revoked'"
-                type="button"
-                variant="ghost"
-                size="sm"
-                @click="revoke(share.id)"
-              >
-                <Trash2 class="h-4 w-4" />
-                {{ t('sharing.revoke') }}
-              </Button>
-            </li>
-          </ul>
-        </div>
-
-        <div v-if="incoming.length" class="space-y-2">
-          <p class="text-sm font-medium">{{ t('sharing.incoming') }}</p>
-          <ul class="divide-y divide-border rounded-md border border-input">
-            <li
-              v-for="share in incoming"
-              :key="share.id"
-              class="flex items-center justify-between gap-3 p-3 text-sm"
-            >
-              <span class="truncate">
-                {{ share.owner.displayName || share.owner.username }}
-              </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                @click="router.push(`/caregiver/${share.ownerUserId}`)"
-              >
-                <Eye class="h-4 w-4" />
-                {{ t('sharing.open') }}
-              </Button>
-            </li>
-          </ul>
-        </div>
-      </Card>
-
-      <Card class="space-y-4 p-6">
-        <h2 class="text-lg font-medium">{{ t('sharing.exportTitle') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('sharing.exportHint') }}</p>
-        <div>
-          <Button type="button" variant="outline" size="sm" :loading="exporting" @click="exportData">
-            <Download class="h-4 w-4" />
-            {{ t('sharing.export') }}
-          </Button>
-        </div>
-      </Card>
-
-      <Card class="space-y-4 p-6">
-        <h2 class="text-lg font-medium">{{ t('consent.title') }}</h2>
-        <p class="text-sm text-muted-foreground">{{ t('consent.subtitle') }}</p>
-
-        <Alert v-if="consentError" variant="destructive">{{ consentError }}</Alert>
-        <Alert v-if="consentNotice" variant="success">{{ consentNotice }}</Alert>
-
-        <template v-if="consent">
-          <div class="rounded-md border border-input bg-surface-muted/50 p-3 text-sm">
-            <p v-if="consent.health.granted" class="text-muted-foreground">
-              {{ t('consent.statusGranted', { version: consent.health.version ?? '' }) }}
-            </p>
-            <p v-else class="text-muted-foreground">{{ t('consent.statusRevoked') }}</p>
-            <p v-if="consent.health.requiresRenewal" class="mt-1 text-destructive">
-              {{ t('consent.renewalNeeded') }}
-            </p>
-            <p class="mt-1 text-xs text-muted-foreground">
-              {{ t('consent.revokeConsequences') }}
-            </p>
           </div>
 
-          <div>
-            <Button
-              v-if="consent.health.granted"
-              type="button"
-              variant="outline"
-              size="sm"
-              :loading="consentBusy"
-              @click="revokeConsent"
-            >
-              {{ t('consent.revoke') }}
-            </Button>
-            <Button
-              v-else
-              type="button"
-              size="sm"
-              :loading="consentBusy"
-              @click="grantConsent"
-            >
-              {{ t('consent.grant') }}
-            </Button>
-          </div>
+          <p class="text-sm leading-relaxed text-muted-foreground">{{ t('account.deleteHint') }}</p>
 
-          <div v-if="consent.history.length" class="space-y-2">
-            <p class="text-sm font-medium">{{ t('consent.history') }}</p>
-            <ul class="divide-y divide-border rounded-md border border-input text-sm">
-              <li
-                v-for="item in consent.history"
-                :key="item.id"
-                class="flex items-center justify-between gap-3 p-3"
-              >
-                <span>{{ t(`consent.type_${item.type}`) }} &middot; v{{ item.version }}</span>
-                <span class="text-right text-xs text-muted-foreground">
-                  {{ new Date(item.acceptedAt).toLocaleString() }}
-                  <template v-if="item.revokedAt">
-                    <br />
-                    {{ t('consent.revokedOn', { date: new Date(item.revokedAt).toLocaleString() }) }}
-                  </template>
-                </span>
-              </li>
-            </ul>
-          </div>
-        </template>
-      </Card>
+          <Alert v-if="deleteError" variant="destructive">{{ deleteError }}</Alert>
 
-      <Card class="space-y-4 border-destructive/40 p-6">
-        <h2 class="flex items-center gap-2 text-lg font-medium text-destructive">
-          <TriangleAlert class="h-5 w-5" />
-          {{ t('account.deleteTitle') }}
-        </h2>
-        <p class="text-sm text-muted-foreground">{{ t('account.deleteHint') }}</p>
-
-        <Alert v-if="deleteError" variant="destructive">{{ deleteError }}</Alert>
-
-        <div v-if="!showDeleteConfirm">
-          <Button type="button" variant="destructive" size="sm" @click="showDeleteConfirm = true">
-            <Trash2 class="h-4 w-4" />
-            {{ t('account.delete') }}
-          </Button>
-        </div>
-        <form v-else class="space-y-3" @submit.prevent="deleteAccount">
-          <div class="space-y-2">
-            <Label for="deletePassword">{{ t('account.password') }}</Label>
-            <Input
-              id="deletePassword"
-              v-model="deletePassword"
-              type="password"
-              required
-              autocomplete="current-password"
-            />
-          </div>
-          <div class="flex gap-2">
-            <Button type="submit" variant="destructive" :loading="deleting" :disabled="!deletePassword">
+          <div v-if="!showDeleteConfirm">
+            <Button type="button" variant="destructive" size="sm" @click="showDeleteConfirm = true">
               <Trash2 class="h-4 w-4" />
-              {{ t('account.confirmDelete') }}
-            </Button>
-            <Button type="button" variant="outline" @click="showDeleteConfirm = false">
-              {{ t('common.cancel') }}
+              {{ t('account.delete') }}
             </Button>
           </div>
-        </form>
-      </Card>
+          <form v-else class="space-y-3" @submit.prevent="deleteAccount">
+            <div class="space-y-2">
+              <Label for="deletePassword">{{ t('account.password') }}</Label>
+              <Input
+                id="deletePassword"
+                v-model="deletePassword"
+                type="password"
+                required
+                autocomplete="current-password"
+              />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button type="submit" variant="destructive" :loading="deleting" :disabled="!deletePassword">
+                <Trash2 class="h-4 w-4" />
+                {{ t('account.confirmDelete') }}
+              </Button>
+              <Button type="button" variant="outline" @click="showDeleteConfirm = false">
+                {{ t('common.cancel') }}
+              </Button>
+            </div>
+          </form>
+        </Card>
 
-      <div class="flex justify-end">
-        <Button type="submit" :loading="saving">
-          <Loader2 v-if="saving" class="h-4 w-4 animate-spin" />
-          {{ t('common.save') }}
-        </Button>
-      </div>
-    </form>
+        <!-- Barra di salvataggio -->
+        <div
+          class="flex flex-col items-stretch gap-3 rounded-2xl border border-border/70 bg-surface-muted/50 p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p class="flex items-center gap-2 text-xs text-muted-foreground">
+            <ShieldCheck class="h-4 w-4 shrink-0 text-primary" />
+            {{ t('settings.saveBar') }}
+          </p>
+          <Button type="submit" :loading="saving">
+            <Check v-if="!saving" class="h-4 w-4" />
+            {{ t('common.save') }}
+          </Button>
+        </div>
+      </form>
+    </div>
   </div>
 </template>

@@ -2,24 +2,41 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { Activity, ArrowLeft, Loader2 } from 'lucide-vue-next';
+import {
+  Activity,
+  ArrowLeft,
+  Eye,
+  Gauge,
+  LineChart,
+  Loader2,
+  Target,
+  TrendingUp,
+} from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
 import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
+import StatCard from '@/components/ui/StatCard.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import GlucoseChart from '@/components/GlucoseChart.vue';
 import { sharingApi, type SharedOverview } from '@/api/sharing';
 import { settingsApi } from '@/api/settings';
 import { ApiError } from '@/lib/api';
 import { translateError } from '@/i18n';
 import {
+  bandBadgeVariant,
+  bandLabelKey,
   bandTextClass,
   formatGlucose,
   glucoseUnitLabel,
   type GlucoseBand,
   type GlucoseUnit,
 } from '@/lib/glucose';
-import type { TimelineItem } from '@/api/events';
+import { computeGlucoseStats } from '@/lib/glucoseStats';
+import { formatClock, formatRelative } from '@/lib/format';
+import type { ChartEvent } from '@/lib/chart';
 
-const { t, d } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const router = useRouter();
 
@@ -28,39 +45,56 @@ const error = ref<string | null>(null);
 const overview = ref<SharedOverview | null>(null);
 const unit = ref<GlucoseUnit>('mg_dl');
 
-function bandLabel(band: GlucoseBand): string {
-  const keys: Record<GlucoseBand, string> = {
-    very_low: 'bandVeryLow',
-    low: 'bandLow',
-    in_range: 'bandInRange',
-    high: 'bandHigh',
-    very_high: 'bandVeryHigh',
-  };
-  return t(`glucose.${keys[band]}`);
-}
-
-function formatTime(value: string | null): string {
-  if (!value) return t('glucose.never');
-  return d(new Date(value), 'long');
-}
-
-function timelineLabel(item: TimelineItem): string {
-  if (item.type === 'insulin') {
-    return `${item.units} ${t('events.units')} · ${item.kind ? t(`events.kind_${item.kind}`) : ''}`;
-  }
-  if (item.type === 'carbs') return `${item.grams} ${t('events.grams')}`;
-  return item.text ?? '';
-}
-
-function timelineTypeLabel(item: TimelineItem): string {
-  if (item.type === 'insulin') return t('events.tab_insulin');
-  if (item.type === 'carbs') return t('events.tab_carbs');
-  return t('events.tab_note');
-}
-
 const ownerName = computed(
   () => overview.value?.owner.displayName || overview.value?.owner.username || '',
 );
+
+const chronological = computed(() =>
+  [...(overview.value?.readings ?? [])].sort(
+    (a, b) => new Date(a.measuredAt).getTime() - new Date(b.measuredAt).getTime(),
+  ),
+);
+
+const latest = computed(() => overview.value?.latest ?? null);
+
+const stats = computed(() => {
+  if (!overview.value) return null;
+  return computeGlucoseStats(overview.value.readings, overview.value.ranges);
+});
+
+const chartEvents = computed<ChartEvent[]>(() =>
+  (overview.value?.timeline ?? []).map((item) => ({
+    id: `${item.type}-${item.id}`,
+    type: item.type,
+    at: item.at,
+    label:
+      item.type === 'insulin'
+        ? `${item.units ?? 0} U`
+        : item.type === 'carbs'
+          ? `${item.grams ?? 0} g`
+          : (item.text ?? ''),
+  })),
+);
+
+const latestRelative = computed(() =>
+  latest.value ? formatRelative(latest.value.reading.measuredAt, locale.value) : '',
+);
+
+function bandLabel(band: GlucoseBand): string {
+  return t(`glucose.${bandLabelKey(band)}`);
+}
+
+function timelineLabel(item: { type: string; units?: number; grams?: number; text?: string }): string {
+  if (item.type === 'insulin') return `${item.units} ${t('events.unitsShort')}`;
+  if (item.type === 'carbs') return `${item.grams} ${t('events.gramsShort')}`;
+  return item.text ?? '';
+}
+
+function timelineTypeLabel(type: string): string {
+  if (type === 'insulin') return t('events.tab_insulin');
+  if (type === 'carbs') return t('events.tab_carbs');
+  return t('events.tab_note');
+}
 
 onMounted(async () => {
   const ownerId = route.params.ownerId as string;
@@ -81,103 +115,193 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto max-w-2xl space-y-6">
-    <div class="flex items-center gap-3">
-      <Button variant="ghost" size="icon" @click="router.back()">
+  <div class="mx-auto max-w-5xl space-y-6">
+    <div class="flex items-start gap-3">
+      <Button variant="ghost" size="icon" :aria-label="t('common.back')" @click="router.back()">
         <ArrowLeft class="h-4 w-4" />
       </Button>
-      <div>
-        <h1 class="text-2xl font-semibold">{{ t('sharing.viewTitle') }}</h1>
-        <p v-if="ownerName" class="text-muted-foreground">{{ ownerName }}</p>
+      <div class="min-w-0">
+        <p class="eyebrow">{{ t('sharing.viewTitle') }}</p>
+        <h1 class="mt-1 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
+          {{ ownerName || t('sharing.viewTitle') }}
+        </h1>
+        <p class="mt-1 text-sm text-muted-foreground">{{ t('sharing.readOnlyNotice') }}</p>
       </div>
+      <Badge variant="primary" class="ml-auto hidden sm:inline-flex">
+        <Eye class="h-3.5 w-3.5" />
+        {{ t('sharing.readOnlyNotice') }}
+      </Badge>
     </div>
 
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
-    <Alert variant="warning">{{ t('sharing.readOnlyNotice') }}</Alert>
+    <Alert variant="warning" class="sm:hidden">{{ t('sharing.readOnlyNotice') }}</Alert>
 
-    <div v-if="loading" class="flex items-center gap-2 text-sm text-muted-foreground">
+    <div v-if="loading" class="flex items-center gap-2 py-10 text-sm text-muted-foreground">
       <Loader2 class="h-4 w-4 animate-spin" /> {{ t('common.loading') }}
     </div>
 
     <template v-else-if="overview">
-      <Card class="p-6">
-        <div class="flex items-start justify-between gap-4">
-          <div>
-            <p class="text-sm text-muted-foreground">{{ t('glucose.latest') }}</p>
-            <div v-if="overview.latest" class="mt-1 flex items-baseline gap-2">
+      <div class="grid gap-5 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <Card padding="lg">
+          <div class="flex items-center justify-between gap-3">
+            <p class="text-sm font-medium text-muted-foreground">{{ t('glucose.latest') }}</p>
+            <Badge v-if="latest" :variant="bandBadgeVariant(latest.band)" dot>
+              {{ bandLabel(latest.band) }}
+            </Badge>
+          </div>
+          <template v-if="latest">
+            <div class="mt-4 flex items-end gap-2">
               <span
-                class="text-5xl font-semibold tabular-nums"
-                :class="bandTextClass(overview.latest.band)"
+                class="num text-6xl font-semibold leading-none tracking-tight"
+                :class="bandTextClass(latest.band)"
               >
-                {{ formatGlucose(overview.latest.reading.valueMgdl, unit) }}
+                {{ formatGlucose(latest.reading.valueMgdl, unit) }}
               </span>
-              <span class="text-lg text-muted-foreground">{{ glucoseUnitLabel(unit) }}</span>
+              <span class="mb-1.5 text-base font-medium text-muted-foreground">
+                {{ glucoseUnitLabel(unit) }}
+              </span>
             </div>
-            <p v-else class="mt-2 text-sm text-muted-foreground">{{ t('glucose.noReadings') }}</p>
-            <p v-if="overview.latest" class="mt-2 text-sm">
-              <span :class="bandTextClass(overview.latest.band)" class="font-medium">
-                {{ bandLabel(overview.latest.band) }}
-              </span>
+            <p class="mt-2 text-xs text-muted-foreground">{{ latestRelative }}</p>
+            <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-border/70 pt-4 text-xs">
+              <div>
+                <dt class="text-muted-foreground">{{ t('glucose.target') }}</dt>
+                <dd class="num mt-0.5 font-medium">
+                  {{ formatGlucose(overview.ranges.low, unit) }}–{{
+                    formatGlucose(overview.ranges.high, unit)
+                  }}
+                  {{ glucoseUnitLabel(unit) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-muted-foreground">{{ t('stats.readings') }}</dt>
+                <dd class="num mt-0.5 font-medium">{{ overview.readings.length }}</dd>
+              </div>
+            </dl>
+          </template>
+          <EmptyState
+            v-else
+            class="py-8"
+            :icon="Activity"
+            :title="t('dashboard.noReadingsTitle')"
+            :description="t('dashboard.noReadingsText')"
+          />
+        </Card>
+
+        <Card padding="lg">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold">{{ t('glucose.chartTitle') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('glucose.chartSubtitle') }}</p>
+            </div>
+            <Badge variant="neutral">{{ t('glucose.range24h') }}</Badge>
+          </div>
+          <div class="mt-4">
+            <GlucoseChart
+              :readings="chronological"
+              :ranges="overview.ranges"
+              :unit="unit"
+              :window-hours="24"
+              :events="chartEvents"
+              :height="260"
+            />
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-4 text-[0.6875rem] text-muted-foreground">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2.5 w-4 rounded-sm bg-glucose-inRange/25 ring-1 ring-inset ring-glucose-inRange/40" />
+              {{ t('chart.target') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2 w-2 rounded-full bg-primary" />
+              {{ t('events.tab_insulin') }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="h-2 w-2 rounded-[2px] bg-accent" />
+              {{ t('events.tab_carbs') }}
+            </span>
+          </div>
+        </Card>
+      </div>
+
+      <section v-if="stats" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          :label="t('stats.average')"
+          :value="stats.count ? formatGlucose(stats.average, unit) : '—'"
+          :unit="glucoseUnitLabel(unit)"
+          :icon="Gauge"
+        />
+        <StatCard
+          :label="t('stats.timeInRange')"
+          :value="stats.count ? `${Math.round(stats.timeInRange)}%` : '—'"
+          :icon="Target"
+          :tone="stats.timeInRange >= 70 ? 'success' : 'warning'"
+          :progress="stats.timeInRange"
+        />
+        <StatCard
+          :label="t('stats.variability')"
+          :value="stats.count ? `${Math.round(stats.cv)}%` : '—'"
+          :icon="TrendingUp"
+          :tone="stats.cv > 0 && stats.cv < 36 ? 'success' : 'warning'"
+        />
+        <StatCard
+          :label="t('stats.gmi')"
+          :value="stats.count ? `${stats.gmi.toFixed(1)}%` : '—'"
+          :icon="LineChart"
+        />
+      </section>
+
+      <div class="grid gap-5 lg:grid-cols-2">
+        <Card padding="lg">
+          <h2 class="text-base font-semibold">{{ t('events.timeline') }}</h2>
+          <p v-if="!overview.timeline.length" class="mt-4 text-sm text-muted-foreground">
+            {{ t('events.empty') }}
+          </p>
+          <ul v-else class="mt-4 divide-y divide-border/70">
+            <li
+              v-for="item in overview.timeline.slice(0, 12)"
+              :key="`${item.type}-${item.id}`"
+              class="flex items-center justify-between gap-3 py-2.5 text-sm"
+            >
               <span class="text-muted-foreground">
-                · {{ formatTime(overview.latest.reading.measuredAt) }}
+                {{ formatClock(item.at, locale) }} · {{ timelineTypeLabel(item.type) }}
               </span>
-            </p>
-          </div>
-          <div class="rounded-full bg-primary/10 p-3">
-            <Activity class="h-5 w-5 text-primary" />
-          </div>
-        </div>
-      </Card>
+              <span class="truncate font-medium">{{ timelineLabel(item) }}</span>
+            </li>
+          </ul>
+        </Card>
 
-      <Card v-if="overview.readings.length" class="p-6">
-        <h2 class="text-lg font-medium">{{ t('glucose.recent') }}</h2>
-        <ul class="mt-4 divide-y divide-border">
-          <li
-            v-for="reading in overview.readings.slice(0, 24)"
-            :key="reading.id"
-            class="flex items-center justify-between py-2 text-sm"
-          >
-            <span class="text-muted-foreground">{{ formatTime(reading.measuredAt) }}</span>
-            <span class="font-medium tabular-nums">
-              {{ formatGlucose(reading.valueMgdl, unit) }}
-              <span class="text-muted-foreground">{{ glucoseUnitLabel(unit) }}</span>
-            </span>
-          </li>
-        </ul>
-      </Card>
-
-      <Card v-if="overview.timeline.length" class="p-6">
-        <h2 class="text-lg font-medium">{{ t('events.timeline') }}</h2>
-        <ul class="mt-4 divide-y divide-border">
-          <li
-            v-for="item in overview.timeline.slice(0, 50)"
-            :key="`${item.type}-${item.id}`"
-            class="flex items-center justify-between py-2 text-sm"
-          >
-            <span class="text-muted-foreground">
-              {{ formatTime(item.at) }} · {{ timelineTypeLabel(item) }}
-            </span>
-            <span class="font-medium">{{ timelineLabel(item) }}</span>
-          </li>
-        </ul>
-      </Card>
-
-      <Card v-if="overview.devices.length" class="p-6">
-        <h2 class="text-lg font-medium">{{ t('devices.history') }}</h2>
-        <ul class="mt-4 divide-y divide-border">
-          <li
-            v-for="device in overview.devices"
-            :key="device.id"
-            class="flex items-center justify-between py-2 text-sm"
-          >
-            <span class="text-muted-foreground">
-              {{ device.kind === 'sensor' ? t('devices.tab_sensor') : t('devices.tab_pen') }}
-              · {{ device.label ?? '—' }}
-            </span>
-            <span class="font-medium">{{ t(`devices.status_${device.status}`) }}</span>
-          </li>
-        </ul>
-      </Card>
+        <Card padding="lg">
+          <h2 class="text-base font-semibold">{{ t('devices.history') }}</h2>
+          <p v-if="!overview.devices.length" class="mt-4 text-sm text-muted-foreground">
+            {{ t('devices.empty') }}
+          </p>
+          <ul v-else class="mt-4 divide-y divide-border/70">
+            <li
+              v-for="device in overview.devices"
+              :key="device.id"
+              class="flex items-center justify-between gap-3 py-2.5 text-sm"
+            >
+              <span class="truncate text-muted-foreground">
+                {{ device.kind === 'sensor' ? t('devices.tab_sensor') : t('devices.tab_pen') }}
+                · {{ device.label ?? '—' }}
+              </span>
+              <Badge
+                size="sm"
+                :variant="
+                  device.status === 'active'
+                    ? 'success'
+                    : device.status === 'expiring'
+                      ? 'warning'
+                      : device.status === 'expired'
+                        ? 'danger'
+                        : 'neutral'
+                "
+              >
+                {{ t(`devices.status_${device.status}`) }}
+              </Badge>
+            </li>
+          </ul>
+        </Card>
+      </div>
     </template>
   </div>
 </template>

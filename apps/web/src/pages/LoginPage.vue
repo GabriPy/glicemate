@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { Loader2 } from 'lucide-vue-next';
+import { ArrowRight } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
@@ -53,11 +53,14 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <template>
-  <Card class="p-6">
-    <h1 class="text-xl font-semibold">{{ t('auth.loginTitle') }}</h1>
-    <p class="mt-1 text-sm text-muted-foreground">{{ t('auth.loginSubtitle') }}</p>
+  <Card padding="lg">
+    <div class="mb-6">
+      <p class="eyebrow">{{ t('nav.login') }}</p>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ t('auth.loginTitle') }}</h1>
+      <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.loginSubtitle') }}</p>
+    </div>
 
-    <form class="mt-6 space-y-4" @submit.prevent="onSubmit">
+    <form class="space-y-4" @submit.prevent="onSubmit">
       <Alert v-if="error" variant="destructive">{{ error }}</Alert>
 
       <div class="space-y-2">
@@ -75,10 +78,7 @@ async function onSubmit(): Promise<void> {
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <Label for="password">{{ t('common.password') }}</Label>
-          <RouterLink
-            to="/forgot-password"
-            class="text-xs text-primary hover:underline"
-          >
+          <RouterLink to="/forgot-password" class="text-xs font-medium text-primary hover:underline">
             {{ t('auth.forgotPassword') }}
           </RouterLink>
         </div>
@@ -103,15 +103,15 @@ async function onSubmit(): Promise<void> {
         <p class="text-xs text-muted-foreground">{{ t('auth.totpHint') }}</p>
       </div>
 
-      <Button type="submit" class="w-full" :loading="submitting">
-        <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
+      <Button type="submit" size="lg" class="w-full" :loading="submitting">
         {{ t('auth.loginButton') }}
+        <ArrowRight class="h-4 w-4" />
       </Button>
     </form>
 
     <p class="mt-6 text-center text-sm text-muted-foreground">
       {{ t('auth.noAccount') }}
-      <RouterLink to="/register" class="text-primary hover:underline">
+      <RouterLink to="/register" class="font-medium text-primary hover:underline">
         {{ t('nav.register') }}
       </RouterLink>
     </p>

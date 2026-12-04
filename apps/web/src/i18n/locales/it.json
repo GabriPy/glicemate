@@ -127,6 +127,7 @@
     "acceptHealth": "Acconsento al trattamento dei miei dati relativi alla salute",
     "acceptHealthHint": "Consenso separato, specifico e revocabile in qualsiasi momento dalle Impostazioni, per il trattamento di glicemia, insulina, carboidrati e note.",
     "passwordHint": "Almeno 10 caratteri, con lettere e numeri.",
+    "passwordsMismatch": "Le password non coincidono.",
     "logoutSuccess": "Sessione terminata.",
     "panelBadge": "Il tuo spazio per la glicemia",
     "panelTitle": "Una lettura chiara, ogni giorno.",
@@ -163,6 +164,7 @@
     "insightHigh": "Il {percent} del tempo sopra il target: valuta con il tuo team.",
     "insightBalanced": "Il {low}% sotto e il {high}% sopra il target.",
     "statsLabel": "Statistiche dell'intervallo",
+    "insightsTitle": "In sintesi",
     "connectionTitle": "Collegamento al sensore",
     "onboardingEyebrow": "Primo passo",
     "onboardingTitle": "Collega la tua glicemia",
@@ -417,6 +419,9 @@
   },
   "privacy": {
     "title": "Informativa privacy"
+  },
+  "legal": {
+    "toc": "Indice"
   },
   "terms": {
     "title": "Termini di servizio"

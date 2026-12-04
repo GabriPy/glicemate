@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { Loader2 } from 'lucide-vue-next';
+import { ArrowRight, ShieldCheck } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
@@ -89,11 +89,14 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <template>
-  <Card class="p-6">
-    <h1 class="text-xl font-semibold">{{ t('auth.registerTitle') }}</h1>
-    <p class="mt-1 text-sm text-muted-foreground">{{ t('auth.registerSubtitle') }}</p>
+  <Card padding="lg">
+    <div class="mb-6">
+      <p class="eyebrow">{{ t('nav.register') }}</p>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ t('auth.registerTitle') }}</h1>
+      <p class="mt-1.5 text-sm text-muted-foreground">{{ t('auth.registerSubtitle') }}</p>
+    </div>
 
-    <form class="mt-6 space-y-4" @submit.prevent="onSubmit">
+    <form class="space-y-4" @submit.prevent="onSubmit">
       <Alert v-if="error" variant="destructive">
         <p>{{ error }}</p>
         <ul v-if="passwordReasons.length" class="mt-2 list-disc pl-4">
@@ -103,7 +106,7 @@ async function onSubmit(): Promise<void> {
         </ul>
       </Alert>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div class="space-y-2">
           <Label for="displayName">{{ t('common.displayName') }}</Label>
           <Input id="displayName" v-model="displayName" autocomplete="name" />
@@ -119,75 +122,80 @@ async function onSubmit(): Promise<void> {
         <Input id="email" v-model="email" type="email" autocomplete="email" required />
       </div>
 
-      <div class="space-y-2">
-        <Label for="password">{{ t('common.password') }}</Label>
-        <Input
-          id="password"
-          v-model="password"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-        <p class="text-xs text-muted-foreground">{{ t('auth.passwordHint') }}</p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="space-y-2">
+          <Label for="password">{{ t('common.password') }}</Label>
+          <Input
+            id="password"
+            v-model="password"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
+        <div class="space-y-2">
+          <Label for="confirmPassword">{{ t('common.confirmPassword') }}</Label>
+          <Input
+            id="confirmPassword"
+            v-model="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            required
+          />
+        </div>
       </div>
+      <p v-if="confirmPassword && !passwordsMatch" class="text-xs text-destructive">
+        {{ t('auth.passwordsMismatch') }}
+      </p>
+      <p v-else class="text-xs text-muted-foreground">{{ t('auth.passwordHint') }}</p>
 
-      <div class="space-y-2">
-        <Label for="confirmPassword">{{ t('common.confirmPassword') }}</Label>
-        <Input
-          id="confirmPassword"
-          v-model="confirmPassword"
-          type="password"
-          autocomplete="new-password"
-          required
-        />
-        <p v-if="confirmPassword && !passwordsMatch" class="text-xs text-destructive">
-          {{ t('passwordReasons.TOO_SHORT') }}
-        </p>
-      </div>
-
-      <div class="space-y-3 pt-1">
-        <label class="flex items-start gap-2 text-sm">
+      <div class="space-y-3 rounded-xl border border-border/70 bg-surface-muted/50 p-4">
+        <div class="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+          <ShieldCheck class="h-4 w-4 text-primary" />
+          {{ t('consent.title') }}
+        </div>
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm">
           <Checkbox v-model="ageConfirmed" class="mt-0.5" />
           <span>{{ t('auth.ageConfirm', { age: APP_MIN_AGE }) }}</span>
         </label>
-        <label class="flex items-start gap-2 text-sm">
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm">
           <Checkbox v-model="acceptedTerms" class="mt-0.5" />
           <span>
             {{ t('auth.acceptTerms') }}
-            (<RouterLink to="/terms" class="text-primary hover:underline" target="_blank">
-              {{ t('nav.terms') }}
-            </RouterLink>)
+            <RouterLink to="/terms" class="text-primary hover:underline" target="_blank">
+              ({{ t('nav.terms') }})
+            </RouterLink>
           </span>
         </label>
-        <label class="flex items-start gap-2 text-sm">
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm">
           <Checkbox v-model="acceptedPrivacy" class="mt-0.5" />
           <span>
             {{ t('auth.acceptPrivacy') }}
-            (<RouterLink to="/privacy" class="text-primary hover:underline" target="_blank">
-              {{ t('nav.privacy') }}
-            </RouterLink>)
+            <RouterLink to="/privacy" class="text-primary hover:underline" target="_blank">
+              ({{ t('nav.privacy') }})
+            </RouterLink>
           </span>
         </label>
-        <label class="flex items-start gap-2 text-sm">
+        <label class="flex cursor-pointer items-start gap-2.5 text-sm">
           <Checkbox v-model="acceptedHealth" class="mt-0.5" />
           <span>
             {{ t('auth.acceptHealth') }}
-            <span class="block text-xs text-muted-foreground">
+            <span class="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
               {{ t('auth.acceptHealthHint') }}
             </span>
           </span>
         </label>
       </div>
 
-      <Button type="submit" class="w-full" :loading="submitting" :disabled="!canSubmit">
-        <Loader2 v-if="submitting" class="h-4 w-4 animate-spin" />
+      <Button type="submit" size="lg" class="w-full" :loading="submitting" :disabled="!canSubmit">
         {{ t('auth.registerButton') }}
+        <ArrowRight class="h-4 w-4" />
       </Button>
     </form>
 
     <p class="mt-6 text-center text-sm text-muted-foreground">
       {{ t('auth.hasAccount') }}
-      <RouterLink to="/login" class="text-primary hover:underline">
+      <RouterLink to="/login" class="font-medium text-primary hover:underline">
         {{ t('nav.login') }}
       </RouterLink>
     </p>
