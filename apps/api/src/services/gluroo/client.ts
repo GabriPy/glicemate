@@ -2,18 +2,18 @@
  * Client verso il provider glicemico (Gluroo/Nightscout).
  *
  * Contratto Gluroo/Nightscout:
- *   GET {baseUrl}/api/v1/entries.json?count=N
+ *   GET {baseUrl}/api/v1/entries/sgv.json?count=N
  * dove `sgv` e' la glicemia in mg/dL e `date` un timestamp epoch in ms.
- * L'autenticazione usa api-secret (digest SHA-1) oppure token (segreto in chiaro).
+ * Gluroo puo' richiedere insieme gli header api-secret e Authorization: Bearer.
  *
  * La base URL e' per-utente: in produzione punta all'istanza Gluroo/Nightscout
  * dell'utente; in sviluppo al mock. Nessun altro servizio esterno e' contattato.
  */
 
 export interface GlurooCredentials {
-  /** API secret in chiaro; usato come query token se manca apiSecretHeader. */
+  /** Token API inviato come Bearer. */
   token?: string;
-  /** Digest SHA-1 esadecimale inviato nell'header api-secret. */
+  /** Valore inviato nell'header api-secret. */
   apiSecretHeader?: string;
   username?: string;
   password?: string;
@@ -38,12 +38,37 @@ export class GlurooError extends Error {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
+const TREND_BY_NUMBER: Record<number, string> = {
+  1: 'RISING_FAST',
+  2: 'RISING',
+  3: 'RISING_SLOW',
+  4: 'FLAT',
+  5: 'FALLING_SLOW',
+  6: 'FALLING',
+  7: 'FALLING_FAST',
+};
+const TREND_BY_NAME: Record<string, string> = {
+  DOUBLEUP: 'RISING_FAST',
+  SINGLEUP: 'RISING',
+  FORTYFIVEUP: 'RISING_SLOW',
+  FLAT: 'FLAT',
+  FORTYFIVEDOWN: 'FALLING_SLOW',
+  SINGLEDOWN: 'FALLING',
+  DOUBLEDOWN: 'FALLING_FAST',
+  UP: 'RISING',
+  DOWN: 'FALLING',
+  NONE: 'FLAT',
+  NOTCOMPUTABLE: 'FLAT',
+};
 
 function buildHeaders(creds: GlurooCredentials): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (creds.apiSecretHeader) {
     headers['api-secret'] = creds.apiSecretHeader;
-  } else if (!creds.token && creds.username) {
+  }
+  if (creds.token) {
+    headers.Authorization = `Bearer ${creds.token}`;
+  } else if (creds.username) {
     const basic = Buffer.from(
       `${creds.username}:${creds.password ?? ''}`,
     ).toString('base64');
@@ -52,15 +77,19 @@ function buildHeaders(creds: GlurooCredentials): Record<string, string> {
   return headers;
 }
 
+function normalizeTrend(raw: unknown): string {
+  if (typeof raw === 'number') return TREND_BY_NUMBER[raw] ?? 'FLAT';
+  if (typeof raw !== 'string') return 'FLAT';
+  const normalized = raw.toUpperCase().replace(/[\s_]/g, '');
+  return TREND_BY_NAME[normalized] ?? 'FLAT';
+}
+
 async function requestJson(
   baseUrl: string,
   path: string,
   creds: GlurooCredentials,
 ): Promise<unknown> {
   const url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`);
-  if (creds.token && !creds.apiSecretHeader) {
-    url.searchParams.set('token', creds.token);
-  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -98,14 +127,14 @@ function toEntry(raw: unknown): GlurooEntry | null {
   const obj = raw as Record<string, unknown>;
 
   const sgv = Number(obj.sgv ?? obj.value ?? obj.valueMgdl);
-  const dateRaw = obj.date ?? obj.measuredAt ?? obj.timestamp;
+  const dateRaw = obj.dateString ?? obj.date ?? obj.measuredAt ?? obj.timestamp;
   const dateMs = typeof dateRaw === 'number' ? dateRaw : Date.parse(String(dateRaw));
 
   if (!Number.isFinite(sgv) || sgv <= 0 || sgv > 1000) return null;
   if (!Number.isFinite(dateMs)) return null;
 
-  const trendRaw = obj.direction ?? obj.trend;
-  const trend = typeof trendRaw === 'string' ? trendRaw : null;
+  const trendRaw = obj.trend ?? obj.direction;
+  const trend = normalizeTrend(trendRaw);
 
   return {
     valueMgdl: Math.round(sgv),
@@ -122,7 +151,7 @@ export async function fetchEntries(
 ): Promise<GlurooEntry[]> {
   const payload = await requestJson(
     baseUrl,
-    `/api/v1/entries.json?count=${encodeURIComponent(String(count))}`,
+    `/api/v1/entries/sgv.json?count=${encodeURIComponent(String(count))}`,
     creds,
   );
 

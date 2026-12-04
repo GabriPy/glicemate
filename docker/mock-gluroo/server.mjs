@@ -2,7 +2,7 @@
 // Nessuna dipendenza esterna: gira con `node server.mjs`.
 //
 // Contratto (coerente con il client in apps/api/src/services/gluroo):
-//   GET /api/v1/entries.json?count=N -> [{ sgv, date, direction }]
+//   GET /api/v1/entries/sgv.json?count=N -> [{ sgv, date, direction }]
 // dove `sgv` e' la glicemia in mg/dL e `date` e' un timestamp epoch in ms.
 
 import { createServer } from 'node:http';
@@ -35,7 +35,11 @@ const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
-  if (url.pathname === '/api/v1/entries.json' || url.pathname === '/entries') {
+  if (
+    url.pathname === '/api/v1/entries/sgv.json' ||
+    url.pathname === '/api/v1/entries.json' ||
+    url.pathname === '/entries'
+  ) {
     const count = Math.min(Number(url.searchParams.get('count') ?? 288) || 288, 2016);
     res.writeHead(200);
     res.end(JSON.stringify(history(count)));
