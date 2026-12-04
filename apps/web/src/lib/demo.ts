@@ -13,9 +13,13 @@ export const DEMO_RANGES: GlucoseRanges = {
  * Dati dimostrativi deterministici per le anteprime del prodotto.
  * Sono chiaramente etichettati come esempio e non provengono dal sensore.
  */
-export function createDemoReadings(hours = 24, stepMinutes = 15): Reading[] {
+export function createDemoReadings(
+  hours = 24,
+  stepMinutes = 15,
+  endMs: number = Date.now(),
+): Reading[] {
   const count = Math.max(2, Math.floor((hours * 60) / stepMinutes));
-  const end = Date.now();
+  const end = endMs;
   const meals = [
     { at: 8.5, height: 92, width: 1.15 },
     { at: 13, height: 78, width: 1.25 },

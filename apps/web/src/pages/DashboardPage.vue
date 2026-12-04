@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Droplet,
   Gauge,
+  Info,
   LineChart,
   Link2,
   Minus,
@@ -697,6 +698,14 @@ async function disconnect(): Promise<void> {
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <RouterLink
+                to="/guide"
+                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+                :title="t('nav.guide')"
+                :aria-label="t('nav.guide')"
+              >
+                <Info class="h-4 w-4" />
+              </RouterLink>
               <RouterLink
                 to="/report"
                 class="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/5"

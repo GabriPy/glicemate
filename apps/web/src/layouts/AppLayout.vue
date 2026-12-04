@@ -4,6 +4,7 @@ import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   BarChart3,
+  BookOpen,
   CalendarDays,
   LayoutDashboard,
   NotebookPen,
@@ -39,6 +40,7 @@ const navItems: NavItem[] = [
 
 const toolItems: NavItem[] = [
   { name: 'report', to: '/report', labelKey: 'nav.report', icon: BarChart3 },
+  { name: 'guide', to: '/guide', labelKey: 'nav.guide', icon: BookOpen },
 ];
 
 function isActive(name: string): boolean {
@@ -170,6 +172,9 @@ function isActive(name: string): boolean {
         >
           <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
           <nav class="flex flex-wrap items-center gap-4">
+            <RouterLink to="/guide" class="transition-colors hover:text-foreground">
+              {{ t('nav.guide') }}
+            </RouterLink>
             <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
               {{ t('nav.privacy') }}
             </RouterLink>
