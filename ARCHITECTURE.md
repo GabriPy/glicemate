@@ -360,7 +360,7 @@ l'utente cancellato e **tutti i suoi dati tornano presenti** nel database. Di co
 
 | Diritto GDPR                     | Implementazione                                                    |
 | -------------------------------- | ----------------------------------------------------------------- |
-| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON** (account, letture, eventi, dispositivi, condivisioni). **Non** sono previsti CSV/PDF/AGP |
+| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON** (account, letture, eventi, dispositivi, condivisioni). Il **Report** consente inoltre l'export CSV delle letture e la stampa/PDF del report derivato (generati nel browser) |
 | Rettifica (art. 16)              | modifica di impostazioni, eventi, dispositivi dal frontend         |
 | Cancellazione / oblio (art. 17)  | `DELETE /api/auth/account` con conferma password e cascata         |
 | Limitazione / opposizione        | disattivazione notifiche, revoca delle condivisioni caregiver      |
@@ -401,11 +401,11 @@ Non è possibile scegliere l'ambito dei dati condivisi. Se si vuole granularità
 implementata e poi dichiarata. La revoca è **immediata** (l'accesso è ricontrollato a ogni
 richiesta) e coperta da test di integrazione.
 
-**Export.** L'export è **solo in formato JSON**; le esportazioni CSV/PDF e i report AGP
-(valutazione glicemica ambulatoriale) **non sono implementati**. La dashboard mostra un
-**grafico glicemico interattivo** con le fasce dell'utente e statistiche CGM calcolate nel
-browser (TIR, media, CV, GMI stimata): è una visualizzazione, **non** un report AGP
-esportabile (cfr. Appendice A).
+**Export.** La portabilità GDPR resta **JSON** (`GET /api/export`). In più la pagina
+**Report** offre il **profilo medio (AGP)**, le statistiche CGM e un **export CSV** delle
+letture, oltre alla stampa/PDF del report. CSV e PDF sono **generati nel browser su
+richiesta**, non vengono conservati sul server e hanno finalità informativa: non
+sostituiscono la valutazione clinica (cfr. Appendice A).
 
 
 ---
@@ -684,3 +684,38 @@ stimata) e in una barra a segmenti per la distribuzione.
 > **Nota.** Il grafico e le statistiche **non** rendono Glicemate un dispositivo medico né
 > sostituiscono gli allarmi del sensore: restano una visualizzazione informativa dei dati
 > già raccolti (cfr. avvertenza in testa e §7).
+
+### A.7 Giornata, Report e Guida
+
+- **`/day` — Giornata**: vista unificata di una data con grafico dell'intera giornata
+  (`domainStart`/`domainEnd` espliciti), eventi, dispositivi attivi e riepilogo. Carica
+  letture e timeline con `from`/`to` sulla giornata locale, più dispositivi e impostazioni;
+  il grafico usa la stessa logica delle fasce e degli eventi della dashboard. La card
+  **Qualità del dato** calcola copertura, interruzioni e freschezza nel browser
+  ([dataQuality.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/lib/dataQuality.ts)).
+- **`/report` — Report**: intervalli 7/14/30 giorni. Le letture sono recuperate a blocchi di
+  6 giorni (limite API 2016 per richiesta) e deduplicate; il report mostra statistiche CGM,
+  distribuzione del tempo nel target, tabella giornaliera e **profilo medio a percentili**
+  (AGP) in [DailyProfileChart.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/components/DailyProfileChart.vue).
+  L'export CSV e la stampa/PDF sono generati nel browser.
+- **`/guide` — Guida**: pagina educativa statica con grafico dimostrativo a giornata intera,
+  spiegazione di TIR/CV/GMI/copertura/AGP, limiti dei dati, FAQ e contatti.
+
+### A.8 Pagine di trasparenza
+
+- **`/security`**: misure tecniche, fornitori, segnalazione vulnerabilità e buone pratiche.
+- **`/accessibility`**: impegno WCAG 2.2 AA, misure adottate, limiti noti e canale di
+  feedback.
+- Entrambe sono statiche, non introducono nuovi trattamenti e sono collegate dai footer
+  pubblico e applicativo.
+
+### A.9 Dati derivati, stampa e modifiche legali
+
+- Statistiche (media, TIR, CV, GMI, copertura) e profilo AGP sono **calcolati nel browser**
+  sulle letture già presenti; non vengono persistiti e non vengono inviati altrove.
+- CSV e PDF sono generati su richiesta dell'utente e scaricati localmente. Gli stili di
+  stampa nascondono sidebar, header, footer e navigazione mobile
+  (`print:hidden` in [AppLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/AppLayout.vue)).
+- I testi di privacy e termini sono stati aggiornati il **4 dicembre 2026** per descrivere
+  dati derivati, report, export CSV/PDF e natura informativa (cfr.
+  [legal.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/content/legal.ts)).

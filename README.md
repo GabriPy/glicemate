@@ -111,6 +111,11 @@ npm run compose:dev
 - **Dashboard** con grafico glicemico **SVG nativo** (fasce target, hover, eventi di
   insulina/carboidrati) e statistiche CGM calcolate nel browser: media, tempo nel target,
   variabilità e GMI stimata.
+- **Giornata** unificata con navigazione per data, eventi, dispositivi e qualità del dato;
+  **Report** con profilo medio (AGP) 7/14/30 giorni, export CSV e stampa/PDF; **Guida**
+  educativa su grafico, metriche e limiti.
+- **Sicurezza account** con cambio password e 2FA TOTP (codici di recupero), più pagine
+  pubbliche su sicurezza e accessibilità.
 - **Nessuna libreria di charting** né risorsa esterna; le anteprime sono dati dimostrativi
   etichettati come esempio.
 
