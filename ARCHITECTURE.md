@@ -31,10 +31,10 @@ personale della glicemia. Funzioni principali:
 
 | Componente     | Tecnologia                          | Ruolo                                                    |
 | -------------- | ----------------------------------- | -------------------------------------------------------- |
-| `apps/web`     | Vue 3 + Vite 6 + Tailwind + PWA     | SPA/PWA servita statica; parla solo con `/api`           |
+| `apps/web`     | Vue 3 + Vite 6 + Tailwind + PWA     | SPA/PWA statica; parla solo con `/api`; build Vite separata |
 | `apps/api`     | Node.js 22 + Fastify 5 + Drizzle    | API REST, autenticazione, logica applicativa, scheduler  |
 | `glicemate-db` | PostgreSQL 16                       | Unica persistenza: tutti i dati applicativi              |
-| `web` (Caddy)  | Caddy 2                             | Reverse proxy + HTTPS + serving statico (solo prod)      |
+| `web` (Caddy)  | Caddy 2                             | Reverse proxy + HTTPS + serving statico da `apps/web/dist` (solo prod) |
 | `backup`       | pg_dump + retention                 | Dump periodico del database                              |
 
 Tutto è orchestrato con **Docker Compose**: profilo `dev` (hot reload, senza Caddy, con un
@@ -166,8 +166,9 @@ automaticamente tutti i dati collegati.
 
 ### 4.3 Cifratura e segreti
 
-- **AES-256-GCM** per i segreti a riposo (credenziali Gluroo, segreto TOTP). Il formato
-  include un byte di versione per consentire rotazioni future
+- **AES-256-GCM** per i segreti a riposo (credenziali Gluroo: token Bearer e, se
+  configurato, valore dell'header `api-secret`; segreto TOTP). Il formato include un byte
+  di versione per consentire rotazioni future
   ([crypto.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/lib/crypto.ts)).
 - La chiave (`ENCRYPTION_KEY`) **non è mai nel database**: vive in variabile d'ambiente.
 - Token monouso (verifica email, reset, inviti) salvati **solo come hash**.
@@ -227,8 +228,8 @@ essere scritti nel database, con una **busta versionata** gestita da
   aggiunta al limite globale.
 - **Nessun endpoint amministrativo**: l'API non espone rotte con privilegi elevati
   accessibili agli utenti normali.
-- Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (redazione di
-  header/cookie e assenza di logging dei segreti nei flussi Gluroo).
+- Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (token Bearer
+  e valore dell'header `api-secret`; assenza di logging dei segreti nei flussi Gluroo).
 
 ---
 
@@ -423,7 +424,10 @@ email, notifiche push, manifest PWA e container.
   con retention configurabile (`BACKUP_RETENTION_DAYS`, default 30) e **verifica periodica
   di ripristino** su database isolato (vedi §6.3 e
   [docker/backup/README.md](file:///c:/Users/02/Desktop/glicemate/docker/backup/README.md)).
-- **Produzione**: Caddy termina HTTPS (certificati automatici) e inoltra `/api` all'API.
+- **Produzione**: Caddy serve in sola lettura `apps/web/dist` (build Vite prodotta sulla
+  workstation e copiata sul Radxa), termina HTTPS e inoltra `/api` all'API. Il container
+  web usa l'immagine runtime Caddy senza installare dipendenze npm; l'API resta costruita
+  dal Dockerfile sul server.
 - Segreti obbligatori: `SESSION_SECRET`, `ENCRYPTION_KEY`, credenziali DB, SMTP e VAPID.
   Consigliati: `DATA_ENCRYPTION_KEY` (cifratura campi sanitari liberi, §4.3) e
   `BACKUP_ENCRYPTION_KEY` (cifratura backup, §6.3).
