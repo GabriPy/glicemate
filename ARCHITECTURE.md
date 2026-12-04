@@ -166,9 +166,9 @@ automaticamente tutti i dati collegati.
 
 ### 4.3 Cifratura e segreti
 
-- **AES-256-GCM** per i segreti a riposo (credenziali Gluroo: token Bearer e, se
-  configurato, valore dell'header `api-secret`; segreto TOTP). Il formato include un byte
-  di versione per consentire rotazioni future
+- **AES-256-GCM** per i segreti a riposo (credenziali Gluroo: segreto API inviato come
+  parametro `token` oppure digest SHA-1 nell'header `api-secret`; segreto TOTP). Il formato
+  include un byte di versione per consentire rotazioni future
   ([crypto.ts](file:///c:/Users/02/Desktop/glicemate/apps/api/src/lib/crypto.ts)).
 - La chiave (`ENCRYPTION_KEY`) **non è mai nel database**: vive in variabile d'ambiente.
 - Token monouso (verifica email, reset, inviti) salvati **solo come hash**.
@@ -228,8 +228,9 @@ essere scritti nel database, con una **busta versionata** gestita da
   aggiunta al limite globale.
 - **Nessun endpoint amministrativo**: l'API non espone rotte con privilegi elevati
   accessibili agli utenti normali.
-- Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (token Bearer
-  e valore dell'header `api-secret`; assenza di logging dei segreti nei flussi Gluroo).
+- Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (parametro
+  `token` oppure digest nell'header `api-secret`; assenza di logging dei segreti nei flussi
+  Gluroo).
 
 ---
 

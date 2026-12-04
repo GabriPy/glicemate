@@ -262,6 +262,9 @@ async function disconnect(): Promise<void> {
         <div v-if="authMode === 'token'" class="space-y-2">
           <Label for="token">{{ t('glucose.token') }}</Label>
           <Input id="token" v-model="token" type="password" autocomplete="off" />
+          <p class="text-xs text-muted-foreground">
+            {{ t('glucose.tokenHint') }}
+          </p>
         </div>
         <div v-if="authMode === 'token'" class="space-y-2">
           <Label for="apiSecretHeader">{{ t('glucose.apiSecretHeader') }}</Label>

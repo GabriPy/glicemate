@@ -1,17 +1,19 @@
 /**
  * Client verso il provider glicemico (Gluroo/Nightscout).
  *
- * Contratto atteso (coerente con il mock in docker/mock-gluroo):
- *   GET {baseUrl}/entries?count=N -> { entries: [{ sgv, date, direction }] }
- *   GET {baseUrl}/latest          -> { sgv, date, direction }
+ * Contratto Gluroo/Nightscout:
+ *   GET {baseUrl}/api/v1/entries.json?count=N
  * dove `sgv` e' la glicemia in mg/dL e `date` un timestamp epoch in ms.
+ * L'autenticazione usa api-secret (digest SHA-1) oppure token (segreto in chiaro).
  *
  * La base URL e' per-utente: in produzione punta all'istanza Gluroo/Nightscout
  * dell'utente; in sviluppo al mock. Nessun altro servizio esterno e' contattato.
  */
 
 export interface GlurooCredentials {
+  /** API secret in chiaro; usato come query token se manca apiSecretHeader. */
   token?: string;
+  /** Digest SHA-1 esadecimale inviato nell'header api-secret. */
   apiSecretHeader?: string;
   username?: string;
   password?: string;
@@ -41,10 +43,7 @@ function buildHeaders(creds: GlurooCredentials): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (creds.apiSecretHeader) {
     headers['api-secret'] = creds.apiSecretHeader;
-  }
-  if (creds.token) {
-    headers.Authorization = `Bearer ${creds.token}`;
-  } else if (creds.username) {
+  } else if (!creds.token && creds.username) {
     const basic = Buffer.from(
       `${creds.username}:${creds.password ?? ''}`,
     ).toString('base64');
@@ -58,7 +57,10 @@ async function requestJson(
   path: string,
   creds: GlurooCredentials,
 ): Promise<unknown> {
-  const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
+  const url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`);
+  if (creds.token && !creds.apiSecretHeader) {
+    url.searchParams.set('token', creds.token);
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -120,12 +122,13 @@ export async function fetchEntries(
 ): Promise<GlurooEntry[]> {
   const payload = await requestJson(
     baseUrl,
-    `/entries?count=${encodeURIComponent(String(count))}`,
+    `/api/v1/entries.json?count=${encodeURIComponent(String(count))}`,
     creds,
   );
 
-  const list =
-    typeof payload === 'object' && payload !== null && 'entries' in payload
+  const list = Array.isArray(payload)
+    ? payload
+    : typeof payload === 'object' && payload !== null && 'entries' in payload
       ? (payload as { entries: unknown }).entries
       : payload;
 
@@ -144,6 +147,6 @@ export async function fetchLatest(
   baseUrl: string,
   creds: GlurooCredentials,
 ): Promise<GlurooEntry | null> {
-  const payload = await requestJson(baseUrl, '/latest', creds);
-  return toEntry(payload);
+  const entries = await fetchEntries(baseUrl, creds, 1);
+  return entries[0] ?? null;
 }
