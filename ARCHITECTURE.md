@@ -708,6 +708,9 @@ stimata) e in una barra a segmenti per la distribuzione.
   feedback.
 - Entrambe sono statiche, non introducono nuovi trattamenti e sono collegate dai footer
   pubblico e applicativo.
+- **Sicurezza account (Impostazioni)**: cambio password con revoca delle altre sessioni e
+  2FA TOTP (setup, conferma, codici di recupero, disattivazione con password), tramite
+  `/auth/change-password` e `/auth/2fa/*` (cfr. §4.1).
 
 ### A.9 Dati derivati, stampa e modifiche legali
 

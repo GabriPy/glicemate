@@ -100,7 +100,7 @@ const it: LegalContent = {
       },
       {
         title: '3. Account e responsabilita\u2019 dell\u2019utente',
-        body: `L'utente si impegna a fornire dati veri, a custodire le proprie credenziali e a non condividerle, ed è responsabile delle attività svolte tramite il proprio account. Le credenziali relative al provider glicemico sono conservate cifrate; ove possibile l'utente è invitato a utilizzare credenziali con privilegi minimi (sola lettura).`,
+        body: `L'utente si impegna a fornire dati veri, a custodire le proprie credenziali e a non condividerle, ed è responsabile delle attività svolte tramite il proprio account. Le credenziali relative al provider glicemico sono conservate cifrate; ove possibile l'utente è invitato a utilizzare credenziali con privilegi minimi (sola lettura). L'utente può cambiare la password e attivare la 2FA; il cambio password revoca le altre sessioni attive.`,
       },
       {
         title: '4. Natura del servizio e avvertenze mediche',
@@ -223,7 +223,7 @@ const en: LegalContent = {
       },
       {
         title: '3. Account and user responsibilities',
-        body: `You agree to provide accurate information, to keep your credentials safe and not to share them, and you are responsible for activity carried out through your account. Provider credentials are stored encrypted; where possible you are encouraged to use minimum-privilege (read-only) credentials.`,
+        body: `You agree to provide accurate information, to keep your credentials safe and not to share them, and you are responsible for activity carried out through your account. Provider credentials are stored encrypted; where possible you are encouraged to use minimum-privilege (read-only) credentials. You can change your password and enable 2FA; changing the password revokes your other active sessions.`,
       },
       {
         title: '4. Nature of the service and medical warnings',

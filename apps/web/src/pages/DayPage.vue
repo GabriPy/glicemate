@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   Activity,
+  BarChart3,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -273,6 +274,13 @@ async function syncNow(): Promise<void> {
         >
           <Plus class="h-4 w-4" />
           {{ t('day.addEvent') }}
+        </RouterLink>
+        <RouterLink
+          to="/report"
+          class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-[0.8125rem] font-medium text-primary transition-colors hover:border-primary/40 hover:bg-primary/5"
+        >
+          <BarChart3 class="h-4 w-4" />
+          {{ t('day.openReport') }}
         </RouterLink>
       </template>
     </PageHeader>

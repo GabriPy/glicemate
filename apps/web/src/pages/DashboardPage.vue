@@ -58,6 +58,7 @@ import {
   type GlucoseUnit,
 } from '@/lib/glucose';
 import { computeGlucoseStats } from '@/lib/glucoseStats';
+import { computeDataQuality } from '@/lib/dataQuality';
 import { formatClock, formatRelative, formatWeekday } from '@/lib/format';
 import { createDemoReadings, DEMO_RANGES } from '@/lib/demo';
 import type { ChartEvent } from '@/lib/chart';
@@ -163,6 +164,10 @@ const sparkReadings = computed(() => {
 });
 
 const stats = computed(() => computeGlucoseStats(windowReadings.value, ranges.value));
+
+const dataQuality = computed(() =>
+  computeDataQuality(chronological.value, now.value - 24 * 3_600_000, now.value),
+);
 
 const chartEvents = computed<ChartEvent[]>(() =>
   timeline.value.map((item) => ({
@@ -773,8 +778,20 @@ async function disconnect(): Promise<void> {
               </span>
               {{ t('events.tab_carbs') }}
             </span>
-            <span class="ml-auto num">
-              {{ t('dashboard.readingsCount', { count: windowReadings.length }, windowReadings.length) }}
+            <span class="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1 num">
+              <span>
+                {{ t('dashboard.readingsCount', { count: windowReadings.length }, windowReadings.length) }}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span
+                  class="h-1.5 w-1.5 rounded-full"
+                  :class="dataQuality.coverage >= 90 ? 'bg-glucose-inRange' : 'bg-glucose-high'"
+                />
+                {{ t('quality.coverage') }} {{ dataQuality.coverage }}%
+              </span>
+              <span v-if="dataQuality.gaps" class="text-glucose-high">
+                {{ t('quality.gaps', { count: dataQuality.gaps }, dataQuality.gaps) }}
+              </span>
             </span>
           </div>
         </Card>
