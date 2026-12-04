@@ -359,9 +359,8 @@ registrazione richiede una **spunta separata e distinta** (`acceptedHealth`) per
 trattamento dei dati relativi alla salute, gestita dal modulo
 [consent](file:///c:/Users/02/Desktop/glicemate/apps/api/src/modules/consent/service.ts):
 
-- **Gratuito e specifico**: è una casella dedicata, separata da Termini/Privacy; testo e
-  versione sono **placeholder** finché non sarà redatto quello definitivo
-  (`HEALTH_CONSENT_VERSION`, oggi `2026-01-draft`).
+- **Gratuito e specifico**: è una casella dedicata, separata da Termini/Privacy; il testo è
+  definito e versionato (`HEALTH_CONSENT_VERSION`, `2026-12-03`).
 - **Informato**: il testo indica le categorie di dati trattati e le conseguenze della revoca.
 - **Revocabile**: dalle Impostazioni (`DELETE /api/consent/health`) o riconcedibile
   (`POST /api/consent/health`), in qualsiasi momento.

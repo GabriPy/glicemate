@@ -103,7 +103,6 @@
   "dashboard": {
     "title": "Dashboard",
     "greeting": "Ciao, {name}",
-    "placeholder": "Qui vedrai la glicemia in tempo reale, i grafici e gli eventi.",
     "emailNotVerified": "Il tuo indirizzo email non e' ancora verificato.",
     "resendLink": "Reinvia il link"
   },

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeHealthConsentStatus } from '../src/modules/consent/service.js';
 import { CONSENT_TYPES } from '../src/db/schema/index.js';
 
-const V = '2026-01-draft';
+const V = '2026-12-03';
 const at = (iso: string) => new Date(iso);
 
 describe('consenso sanitario: stati', () => {
@@ -26,7 +26,7 @@ describe('consenso sanitario: stati', () => {
 
   it('segnala il rinnovo se la versione e superata', () => {
     const s = computeHealthConsentStatus(
-      [{ version: '2025-06-draft', acceptedAt: at('2025-06-01T00:00:00Z'), revokedAt: null }],
+      [{ version: '2025-06-01', acceptedAt: at('2025-06-01T00:00:00Z'), revokedAt: null }],
       V,
     );
     expect(s.granted).toBe(true);

@@ -103,7 +103,6 @@
   "dashboard": {
     "title": "Dashboard",
     "greeting": "Hi, {name}",
-    "placeholder": "Here you will see real-time glucose, charts and events.",
     "emailNotVerified": "Your email address is not verified yet.",
     "resendLink": "Resend the link"
   },
