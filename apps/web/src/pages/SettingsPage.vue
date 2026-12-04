@@ -23,6 +23,7 @@ import {
   TriangleAlert,
   UserPlus,
   UserRound,
+  Users,
 } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
@@ -48,6 +49,7 @@ const { t } = useI18n();
 const { setTheme } = useTheme();
 const auth = useAuthStore();
 const router = useRouter();
+const isCaregiver = computed(() => auth.user?.role === 'caregiver');
 
 const loading = ref(true);
 const saving = ref(false);
@@ -66,6 +68,12 @@ const sections = [
   { id: 'consent', labelKey: 'settings.navConsent', icon: HeartPulse },
   { id: 'account', labelKey: 'settings.navAccount', icon: UserRound },
 ];
+
+const visibleSections = computed(() =>
+  isCaregiver.value
+    ? sections.filter((section) => ['preferences', 'security', 'account'].includes(section.id))
+    : sections,
+);
 
 // --- Sicurezza account -----------------------------------------------------
 
@@ -589,7 +597,7 @@ const rangeTargetLabel = computed(
         <p class="eyebrow mb-2 px-3">{{ t('settings.sectionNav') }}</p>
         <nav class="space-y-0.5">
           <button
-            v-for="section in sections"
+            v-for="section in visibleSections"
             :key="section.id"
             type="button"
             class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
@@ -602,6 +610,27 @@ const rangeTargetLabel = computed(
       </aside>
 
       <form id="settings-form" class="min-w-0 space-y-5" @submit.prevent="save">
+        <Card v-if="isCaregiver" padding="lg" class="border-primary/20 bg-primary/[0.04]">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+              >
+                <Users class="h-4 w-4" />
+              </span>
+              <div>
+                <h2 class="text-base font-semibold">{{ t('settings.caregiverTitle') }}</h2>
+                <p class="mt-1 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  {{ t('settings.caregiverText') }}
+                </p>
+              </div>
+            </div>
+            <Button type="button" variant="outline" size="sm" @click="router.push('/caregiver')">
+              {{ t('settings.caregiverButton') }}
+            </Button>
+          </div>
+        </Card>
+
         <!-- Preferenze -->
         <Card id="preferences" padding="lg" class="scroll-mt-24 space-y-5">
           <div class="flex items-start gap-3">
@@ -943,7 +972,7 @@ const rangeTargetLabel = computed(
         </Card>
 
         <!-- Fasce glicemiche -->
-        <Card id="ranges" padding="lg" class="scroll-mt-24 space-y-5">
+        <Card v-if="!isCaregiver" id="ranges" padding="lg" class="scroll-mt-24 space-y-5">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="flex items-start gap-3">
               <span
@@ -1005,7 +1034,7 @@ const rangeTargetLabel = computed(
         </Card>
 
         <!-- Notifiche -->
-        <Card id="notifications" padding="lg" class="scroll-mt-24 space-y-5">
+        <Card v-if="!isCaregiver" id="notifications" padding="lg" class="scroll-mt-24 space-y-5">
           <div class="flex items-start gap-3">
             <span
               class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
@@ -1137,7 +1166,7 @@ const rangeTargetLabel = computed(
         </Card>
 
         <!-- Condivisione -->
-        <Card id="sharing" padding="lg" class="scroll-mt-24 space-y-5">
+        <Card v-if="!isCaregiver" id="sharing" padding="lg" class="scroll-mt-24 space-y-5">
           <div class="flex items-start gap-3">
             <span
               class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
@@ -1237,7 +1266,7 @@ const rangeTargetLabel = computed(
         </Card>
 
         <!-- Consenso -->
-        <Card id="consent" padding="lg" class="scroll-mt-24 space-y-5">
+        <Card v-if="!isCaregiver" id="consent" padding="lg" class="scroll-mt-24 space-y-5">
           <div class="flex items-start gap-3">
             <span
               class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-glucose-inRange/10 text-glucose-inRange"

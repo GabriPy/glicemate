@@ -46,7 +46,7 @@ const it: LegalContent = {
       },
       {
         title: '4. Consenso ai dati relativi alla salute e revoca',
-        body: `I dati relativi alla salute sono trattati solo previo consenso esplicito, specifico e informato, prestato in fase di registrazione tramite un'apposita casella separata dalle altre accettazioni.\n\nIl consenso è revocabile in qualsiasi momento dalle Impostazioni dell'account (sezione Consenso ai dati sanitari). In caso di revoca, Glicemate cessa di raccogliere nuovi dati sanitari: non sono più possibili nuove sincronizzazioni dal provider glicemico né l'inserimento di nuove dosi, carboidrati o note. I dati già raccolti restano conservati, salvo cancellazione dell'account, e la revoca non pregiudica la liceità del trattamento effettuato prima della revoca stessa.`,
+        body: `I dati relativi alla salute sono trattati solo previo consenso esplicito, specifico e informato, prestato in fase di registrazione tramite un'apposita casella separata dalle altre accettazioni.\n\nIl consenso è revocabile in qualsiasi momento dalle Impostazioni dell'account (sezione Consenso ai dati sanitari). In caso di revoca, Glicemate cessa di raccogliere nuovi dati sanitari: non sono più possibili nuove sincronizzazioni dal provider glicemico né l'inserimento di nuove dosi, carboidrati o note. I dati già raccolti restano conservati, salvo cancellazione dell'account, e la revoca non pregiudica la liceità del trattamento effettuato prima della revoca stessa. Gli account visualizzatore (caregiver) non prestano il consenso ai dati sanitari per dati propri: accedono in sola lettura ai dati condivisi dall'utente proprietario, sulla base del consenso e della condivisione di quest'ultimo.`,
       },
       {
         title: '5. Destinatari e terze parti',
@@ -120,7 +120,7 @@ const it: LegalContent = {
       },
       {
         title: '8. Condivisione con il caregiver',
-        body: `L'utente può invitare un caregiver a visualizzare i propri dati in sola lettura. La condivisione è revocabile in qualsiasi momento ed è tutto-o-niente (non è possibile limitarne l'ambito). L'utente è responsabile dell'invito e dell'eventuale consenso del caregiver.`,
+        body: `L'utente può invitare un caregiver a visualizzare i propri dati in sola lettura. La condivisione è revocabile in qualsiasi momento ed è tutto-o-niente (non è possibile limitarne l'ambito). L'utente è responsabile dell'invito e dell'eventuale consenso del caregiver. Il caregiver accede tramite un account visualizzatore in sola lettura e non può inserire dati sanitari. È responsabile dell'uso dei dati visualizzati e deve informare il proprietario se non desidera più accedere.`,
       },
       {
         title: '9. Disponibilita\u2019 e modifiche del servizio',
@@ -169,7 +169,7 @@ const en: LegalContent = {
       },
       {
         title: '4. Consent to health data and withdrawal',
-        body: `Health-related data is processed only with explicit, specific and informed consent, given at registration through a dedicated checkbox separate from the other acceptances.\n\nConsent can be withdrawn at any time from the account Settings (Health data consent section). If consent is withdrawn, Glicemate stops collecting new health data: no further syncs from the glucose provider and no new doses, carbs or notes can be entered. Data already collected is kept unless the account is deleted, and withdrawal does not affect the lawfulness of processing carried out before the withdrawal.`,
+        body: `Health-related data is processed only with explicit, specific and informed consent, given at registration through a dedicated checkbox separate from the other acceptances.\n\nConsent can be withdrawn at any time from the account Settings (Health data consent section). If consent is withdrawn, Glicemate stops collecting new health data: no further syncs from the glucose provider and no new doses, carbs or notes can be entered. Data already collected is kept unless the account is deleted, and withdrawal does not affect the lawfulness of processing carried out before the withdrawal. Viewer (caregiver) accounts do not give consent to health data for their own data: they access the data shared by the owner in read-only mode, based on the owner's consent and sharing.`,
       },
       {
         title: '5. Recipients and third parties',
@@ -243,7 +243,7 @@ const en: LegalContent = {
       },
       {
         title: '8. Sharing with a caregiver',
-        body: `You can invite a caregiver to view your data read-only. Sharing can be revoked at any time and is all-or-nothing (its scope cannot be limited). You are responsible for the invitation and for any consent of the caregiver.`,
+        body: `You can invite a caregiver to view your data read-only. Sharing can be revoked at any time and is all-or-nothing (its scope cannot be limited). You are responsible for the invitation and for any consent of the caregiver. The caregiver accesses the data through a read-only viewer account and cannot enter health data. The caregiver is responsible for the use of the viewed data and must inform the owner if they no longer wish to access it.`,
       },
       {
         title: '9. Availability and changes to the service',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useRoute } from 'vue-router';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -11,6 +12,7 @@ import {
   Settings,
   ShieldCheck,
   Syringe,
+  Users,
 } from 'lucide-vue-next';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
@@ -30,7 +32,9 @@ const auth = useAuthStore();
 const route = useRoute();
 const { t } = useI18n();
 
-const navItems: NavItem[] = [
+const isCaregiver = computed(() => auth.user?.role === 'caregiver');
+
+const ownerNav: NavItem[] = [
   { name: 'dashboard', to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
   { name: 'day', to: '/day', labelKey: 'nav.day', icon: CalendarDays },
   { name: 'events', to: '/events', labelKey: 'nav.events', icon: NotebookPen },
@@ -38,10 +42,22 @@ const navItems: NavItem[] = [
   { name: 'settings', to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ];
 
-const toolItems: NavItem[] = [
+const caregiverNav: NavItem[] = [
+  { name: 'caregiver-home', to: '/caregiver', labelKey: 'nav.people', icon: Users },
+  { name: 'settings', to: '/settings', labelKey: 'nav.settings', icon: Settings },
+  { name: 'guide', to: '/guide', labelKey: 'nav.guide', icon: BookOpen },
+];
+
+const navItems = computed(() => (isCaregiver.value ? caregiverNav : ownerNav));
+
+const ownerTools: NavItem[] = [
   { name: 'report', to: '/report', labelKey: 'nav.report', icon: BarChart3 },
   { name: 'guide', to: '/guide', labelKey: 'nav.guide', icon: BookOpen },
 ];
+
+const toolItems = computed(() => (isCaregiver.value ? [] : ownerTools));
+
+const homePath = computed(() => (isCaregiver.value ? '/caregiver' : '/'));
 
 function isActive(name: string): boolean {
   return route.name === name;
@@ -62,7 +78,7 @@ function isActive(name: string): boolean {
       class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r border-border/70 bg-surface print:hidden lg:flex"
     >
       <div class="flex h-20 items-center px-6">
-        <RouterLink to="/" class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
+        <RouterLink :to="homePath" class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
           <BrandLogo :size="34" />
         </RouterLink>
       </div>
@@ -94,7 +110,7 @@ function isActive(name: string): boolean {
           />
         </RouterLink>
 
-        <div class="mt-3 border-t border-border/60 pt-3">
+        <div v-if="toolItems.length" class="mt-3 border-t border-border/60 pt-3">
           <p class="eyebrow px-3 pb-2">{{ t('nav.tools') }}</p>
           <RouterLink
             v-for="item in toolItems"
@@ -149,7 +165,7 @@ function isActive(name: string): boolean {
       <!-- Header mobile -->
       <header class="glass-bar sticky top-0 z-20 border-b print:hidden lg:hidden">
         <div class="flex h-16 items-center justify-between gap-3 px-4">
-          <RouterLink to="/" class="rounded-xl">
+          <RouterLink :to="homePath" class="rounded-xl">
             <BrandLogo :size="30" />
           </RouterLink>
           <div class="flex items-center gap-2">

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { ChevronDown, LogOut, Settings } from 'lucide-vue-next';
+import Badge from '@/components/ui/Badge.vue';
 import { useAuthStore } from '@/stores/auth';
 
 withDefaults(defineProps<{ compact?: boolean; align?: 'up' | 'down' }>(), {
@@ -85,6 +86,9 @@ async function logout(): Promise<void> {
         <div class="border-b border-border/70 px-3 py-2.5">
           <p class="truncate text-sm font-medium">{{ name }}</p>
           <p class="truncate text-xs text-muted-foreground">{{ auth.user?.email }}</p>
+          <Badge v-if="auth.isCaregiver" size="sm" variant="primary" class="mt-1.5">
+            {{ t('auth.roleCaregiver') }}
+          </Badge>
         </div>
         <button
           type="button"

@@ -5,6 +5,7 @@ export interface PublicUser {
   email: string;
   username: string;
   displayName: string | null;
+  role: 'owner' | 'caregiver';
   locale: string;
   timezone: string;
   emailVerified: boolean;
@@ -23,6 +24,15 @@ export interface RegisterPayload {
   locale?: string;
 }
 
+export interface RegisterCaregiverPayload {
+  token: string;
+  email: string;
+  password: string;
+  ageConfirmed: boolean;
+  acceptedTerms: boolean;
+  acceptedPrivacy: boolean;
+}
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -34,6 +44,12 @@ export const authApi = {
 
   register: (payload: RegisterPayload) =>
     apiRequest<{ ok: true }>('/auth/register', { method: 'POST', body: payload }),
+
+  registerCaregiver: (payload: RegisterCaregiverPayload) =>
+    apiRequest<{ user: PublicUser }>('/auth/register-caregiver', {
+      method: 'POST',
+      body: payload,
+    }),
 
   login: (payload: LoginPayload) =>
     apiRequest<{ user: PublicUser }>('/auth/login', { method: 'POST', body: payload }),

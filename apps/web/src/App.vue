@@ -9,7 +9,7 @@ const route = useRoute();
 
 const layout = computed(() => {
   if (route.meta.publicLayout) return 'public';
-  if (route.meta.guestOnly) return 'auth';
+  if (route.meta.authLayout || route.meta.guestOnly) return 'auth';
   return 'app';
 });
 </script>

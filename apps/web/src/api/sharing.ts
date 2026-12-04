@@ -35,7 +35,21 @@ export interface SharedOverview {
   devices: Device[];
 }
 
+export interface InvitePreview {
+  email: string;
+  ownerUserId: string;
+  owner: CaregiverRef;
+  expiresAt: string;
+  existingUser: boolean;
+}
+
 export const sharingApi = {
+  /** Dettagli pubblici dell'invito (token come segreto). */
+  invitePreview: (token: string) =>
+    apiRequest<{ invite: InvitePreview }>(
+      `/sharing/invite?token=${encodeURIComponent(token)}`,
+    ),
+
   listOutgoing: () => apiRequest<{ shares: OutgoingShare[] }>('/sharing/outgoing'),
 
   listIncoming: () => apiRequest<{ shares: IncomingShare[] }>('/sharing/incoming'),

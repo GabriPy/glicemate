@@ -119,7 +119,13 @@ onMounted(async () => {
 <template>
   <div class="mx-auto max-w-5xl space-y-6">
     <div class="flex items-start gap-3">
-      <Button variant="ghost" size="icon" :aria-label="t('common.back')" @click="router.back()">
+      <Button
+        variant="ghost"
+        size="icon"
+        :aria-label="t('sharing.backToPeople')"
+        :title="t('sharing.backToPeople')"
+        @click="router.push('/caregiver')"
+      >
         <ArrowLeft class="h-4 w-4" />
       </Button>
       <div class="min-w-0">
@@ -131,7 +137,7 @@ onMounted(async () => {
       </div>
       <Badge variant="primary" class="ml-auto hidden sm:inline-flex">
         <Eye class="h-3.5 w-3.5" />
-        {{ t('sharing.readOnlyNotice') }}
+        {{ t('sharing.viewerBadge') }}
       </Badge>
     </div>
 
@@ -260,7 +266,7 @@ onMounted(async () => {
       </section>
 
       <div class="grid gap-5 lg:grid-cols-2">
-        <Card padding="lg">
+        <Card padding="lg" class="min-w-0">
           <h2 class="text-base font-semibold">{{ t('events.timeline') }}</h2>
           <p v-if="!overview.timeline.length" class="mt-4 text-sm text-muted-foreground">
             {{ t('events.empty') }}
@@ -269,17 +275,17 @@ onMounted(async () => {
             <li
               v-for="item in overview.timeline.slice(0, 12)"
               :key="`${item.type}-${item.id}`"
-              class="flex items-center justify-between gap-3 py-2.5 text-sm"
+              class="flex min-w-0 items-center justify-between gap-3 py-2.5 text-sm"
             >
-              <span class="text-muted-foreground">
+              <span class="min-w-0 text-muted-foreground">
                 {{ formatClock(item.at, locale) }} · {{ timelineTypeLabel(item.type) }}
               </span>
-              <span class="truncate font-medium">{{ timelineLabel(item) }}</span>
+              <span class="min-w-0 truncate font-medium">{{ timelineLabel(item) }}</span>
             </li>
           </ul>
         </Card>
 
-        <Card padding="lg">
+        <Card padding="lg" class="min-w-0">
           <h2 class="text-base font-semibold">{{ t('devices.history') }}</h2>
           <p v-if="!overview.devices.length" class="mt-4 text-sm text-muted-foreground">
             {{ t('devices.empty') }}
@@ -288,9 +294,9 @@ onMounted(async () => {
             <li
               v-for="device in overview.devices"
               :key="device.id"
-              class="flex items-center justify-between gap-3 py-2.5 text-sm"
+              class="flex min-w-0 items-center justify-between gap-3 py-2.5 text-sm"
             >
-              <span class="truncate text-muted-foreground">
+              <span class="min-w-0 truncate text-muted-foreground">
                 {{ device.kind === 'sensor' ? t('devices.tab_sensor') : t('devices.tab_pen') }}
                 · {{ device.label ?? '—' }}
               </span>

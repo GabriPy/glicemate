@@ -14,19 +14,19 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: 'dashboard',
     component: () => import('@/pages/DashboardPage.vue'),
-    meta: { requiresAuth: true, titleKey: 'nav.dashboard' },
+    meta: { requiresAuth: true, ownerOnly: true, titleKey: 'nav.dashboard' },
   },
   {
     path: '/day',
     name: 'day',
     component: () => import('@/pages/DayPage.vue'),
-    meta: { requiresAuth: true, titleKey: 'nav.day' },
+    meta: { requiresAuth: true, ownerOnly: true, titleKey: 'nav.day' },
   },
   {
     path: '/report',
     name: 'report',
     component: () => import('@/pages/ReportPage.vue'),
-    meta: { requiresAuth: true, titleKey: 'nav.report' },
+    meta: { requiresAuth: true, ownerOnly: true, titleKey: 'nav.report' },
   },
   {
     path: '/guide',
@@ -50,13 +50,13 @@ const routes: RouteRecordRaw[] = [
     path: '/events',
     name: 'events',
     component: () => import('@/pages/EventsPage.vue'),
-    meta: { requiresAuth: true, titleKey: 'nav.events' },
+    meta: { requiresAuth: true, ownerOnly: true, titleKey: 'nav.events' },
   },
   {
     path: '/devices',
     name: 'devices',
     component: () => import('@/pages/DevicesPage.vue'),
-    meta: { requiresAuth: true, titleKey: 'nav.devices' },
+    meta: { requiresAuth: true, ownerOnly: true, titleKey: 'nav.devices' },
   },
   {
     path: '/settings',
@@ -65,10 +65,22 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, titleKey: 'nav.settings' },
   },
   {
+    path: '/caregiver/register',
+    name: 'caregiver-register',
+    component: () => import('@/pages/CaregiverRegisterPage.vue'),
+    meta: { authLayout: true, titleKey: 'sharing.registerTitle' },
+  },
+  {
     path: '/caregiver/accept',
     name: 'caregiver-accept',
     component: () => import('@/pages/CaregiverAcceptPage.vue'),
     meta: { requiresAuth: true, titleKey: 'sharing.acceptTitle' },
+  },
+  {
+    path: '/caregiver',
+    name: 'caregiver-home',
+    component: () => import('@/pages/CaregiverHomePage.vue'),
+    meta: { requiresAuth: true, titleKey: 'nav.people' },
   },
   {
     path: '/caregiver/:ownerId',
@@ -139,12 +151,27 @@ router.beforeEach(async (to) => {
     await auth.fetchMe();
   }
 
+  // Inviti caregiver: chi non ha una sessione va alla registrazione dedicata;
+  // chi ne ha una accetta l'invito con l'account esistente.
+  if (to.name === 'caregiver-register' && auth.isAuthenticated) {
+    return { name: 'caregiver-accept', query: to.query };
+  }
+  if (to.name === 'caregiver-accept' && !auth.isAuthenticated) {
+    return { name: 'caregiver-register', query: to.query };
+  }
+
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { name: 'landing', query: { redirect: to.fullPath } };
   }
 
+  // Gli account visualizzatore non hanno una dashboard proprietario: la loro
+  // home è l'elenco delle persone che condividono i dati con loro.
+  if (auth.isCaregiver && to.meta.ownerOnly) {
+    return { name: 'caregiver-home' };
+  }
+
   if (to.meta.guestOnly && auth.isAuthenticated) {
-    return { name: 'dashboard' };
+    return { name: auth.isCaregiver ? 'caregiver-home' : 'dashboard' };
   }
 
   return true;
