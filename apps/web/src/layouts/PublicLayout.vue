@@ -61,7 +61,9 @@ function goTo(hash: string): void {
             <div class="md:block">
               <LanguageSwitcher />
             </div>
-            <ThemeToggle />
+            <div class="hidden min-[360px]:block">
+              <ThemeToggle />
+            </div>
             <template v-if="auth.isAuthenticated">
               <Button size="sm" class="ml-1" @click="router.push('/')">
                 {{ t('nav.dashboard') }}

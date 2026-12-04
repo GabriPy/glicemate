@@ -256,7 +256,7 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
 
     <div class="grid gap-5 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:items-start">
       <!-- Composer -->
-      <Card padding="lg" class="lg:sticky lg:top-24">
+      <Card padding="lg" class="min-w-0 lg:sticky lg:top-24">
         <div class="flex items-center gap-2">
           <span
             class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
@@ -382,11 +382,11 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
         </div>
       </Card>
 
-      <div class="space-y-5">
+      <div class="min-w-0 space-y-5">
         <!-- Riepilogo di oggi -->
         <div class="grid grid-cols-3 gap-3">
-          <div class="card-surface p-4">
-            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <div class="card-surface min-w-0 p-4">
+            <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Droplet class="h-3.5 w-3.5 text-primary" />
               {{ t('events.summaryInsulin') }}
             </div>
@@ -397,8 +397,8 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
               </span>
             </p>
           </div>
-          <div class="card-surface p-4">
-            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <div class="card-surface min-w-0 p-4">
+            <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Utensils class="h-3.5 w-3.5 text-accent" />
               {{ t('events.summaryCarbs') }}
             </div>
@@ -409,8 +409,8 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
               </span>
             </p>
           </div>
-          <div class="card-surface p-4">
-            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <div class="card-surface min-w-0 p-4">
+            <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <ListOrdered class="h-3.5 w-3.5" />
               {{ t('events.summaryEntries') }}
             </div>
