@@ -18,6 +18,7 @@ services:
       - "${API_PORT:-3000}:3000"
 
   web:
+    image: glicemate-web-dev
     build:
       context: .
       dockerfile: docker/web.Dockerfile
