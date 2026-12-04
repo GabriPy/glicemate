@@ -26,12 +26,15 @@ personale della glicemia. Funzioni principali:
 5. **Condivisione in sola lettura** dei propri dati con un caregiver.
 6. **Esportazione** completa dei propri dati (portabilità) e **cancellazione account**
    (diritto all'oblio).
+7. **Dashboard con grafico glicemico interattivo** (fasce target, eventi sovrapposti) e
+   statistiche CGM calcolate nel browser (media, tempo nel target, variabilità, GMI
+   stimata). Vedi **Appendice A**.
 
 ### Componenti
 
 | Componente     | Tecnologia                          | Ruolo                                                    |
 | -------------- | ----------------------------------- | -------------------------------------------------------- |
-| `apps/web`     | Vue 3 + Vite 6 + Tailwind + PWA     | SPA/PWA statica; parla solo con `/api`; build Vite separata |
+| `apps/web`     | Vue 3 + Vite 6 + Tailwind + PWA     | SPA/PWA statica con design system proprio; parla solo con `/api`; build Vite separata |
 | `apps/api`     | Node.js 22 + Fastify 5 + Drizzle    | API REST, autenticazione, logica applicativa, scheduler  |
 | `glicemate-db` | PostgreSQL 16                       | Unica persistenza: tutti i dati applicativi              |
 | `web` (Caddy)  | Caddy 2                             | Reverse proxy + HTTPS + serving statico da `apps/web/dist` (solo prod) |
@@ -399,8 +402,10 @@ implementata e poi dichiarata. La revoca è **immediata** (l'accesso è ricontro
 richiesta) e coperta da test di integrazione.
 
 **Export.** L'export è **solo in formato JSON**; le esportazioni CSV/PDF e i report AGP
-(valutazione glicemica ambulatoriale) **non sono implementati** (l'AGP è descritto nella
-roadmap come visualizzazione in dashboard, non come export).
+(valutazione glicemica ambulatoriale) **non sono implementati**. La dashboard mostra un
+**grafico glicemico interattivo** con le fasce dell'utente e statistiche CGM calcolate nel
+browser (TIR, media, CV, GMI stimata): è una visualizzazione, **non** un report AGP
+esportabile (cfr. Appendice A).
 
 
 ---
@@ -580,3 +585,99 @@ risolvere **prima** di dichiarare il servizio pronto per la produzione.
 > "pronto per la produzione": la messa in produzione richiede la chiusura delle voci
 > legali/organizzative e la cifratura del volume del database.
 
+
+
+---
+
+## Appendice A — Frontend: design system e grafico glicemico
+
+Questa appendice documenta le scelte grafiche e la visualizzazione dei dati introdotte
+nella dashboard. Non cambia il modello dei dati descritto nei §3–§4: il grafico legge le
+letture già presenti in `glucose_readings` e non introduce nuove categorie di dati.
+
+### A.1 Direzione visiva e token
+
+- **Stile**: "calm clinical" — fondo carta calda, inchiostro profondo, accento **cobalto**
+  con un viola solo decorativo. I toni **verde, ambra e rosso** restano **riservati allo
+  stato glicemico** (`--glucose-in-range`, `--glucose-low`, `--glucose-high`,
+  `--glucose-very-low`, `--glucose-very-high`): non sono mai usati come colore di brand.
+- **Tipografia**: stack di sistema senza font esterni (`--font-sans` per l'interfaccia,
+  `--font-display`, serif di sistema, per i titoli editoriali delle pagine pubbliche).
+- **Token**: definiti in [style.css](file:///c:/Users/02/Desktop/glicemate/apps/web/src/style.css)
+  per tema chiaro e scuro e mappati in
+  [tailwind.config.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/tailwind.config.ts)
+  con il pattern `hsl(var(--token) / <alpha-value>)`, così le varianti di opacità
+  funzionano anche sui colori a tema.
+- **Nessuna risorsa esterna**: niente font, icone o librerie di grafici da CDN; le icone
+  sono `lucide-vue-next` già in dipendenza e i grafici sono SVG scritti in casa.
+
+### A.2 Struttura e navigazione
+
+| Layout | File | Uso |
+| --- | --- | --- |
+| `AppLayout` | [AppLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/AppLayout.vue) | area autenticata: sidebar fissa su desktop, header compatto e bottom nav su mobile |
+| `PublicLayout` | [PublicLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/PublicLayout.vue) | landing e pagine pubbliche: header flottante, anchor, footer a colonne |
+| `AuthLayout` | [AuthLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/AuthLayout.vue) | login/registrazione: pannello di marca a sinistra, form a destra |
+
+La navigazione mobile usa una **bottom nav** con quattro voci (Dashboard, Registro,
+Dispositivi, Impostazioni) e rispetta la safe area iOS (`env(safe-area-inset-bottom)`). Il
+router gestisce gli anchor con uno scroll offset per l'header sticky.
+
+### A.3 Grafico glicemico
+
+Il componente [GlucoseChart.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/components/GlucoseChart.vue)
+è un **SVG puro**, senza librerie di charting né richieste di rete aggiuntive:
+
+- **Props**: `readings`, `ranges`, `unit`, `windowHours`, `height`, `events`,
+  `variant` (`full` | `spark`), `interactive`.
+- **Rendering**: bande cliniche colorate (target, bassa, alta, molto bassa/alta), linea
+  smussata con area a gradiente, punti evidenziati fuori range, lane eventi (insulina,
+  carboidrati, note) e assi con etichette localizzate.
+- **Continuità**: se due letture distano più di **20 minuti** la linea viene interrotta,
+  così un buco nei dati non viene interpolato in modo ingannevole.
+- **Responsive**: `ResizeObserver` misura il contenitore e ridisegna le coordinate in pixel
+  reali; la variante `spark` (usata nella card dell'ultima lettura) non mostra assi né bande
+  e adatta la scala ai soli dati recenti.
+- **Accessibilità**: `role="img"` con `aria-label` che riporta il numero di letture,
+  tooltip HTML con valore e orario, rispetto di `prefers-reduced-motion`.
+
+### A.4 Statistiche CGM
+
+Le statistiche sono calcolate **client-side** in
+[glucoseStats.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/lib/glucoseStats.ts)
+sulle letture dell'intervallo selezionato:
+
+- media, minimo e massimo;
+- **TIR** (tempo nel target) e percentuali sotto/sopra, usando le fasce dell'utente
+  (`user_settings.glucose_ranges`);
+- **CV** (coefficiente di variazione, deviazione standard / media × 100);
+- **GMI stimata** = `3.31 + 0.02392 × media mg/dL` (formula standard, indicata come stima).
+
+I valori sono di supporto informativo, non vengono persistiti e non vengono inviati a
+terze parti. La dashboard li presenta in quattro card (Media, Nel target, Variabilità, GMI
+stimata) e in una barra a segmenti per la distribuzione.
+
+### A.5 Dati, polling e anteprime
+
+- La dashboard carica: impostazioni, stato connessione, ultime **288 letture** (~24h a
+  5 minuti, `GET /api/glucose/readings?limit=288`) e la timeline eventi (limite 100).
+  Il polling è di **60 secondi** e avviene solo a provider connesso.
+- Le anteprime di landing, login e onboarding usano
+  [demo.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/lib/demo.ts), dati
+  deterministici **etichettati "Esempio"**: non provengono dal sensore e non transitano
+  dal backend.
+- Nessun servizio di analytics aggiuntivo: resta valido quanto descritto al §5.
+
+### A.6 i18n e file principali
+
+- Nuovi namespace/chiavi: `chart.*`, `stats.*`, `landing.*`, `legal.*`,
+  `dashboard.insightsTitle`, oltre ai plurali di `readingsCount`, `daysLeft` e
+  `syncedCount` in `it.json` / `en.json`.
+- File principali: `style.css`, `tailwind.config.ts`, `GlucoseChart.vue`,
+  `glucoseStats.ts`, `lib/format.ts`, `lib/demo.ts`, i tre layout e le pagine
+  `DashboardPage`, `EventsPage`, `DevicesPage`, `SettingsPage`, `LandingPage`,
+  `CaregiverViewPage`.
+
+> **Nota.** Il grafico e le statistiche **non** rendono Glicemate un dispositivo medico né
+> sostituiscono gli allarmi del sensore: restano una visualizzazione informativa dei dati
+> già raccolti (cfr. avvertenza in testa e §7).

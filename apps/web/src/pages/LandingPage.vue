@@ -158,7 +158,7 @@ const trust = [
             aria-hidden="true"
           />
 
-          <Card padding="none" variant="default" class="relative overflow-hidden shadow-lift">
+          <Card padding="none" variant="default" class="relative min-w-0 overflow-hidden shadow-lift">
             <!-- Chrome della finestra -->
             <div class="flex items-center gap-2 border-b border-border/70 bg-surface-muted/60 px-4 py-2.5">
               <span class="flex gap-1.5" aria-hidden="true">

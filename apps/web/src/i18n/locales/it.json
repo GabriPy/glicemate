@@ -175,7 +175,7 @@
     "previewLabel": "Esempio di andamento",
     "formTitle": "Configura il provider",
     "lastUpdate": "Aggiornato {time}",
-    "readingsCount": "{count} letture nelle ultime 24 ore",
+    "readingsCount": "{count} lettura nelle ultime 24 ore | {count} letture nelle ultime 24 ore",
     "noReadingsTitle": "Ancora nessuna lettura",
     "noReadingsText": "Sincronizza il provider per popolare il grafico e le statistiche.",
     "viewLog": "Apri il registro",
@@ -200,7 +200,7 @@
     "syncNow": "Sincronizza",
     "syncing": "Sincronizzazione...",
     "synced": "Sincronizzazione completata.",
-    "syncedCount": "{count} nuove letture importate.",
+    "syncedCount": "{count} nuova lettura importata. | {count} nuove letture importate.",
     "noReadings": "Nessuna lettura disponibile. Prova a sincronizzare.",
     "latest": "Ultima lettura",
     "recent": "Letture recenti",
@@ -301,7 +301,7 @@
     "empty": "Nessun dispositivo registrato per questa categoria.",
     "emptyTitle": "Nessun dispositivo",
     "days": "giorni",
-    "daysLeft": "{count} giorni rimanenti",
+    "daysLeft": "{count} giorno rimanente | {count} giorni rimanenti",
     "end": "Termina",
     "endConfirm": "Segnare il dispositivo come terminato?",
     "delete": "Elimina",
@@ -313,8 +313,8 @@
     "progress": "Consumo",
     "expiresOn": "Scade il {date}",
     "endedOn": "Terminato il {date}",
-    "summaryActive": "Attivi",
-    "summaryExpiring": "In scadenza"
+    "summaryActive": "{count} attivo | {count} attivi",
+    "summaryExpiring": "{count} in scadenza"
   },
   "settings": {
     "title": "Impostazioni",
@@ -344,7 +344,7 @@
     "navSharing": "Condivisione e dati",
     "navConsent": "Consenso",
     "navAccount": "Account",
-    "sectionNav": "Sezioni delle impostazioni",
+    "sectionNav": "Sezioni",
     "saveBar": "Le modifiche sono salvate con il pulsante in basso.",
     "accountHint": "Eliminazione definitiva dell'account e di tutti i dati collegati."
   },

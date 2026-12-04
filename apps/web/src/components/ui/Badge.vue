@@ -10,6 +10,7 @@ const badgeVariants = cva(
       variant: {
         neutral: 'border-border bg-surface-muted text-muted-foreground',
         primary: 'border-primary/20 bg-primary/10 text-primary',
+        accent: 'border-accent/25 bg-accent/10 text-accent',
         success: 'border-glucose-inRange/25 bg-glucose-inRange/10 text-glucose-inRange',
         warning: 'border-glucose-high/30 bg-glucose-high/10 text-glucose-high',
         danger: 'border-glucose-veryLow/25 bg-glucose-veryLow/10 text-glucose-veryLow',

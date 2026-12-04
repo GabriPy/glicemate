@@ -355,7 +355,7 @@ async function syncNow(): Promise<void> {
     await loadData();
     notice.value =
       res.sync.inserted && res.sync.inserted > 0
-        ? t('glucose.syncedCount', { count: res.sync.inserted })
+        ? t('glucose.syncedCount', { count: res.sync.inserted }, res.sync.inserted)
         : t('glucose.synced');
   } catch (err) {
     handleError(err);
@@ -552,7 +552,7 @@ async function disconnect(): Promise<void> {
         </Card>
       </div>
 
-      <Card padding="lg" class="overflow-hidden">
+      <Card padding="lg" class="min-w-0 overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p class="text-sm font-medium">{{ t('dashboard.previewLabel') }}</p>
@@ -593,7 +593,7 @@ async function disconnect(): Promise<void> {
     <template v-else>
       <div class="grid gap-5 xl:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
         <!-- Ultima lettura -->
-        <Card padding="lg" class="overflow-hidden">
+        <Card padding="lg" class="min-w-0 overflow-hidden">
           <div class="flex items-center justify-between gap-3">
             <p class="text-sm font-medium text-muted-foreground">{{ t('glucose.latest') }}</p>
             <Badge :variant="bandBadgeVariant(latestBand)" dot>
@@ -678,7 +678,7 @@ async function disconnect(): Promise<void> {
         </Card>
 
         <!-- Grafico -->
-        <Card padding="lg">
+        <Card padding="lg" class="min-w-0">
           <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
               <h2 class="text-base font-semibold">{{ t('glucose.chartTitle') }}</h2>
@@ -738,7 +738,7 @@ async function disconnect(): Promise<void> {
               {{ t('events.tab_carbs') }}
             </span>
             <span class="ml-auto num">
-              {{ t('dashboard.readingsCount', { count: windowReadings.length }) }}
+              {{ t('dashboard.readingsCount', { count: windowReadings.length }, windowReadings.length) }}
             </span>
           </div>
         </Card>
@@ -829,7 +829,10 @@ async function disconnect(): Promise<void> {
           <!-- Insight -->
           <Card padding="lg">
             <div class="flex items-center gap-2 text-sm font-semibold">
-              <Sparkles class="h-4 w-4 text-primary" />
+              <Sparkles
+                class="h-4 w-4"
+                :class="insight?.tone === 'warning' ? 'text-glucose-high' : 'text-primary'"
+              />
               {{ t('dashboard.insightsTitle') }}
             </div>
             <p v-if="insight" class="mt-3 text-sm leading-relaxed text-muted-foreground">

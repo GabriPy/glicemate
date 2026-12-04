@@ -40,7 +40,9 @@ const props = withDefaults(
 const { locale, t } = useI18n();
 
 const host = ref<HTMLDivElement | null>(null);
-const width = ref(720);
+const width = ref(
+  Math.min(720, Math.max(220, (typeof window !== 'undefined' ? window.innerWidth : 720) - 96)),
+);
 const nowMs = ref(Date.now());
 const hoveredIndex = ref<number | null>(null);
 
@@ -115,6 +117,14 @@ const yDomain = computed<{ min: number; max: number }>(() => {
   const values = visible.value.map((reading) => reading.valueMgdl);
   const dataMin = values.length ? Math.min(...values) : props.ranges.low;
   const dataMax = values.length ? Math.max(...values) : props.ranges.high;
+  // Sparkline: scala sui dati, così anche piccole variazioni restano leggibili.
+  if (!isFull.value) {
+    const spread = Math.max(12, dataMax - dataMin);
+    return {
+      min: Math.max(0, dataMin - spread * 0.6),
+      max: dataMax + spread * 0.6,
+    };
+  }
   const low = Math.min(dataMin, props.ranges.low) - 20;
   const high = Math.max(dataMax, props.ranges.high) + 20;
   let min = Math.max(0, Math.floor(low / 20) * 20);
@@ -335,7 +345,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
 <template>
   <div
     ref="host"
-    class="relative w-full select-none"
+    class="relative w-full min-w-0 select-none"
     :style="{ height: `${height}px` }"
     @pointermove="onPointerMove"
     @pointerleave="onPointerLeave"
@@ -344,7 +354,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       :width="width"
       :height="height"
       :viewBox="`0 0 ${width} ${height}`"
-      class="block overflow-visible"
+      class="block max-w-full overflow-visible"
       role="img"
       :aria-label="ariaLabel"
     >
@@ -369,7 +379,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       </defs>
 
       <!-- Zone cliniche -->
-      <g :clip-path="`url(#${uid}-clip)`">
+      <g v-if="isFull" :clip-path="`url(#${uid}-clip)`">
         <rect
           :x="pad.left"
           :y="yFor(ranges.veryHigh)"

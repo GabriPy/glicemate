@@ -199,10 +199,10 @@ async function remove(device: Device): Promise<void> {
       </div>
       <div class="flex items-center gap-2 text-xs">
         <Badge size="sm" variant="success" dot>
-          {{ activeCount }} {{ t('devices.summaryActive') }}
+          {{ t('devices.summaryActive', { count: activeCount }, activeCount) }}
         </Badge>
         <Badge v-if="expiringCount" size="sm" variant="warning" dot>
-          {{ expiringCount }} {{ t('devices.summaryExpiring') }}
+          {{ t('devices.summaryExpiring', { count: expiringCount }, expiringCount) }}
         </Badge>
       </div>
     </div>
@@ -351,7 +351,7 @@ async function remove(device: Device): Promise<void> {
               <div class="flex items-center justify-between text-[0.6875rem] text-muted-foreground">
                 <span>{{ t('devices.progress') }}</span>
                 <span v-if="device.status === 'active' || device.status === 'expiring'" class="font-medium">
-                  {{ t('devices.daysLeft', { count: device.daysLeft }) }}
+                  {{ t('devices.daysLeft', { count: device.daysLeft }, device.daysLeft) }}
                 </span>
               </div>
               <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">

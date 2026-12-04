@@ -175,7 +175,7 @@
     "previewLabel": "Trend example",
     "formTitle": "Set up the provider",
     "lastUpdate": "Updated {time}",
-    "readingsCount": "{count} readings in the last 24 hours",
+    "readingsCount": "{count} reading in the last 24 hours | {count} readings in the last 24 hours",
     "noReadingsTitle": "No readings yet",
     "noReadingsText": "Sync the provider to fill the chart and statistics.",
     "viewLog": "Open the log",
@@ -200,7 +200,7 @@
     "syncNow": "Sync",
     "syncing": "Syncing...",
     "synced": "Sync completed.",
-    "syncedCount": "{count} new readings imported.",
+    "syncedCount": "{count} new reading imported. | {count} new readings imported.",
     "noReadings": "No readings available. Try syncing.",
     "latest": "Latest reading",
     "recent": "Recent readings",
@@ -301,7 +301,7 @@
     "empty": "No devices recorded for this category.",
     "emptyTitle": "No devices",
     "days": "days",
-    "daysLeft": "{count} days left",
+    "daysLeft": "{count} day left | {count} days left",
     "end": "End",
     "endConfirm": "Mark the device as ended?",
     "delete": "Delete",
@@ -313,8 +313,8 @@
     "progress": "Usage",
     "expiresOn": "Expires on {date}",
     "endedOn": "Ended on {date}",
-    "summaryActive": "Active",
-    "summaryExpiring": "Expiring soon"
+    "summaryActive": "{count} active",
+    "summaryExpiring": "{count} expiring soon"
   },
   "settings": {
     "title": "Settings",
@@ -344,7 +344,7 @@
     "navSharing": "Sharing and data",
     "navConsent": "Consent",
     "navAccount": "Account",
-    "sectionNav": "Settings sections",
+    "sectionNav": "Sections",
     "saveBar": "Changes are saved with the button at the bottom.",
     "accountHint": "Permanently delete your account and all linked data."
   },

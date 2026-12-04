@@ -37,7 +37,12 @@ function goTo(hash: string): void {
           class="mt-3 flex h-16 items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface/80 px-4 shadow-soft backdrop-blur-xl sm:px-5"
         >
           <RouterLink to="/welcome" class="shrink-0 rounded-xl">
-            <BrandLogo :size="32" />
+            <span class="sm:hidden">
+              <BrandLogo :size="30" :show-name="false" />
+            </span>
+            <span class="hidden sm:inline-flex">
+              <BrandLogo :size="32" />
+            </span>
           </RouterLink>
 
           <nav class="hidden items-center gap-1 md:flex" :aria-label="t('nav.menu')">
@@ -53,7 +58,7 @@ function goTo(hash: string): void {
           </nav>
 
           <div class="flex items-center gap-2">
-            <div class="hidden sm:block">
+            <div class="md:block">
               <LanguageSwitcher />
             </div>
             <ThemeToggle />

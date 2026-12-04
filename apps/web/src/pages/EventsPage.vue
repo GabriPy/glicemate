@@ -9,6 +9,7 @@ import {
   ListOrdered,
   NotebookPen,
   Plus,
+  ShieldCheck,
   Trash2,
   Utensils,
 } from 'lucide-vue-next';
@@ -77,7 +78,7 @@ function typeIcon(type: TimelineItemType) {
 
 const TYPE_STYLE: Record<
   TimelineItemType,
-  { chip: string; icon: string; badge: 'primary' | 'warning' | 'neutral' }
+  { chip: string; icon: string; badge: 'primary' | 'accent' | 'neutral' }
 > = {
   insulin: {
     chip: 'bg-primary/10 text-primary',
@@ -87,7 +88,7 @@ const TYPE_STYLE: Record<
   carbs: {
     chip: 'bg-accent/10 text-accent',
     icon: 'text-accent',
-    badge: 'warning',
+    badge: 'accent',
   },
   note: {
     chip: 'bg-surface-muted text-muted-foreground',
@@ -372,6 +373,13 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
             {{ t('events.add') }}
           </Button>
         </form>
+
+        <div
+          class="mt-4 hidden items-start gap-2 rounded-xl border border-border/70 bg-surface-muted/50 p-3 text-xs leading-relaxed text-muted-foreground lg:flex"
+        >
+          <ShieldCheck class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <p>{{ t('app.privacyBadgeText') }}</p>
+        </div>
       </Card>
 
       <div class="space-y-5">

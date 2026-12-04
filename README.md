@@ -15,7 +15,7 @@ condividere i propri dati in sola lettura con un caregiver.
 
 | Livello   | Tecnologie                                                                    |
 | --------- | ----------------------------------------------------------------------------- |
-| Frontend  | Vue 3, TypeScript, Vite 6, Tailwind CSS, Pinia, vue-router, vue-i18n, PWA      |
+| Frontend  | Vue 3, TypeScript, Vite 6, Tailwind CSS, Pinia, vue-router, vue-i18n, PWA, grafico SVG custom |
 | Backend   | Node.js 22, TypeScript, Fastify 5, Drizzle ORM, Zod, Argon2id, otplib (TOTP)   |
 | Database  | PostgreSQL 16                                                                  |
 | Deploy    | Docker, Docker Compose, Caddy (reverse proxy + HTTPS automatico)               |
@@ -99,6 +99,22 @@ npm run compose:dev
 - Credenziali di terze parti cifrate a riposo con **AES-256-GCM**.
 - Password con **Argon2id**; **audit log** e **registro dei consensi**.
 - Intestazioni di sicurezza tramite Helmet (CSP in produzione) e Caddy.
+
+---
+
+## Interfaccia
+
+- **Design system** con token CSS (tema chiaro/scuro), superfici, tipografia di sistema e
+  componenti riusabili. Verde, ambra e rosso restano riservati allo stato glicemico.
+- **Layout prodotto**: sidebar su desktop, header compatto e bottom nav su mobile; landing e
+  pagine di accesso con pannello di marca.
+- **Dashboard** con grafico glicemico **SVG nativo** (fasce target, hover, eventi di
+  insulina/carboidrati) e statistiche CGM calcolate nel browser: media, tempo nel target,
+  variabilità e GMI stimata.
+- **Nessuna libreria di charting** né risorsa esterna; le anteprime sono dati dimostrativi
+  etichettati come esempio.
+
+Dettagli tecnici e mappatura dei file in [ARCHITECTURE.md](ARCHITECTURE.md), Appendice A.
 
 ---
 
