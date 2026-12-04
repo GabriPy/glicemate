@@ -48,6 +48,14 @@ export interface RegisterInput {
   locale?: string;
 }
 
+export interface RegisterCaregiverInput {
+  email: string;
+  password: string;
+  ageConfirmed: boolean;
+  acceptedTerms: boolean;
+  acceptedPrivacy: boolean;
+}
+
 export interface RequestMeta {
   ipAddress?: string;
   userAgent?: string;
@@ -70,8 +78,7 @@ async function findUserByEmail(email: string): Promise<UserRow | undefined> {
 
 async function issueEmailVerification(
   user: Pick<UserRow, 'id' | 'email' | 'locale'>,
-): Promise<void> {
-  const token = generateToken(32);
+): Promise<void> {  const token = generateToken(32);
   await db.insert(emailVerificationTokens).values({
     userId: user.id,
     tokenHash: sha256(token),
@@ -174,6 +181,112 @@ export async function register(
   });
 
   return { userId: user.id };
+}
+
+/** Username univoco derivato dall'email dell'invito. */
+async function generateCaregiverUsername(email: string): Promise<string> {
+  const local = (email.split('@')[0] ?? '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, '')
+    .slice(0, 20);
+  const base = (local.length >= 3 ? local : `viewer_${local || 'user'}`).slice(0, 25);
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const candidate =
+      attempt === 0 ? base : `${base.slice(0, 25)}_${Math.floor(Math.random() * 10_000)}`;
+    const existing = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(sql`lower(${users.username}) = lower(${candidate})`)
+      .limit(1);
+    if (!existing[0]) return candidate;
+  }
+
+  throw new AppError(ErrorCode.CONFLICT);
+}
+
+/**
+ * Registra un account "visualizzatore" (caregiver) a partire da un invito.
+ * L'email e' gia' verificata perché il token e' stato consegnato a quell'indirizzo.
+ * Non viene registrato il consenso ai dati sanitari: il caregiver non inserisce
+ * dati propri, ma accede in sola lettura a quelli condivisi dall'owner.
+ */
+export async function registerCaregiver(
+  input: RegisterCaregiverInput,
+  meta: RequestMeta,
+): Promise<{ userId: string }> {
+  if (!input.ageConfirmed) throw new AppError(ErrorCode.USER_MIN_AGE_REQUIRED);
+  if (!input.acceptedTerms || !input.acceptedPrivacy) {
+    throw new AppError(ErrorCode.USER_TERMS_NOT_ACCEPTED);
+  }
+
+  const strength = checkPasswordStrength(input.password);
+  if (!strength.ok) {
+    throw new AppError(ErrorCode.USER_PASSWORD_TOO_WEAK, {
+      reasons: strength.reasons,
+    });
+  }
+
+  const email = normalizeEmail(input.email);
+  const existingEmail = await findUserByEmail(email);
+  if (existingEmail) throw new AppError(ErrorCode.USER_EMAIL_TAKEN);
+
+  const username = await generateCaregiverUsername(email);
+  const passwordHash = await hashPassword(input.password);
+  const localPart = email.split('@')[0] ?? 'viewer';
+
+  const created = await db
+    .insert(users)
+    .values({
+      email,
+      username,
+      passwordHash,
+      displayName: localPart.charAt(0).toUpperCase() + localPart.slice(1),
+      role: 'caregiver',
+      locale: config.locales[0]!,
+      timezone: 'Europe/Rome',
+      ageConfirmed: true,
+      // L'invito ricevuto via email prova il controllo dell'indirizzo.
+      emailVerifiedAt: new Date(),
+    })
+    .returning({ id: users.id });
+
+  const user = created[0]!;
+  await db.insert(userSettings).values({ userId: user.id, locale: config.locales[0]! });
+
+  const now = new Date();
+  await db.insert(consentRecords).values([
+    {
+      userId: user.id,
+      type: 'terms',
+      version: TERMS_VERSION,
+      acceptedAt: now,
+      ipAddress: meta.ipAddress ?? null,
+    },
+    {
+      userId: user.id,
+      type: 'privacy',
+      version: PRIVACY_VERSION,
+      acceptedAt: now,
+      ipAddress: meta.ipAddress ?? null,
+    },
+  ]);
+
+  await logAudit({
+    actorUserId: user.id,
+    action: 'auth.register_caregiver',
+    resource: 'user',
+    resourceId: user.id,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  return { userId: user.id };
+}
+
+/** Rimuove un account appena creato se l'accettazione dell'invito fallisce. */
+export async function purgeUser(userId: string): Promise<void> {
+  await db.delete(users).where(eq(users.id, userId));
 }
 
 export async function resendVerification(email: string): Promise<void> {

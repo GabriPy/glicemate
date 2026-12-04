@@ -14,6 +14,7 @@ export interface AuthenticatedUser {
   email: string;
   username: string;
   displayName: string | null;
+  role: string;
   locale: string;
   timezone: string;
   emailVerifiedAt: Date | null;
@@ -67,6 +68,7 @@ export async function resolveSession(
         email: users.email,
         username: users.username,
         displayName: users.displayName,
+        role: users.role,
         locale: users.locale,
         timezone: users.timezone,
         emailVerifiedAt: users.emailVerifiedAt,

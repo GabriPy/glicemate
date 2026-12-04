@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { logAudit } from '../../lib/audit.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
-import { acceptInviteSchema, inviteCaregiverSchema } from './schemas.js';
+import { acceptInviteSchema, inviteCaregiverSchema, invitePreviewQuerySchema } from './schemas.js';
 import {
   acceptInvite,
   exportUserData,
+  getInviteForRegistration,
   getSharedOverview,
   hasCaregiverAccess,
   inviteCaregiver,
@@ -15,6 +16,17 @@ import {
 
 export async function sharingRoutes(app: FastifyInstance): Promise<void> {
   const auth = { preHandler: app.requireAuth };
+
+  // Anteprima pubblica di un invito (token come segreto).
+  app.get(
+    '/sharing/invite',
+    { config: { rateLimit: { max: 30, timeWindow: '15 minutes' } } },
+    async (request) => {
+      const { token } = invitePreviewQuerySchema.parse(request.query);
+      const invite = await getInviteForRegistration(token);
+      return { invite };
+    },
+  );
 
   // Condivisioni create dall'utente (verso i caregiver).
   app.get('/sharing/outgoing', auth, async (request) => {

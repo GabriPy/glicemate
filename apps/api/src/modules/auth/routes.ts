@@ -5,6 +5,7 @@ import {
   disableTotpSchema,
   emailOnlySchema,
   loginSchema,
+  registerCaregiverSchema,
   registerSchema,
   resetPasswordSchema,
   totpCodeSchema,
@@ -18,6 +19,8 @@ import {
 } from '../../plugins/security.js';
 import { COOKIE_NAMES } from '../../lib/branding.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
+import { logAudit } from '../../lib/audit.js';
+import { acceptInvite, getInviteForRegistration } from '../sharing/service.js';
 import type { AuthenticatedUser } from './session.js';
 
 function publicUser(user: AuthenticatedUser) {
@@ -26,6 +29,7 @@ function publicUser(user: AuthenticatedUser) {
     email: user.email,
     username: user.username,
     displayName: user.displayName,
+    role: user.role,
     locale: user.locale,
     timezone: user.timezone,
     emailVerified: Boolean(user.emailVerifiedAt),
@@ -60,6 +64,54 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       await authService.register(body, getClientMeta(request));
       reply.code(201);
       return { ok: true };
+    },
+  );
+
+  // Registrazione "visualizzatore" a partire da un invito caregiver.
+  // Email e token devono corrispondere all'invito; l'email e' gia' verificata.
+  app.post(
+    '/auth/register-caregiver',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
+    async (request, reply) => {
+      const body = registerCaregiverSchema.parse(request.body);
+      const invite = await getInviteForRegistration(body.token, body.email);
+      if (invite.existingUser) throw new AppError(ErrorCode.USER_EMAIL_TAKEN);
+
+      const { userId } = await authService.registerCaregiver(
+        {
+          email: body.email,
+          password: body.password,
+          ageConfirmed: body.ageConfirmed,
+          acceptedTerms: body.acceptedTerms,
+          acceptedPrivacy: body.acceptedPrivacy,
+        },
+        getClientMeta(request),
+      );
+
+      try {
+        await acceptInvite(body.token, userId);
+      } catch (err) {
+        await authService.purgeUser(userId);
+        throw err;
+      }
+
+      await logAudit({
+        actorUserId: userId,
+        action: 'sharing.accept_caregiver_registration',
+        resource: 'caregiver_share',
+        resourceId: invite.ownerUserId,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+
+      const token = await createSession(userId, getClientMeta(request));
+      reply.setCookie(COOKIE_NAMES.session, token, sessionCookieOptions());
+      reply.code(201);
+
+      const user = await loadPublicUser(userId);
+      return { user: publicUser(user) };
     },
   );
 
@@ -201,6 +253,7 @@ async function loadPublicUser(userId: string): Promise<AuthenticatedUser> {
       email: users.email,
       username: users.username,
       displayName: users.displayName,
+      role: users.role,
       locale: users.locale,
       timezone: users.timezone,
       emailVerifiedAt: users.emailVerifiedAt,

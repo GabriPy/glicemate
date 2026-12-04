@@ -193,12 +193,70 @@ export async function revokeShare(ownerId: string, id: string): Promise<void> {
   if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
 }
 
+export interface InvitePreview {
+  email: string;
+  ownerUserId: string;
+  owner: { username: string; displayName: string | null };
+  expiresAt: Date;
+  existingUser: boolean;
+}
+
+/**
+ * Dettagli pubblici di un invito, usati dalla pagina di registrazione
+ * caregiver. Il token è il segreto: senza di esso non si ottiene nulla.
+ */
+export async function getInviteForRegistration(
+  token: string,
+  email?: string,
+): Promise<InvitePreview> {
+  const rows = await db
+    .select({
+      invitedEmail: caregiverShares.invitedEmail,
+      status: caregiverShares.status,
+      expiresAt: caregiverShares.expiresAt,
+      ownerUserId: caregiverShares.ownerUserId,
+      ownerUsername: users.username,
+      ownerDisplayName: users.displayName,
+    })
+    .from(caregiverShares)
+    .innerJoin(users, eq(users.id, caregiverShares.ownerUserId))
+    .where(eq(caregiverShares.tokenHash, sha256(token)))
+    .limit(1);
+
+  const share = rows[0];
+  if (!share || share.status !== 'pending') {
+    throw new AppError(ErrorCode.TOKEN_INVALID);
+  }
+  if (share.expiresAt.getTime() < Date.now()) {
+    throw new AppError(ErrorCode.TOKEN_EXPIRED);
+  }
+  if (email && share.invitedEmail !== email.trim().toLowerCase()) {
+    throw new AppError(ErrorCode.TOKEN_INVALID);
+  }
+
+  const existing = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, share.invitedEmail))
+    .limit(1);
+
+  return {
+    email: share.invitedEmail,
+    ownerUserId: share.ownerUserId,
+    owner: {
+      username: share.ownerUsername,
+      displayName: share.ownerDisplayName,
+    },
+    expiresAt: share.expiresAt,
+    existingUser: Boolean(existing[0]),
+  };
+}
+
 /** Accetta un invito: collega il caregiver e attiva la condivisione. */
 export async function acceptInvite(
   token: string,
   caregiverUserId: string,
-): Promise<{ ownerUserId: string }> {
-  const tokenHash = sha256(token);
+): Promise<{ ownerUserId: string }> {  const tokenHash = sha256(token);
   const rows = await db
     .select()
     .from(caregiverShares)
@@ -214,6 +272,20 @@ export async function acceptInvite(
   }
   if (share.ownerUserId === caregiverUserId) {
     throw new AppError(ErrorCode.SHARE_SELF);
+  }
+
+  // L'invito è legato all'indirizzo email: impedisce di accettarlo da un
+  // account diverso, anche se il link è stato inoltrato.
+  const caregiverRows = await db
+    .select({ email: users.email })
+    .from(users)
+    .where(eq(users.id, caregiverUserId))
+    .limit(1);
+  if (
+    !caregiverRows[0] ||
+    caregiverRows[0].email.toLowerCase() !== share.invitedEmail.toLowerCase()
+  ) {
+    throw new AppError(ErrorCode.TOKEN_INVALID);
   }
 
   await db

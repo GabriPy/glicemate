@@ -46,8 +46,8 @@ const STRINGS: Record<string, TemplateStrings> = {
     footerRights: 'Hai ricevuto questa email perche\' e\' stata richiesta da un account su',
     inviteSubject: `Invito a seguire una glicemia su ${config.APP_NAME}`,
     inviteIntro: (name) =>
-      `${name} ti ha invitato a seguire i suoi dati glicemici in sola lettura su ${config.APP_NAME}. Accetta l'invito per accedere.`,
-    inviteButton: 'Accetta invito',
+      `${name} ti ha invitato a seguire i suoi dati glicemici in sola lettura su ${config.APP_NAME}. Crea un account visualizzatore (email e password) per accettare l'invito.`,
+    inviteButton: 'Crea account e accetta',
     inviteFooter: 'Il link scade tra 7 giorni.',
   },
   en: {
@@ -64,8 +64,8 @@ const STRINGS: Record<string, TemplateStrings> = {
     footerRights: 'You received this email because it was requested by an account on',
     inviteSubject: `Invitation to follow a glucose stream on ${config.APP_NAME}`,
     inviteIntro: (name) =>
-      `${name} invited you to follow their glucose data in read-only mode on ${config.APP_NAME}. Accept the invitation to get access.`,
-    inviteButton: 'Accept invitation',
+      `${name} invited you to follow their glucose data in read-only mode on ${config.APP_NAME}. Create a viewer account (email and password) to accept the invitation.`,
+    inviteButton: 'Create account and accept',
     inviteFooter: 'The link expires in 7 days.',
   },
 };

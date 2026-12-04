@@ -28,6 +28,10 @@ export const users = pgTable(
     passwordHash: text('password_hash').notNull(),
     displayName: text('display_name'),
 
+    // 'owner' = account completo; 'caregiver' = solo visualizzatore dei dati
+    // condivisi da altri utenti (non inserisce dati sanitari propri).
+    role: text('role').notNull().default('owner'),
+
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     locale: text('locale').notNull().default('it'),
     timezone: text('timezone').notNull().default('Europe/Rome'),
