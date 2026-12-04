@@ -341,23 +341,48 @@ const xTicks = computed<TimeTick[]>(() => {
 
 interface EventMarker {
   x: number;
-  type: ChartEvent['type'];
-  label: string;
   at: string;
+  events: ChartEvent[];
 }
+
+const EVENT_CLUSTER_MS = 15 * 60_000;
 
 const eventMarkers = computed<EventMarker[]>(() => {
   if (!hasEvents.value) return [];
-  return props.events
+
+  const items = props.events
     .map((event) => ({ event, time: new Date(event.at).getTime() }))
     .filter(({ time }) => time >= domain.value.start && time <= domain.value.end)
-    .map(({ event, time }) => ({
-      x: xFor(time),
-      type: event.type,
-      label: event.label ?? event.type,
-      at: event.at,
-    }));
+    .sort((a, b) => a.time - b.time);
+
+  const clusters: { at: string; events: ChartEvent[] }[] = [];
+  for (const item of items) {
+    const last = clusters.at(-1);
+    const lastTime = last ? new Date(last.at).getTime() : Number.NEGATIVE_INFINITY;
+    if (last && item.time - lastTime <= EVENT_CLUSTER_MS) {
+      last.events.push(item.event);
+      last.at = item.event.at;
+    } else {
+      clusters.push({ at: item.event.at, events: [item.event] });
+    }
+  }
+
+  return clusters.map((cluster) => {
+    const times = cluster.events.map((event) => new Date(event.at).getTime());
+    const average = times.reduce((sum, time) => sum + time, 0) / times.length;
+    return { x: xFor(average), at: cluster.at, events: cluster.events };
+  });
 });
+
+function markerTitle(marker: EventMarker): string {
+  return marker.events
+    .map((event) => `${event.label ?? event.type} · ${formatClock(event.at, locale.value)}`)
+    .join(' | ');
+}
+
+function firstEvent(marker: EventMarker): ChartEvent {
+  return marker.events[0]!;
+}
 
 const eventLaneY = computed(() => props.height - 22);
 
@@ -365,6 +390,12 @@ const EVENT_STYLE: Record<ChartEvent['type'], string> = {
   insulin: 'border-surface bg-primary text-primary-foreground',
   carbs: 'border-surface bg-accent text-accent-foreground',
   note: 'border-border bg-surface-muted text-muted-foreground',
+};
+
+const EVENT_CHIP: Record<ChartEvent['type'], string> = {
+  insulin: 'bg-primary text-primary-foreground',
+  carbs: 'bg-accent text-accent-foreground',
+  note: 'border border-border bg-surface-muted text-muted-foreground',
 };
 
 function eventIcon(type: ChartEvent['type']) {
@@ -616,19 +647,39 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       </g>
     </svg>
 
-    <!-- Eventi: bollini con icona (insulina, carboidrati, note) -->
+    <!-- Eventi: bollini con icona; eventi ravvicinati raggruppati in una pill -->
     <div
       v-for="(marker, index) in eventMarkers"
       :key="`event-badge-${index}`"
       class="pointer-events-none absolute z-[1] -translate-x-1/2 -translate-y-1/2"
       :style="{ left: `${marker.x}px`, top: `${eventLaneY}px` }"
-      :title="`${marker.label} · ${formatClock(marker.at, locale)}`"
+      :title="markerTitle(marker)"
     >
       <span
+        v-if="marker.events.length === 1"
         class="flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm"
-        :class="EVENT_STYLE[marker.type]"
+        :class="EVENT_STYLE[firstEvent(marker).type]"
       >
-        <component :is="eventIcon(marker.type)" class="h-3.5 w-3.5" />
+        <component :is="eventIcon(firstEvent(marker).type)" class="h-3.5 w-3.5" />
+      </span>
+      <span
+        v-else
+        class="flex items-center gap-0.5 rounded-full border-2 border-surface bg-surface px-1 py-0.5 shadow-sm"
+      >
+        <span
+          v-for="(event, eventIndex) in marker.events.slice(0, 3)"
+          :key="eventIndex"
+          class="inline-flex h-4 w-4 items-center justify-center rounded-full"
+          :class="EVENT_CHIP[event.type]"
+        >
+          <component :is="eventIcon(event.type)" class="h-2.5 w-2.5" />
+        </span>
+        <span
+          v-if="marker.events.length > 3"
+          class="px-0.5 text-[0.6rem] font-semibold text-muted-foreground"
+        >
+          +{{ marker.events.length - 3 }}
+        </span>
       </span>
     </div>
 

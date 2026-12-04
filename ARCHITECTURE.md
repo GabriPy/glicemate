@@ -636,7 +636,9 @@ Il componente [GlucoseChart.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/
   colorata per fascia** — verde nel target, ambra fuori target, rossa per i valori molto
   fuori — con area a gradiente e **senza pallini** sulle singole letture. Gli eventi
   (insulina, carboidrati, note) sono **bollini circolari con icona** in una lane sotto
-  l'asse del tempo. Assi con etichette localizzate e tooltip al passaggio del puntatore.
+  l'asse del tempo; gli eventi entro **15 minuti** vengono raggruppati in un'unica pill
+  con le icone e il dettaglio nel tooltip. Assi con etichette localizzate e tooltip al
+  passaggio del puntatore.
 - **Continuità**: se due letture distano più di **20 minuti** la linea viene interrotta,
   così un buco nei dati non viene interpolato in modo ingannevole.
 - **Responsive**: `ResizeObserver` misura il contenitore e ridisegna le coordinate in pixel
