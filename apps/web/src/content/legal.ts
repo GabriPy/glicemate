@@ -34,7 +34,7 @@ const it: LegalContent = {
     sections: [
       {
         title: '1. Titolare del trattamento',
-        body: `Il Titolare del trattamento dei dati personali e' Gabriele Filippo Pili, persona fisica, con sede in Italia.\n\nContatto per la privacy e per l'esercizio dei diritti: info@glicemate.it.\n\nNon e' stato designato un Responsabile della protezione dei dati (DPO), non ricorrendone i presupposti previsti dall'art. 37 GDPR. Le richieste sono gestite direttamente dal Titolare all'indirizzo indicato.`,
+        body: `Il Titolare del trattamento dei dati personali e' Gabriele Pili, persona fisica, con sede in Italia.\n\nContatto per la privacy e per l'esercizio dei diritti: ghibiri@gmail.com.\n\nNon e' stato designato un Responsabile della protezione dei dati (DPO), non ricorrendone i presupposti previsti dall'art. 37 GDPR. Le richieste sono gestite direttamente dal Titolare all'indirizzo indicato.`,
       },
       {
         title: '2. Categorie di dati trattati',
@@ -62,7 +62,7 @@ const it: LegalContent = {
       },
       {
         title: '8. Diritti dell\u2019interessato',
-        body: `In qualita' di interessato, hai diritto di:\n\n• accedere ai tuoi dati (art. 15) e riceverne una copia in formato strutturato (portabilita', art. 20) \u2014 funzione Esporta i dati;\n• ottenere la rettifica dei dati inesatti (art. 16);\n• ottenere la cancellazione dei dati (art. 17) \u2014 funzione Elimina account;\n• limitare od opporti al trattamento (art. 18 e 21) \u2014 ad esempio disattivando le notifiche o revocando le condivisioni;\n• revocare in qualsiasi momento il consenso (art. 7);\n• proporre reclamo all'autorita' di controllo (Garante per la protezione dei dati personali, www.garanteprivacy.it).\n\nLe richieste si inviano a info@glicemate.it; il Titolare risponde entro un mese, prorogabile di due mesi in casi complessi.`,
+        body: `In qualita' di interessato, hai diritto di:\n\n• accedere ai tuoi dati (art. 15) e riceverne una copia in formato strutturato (portabilita', art. 20) \u2014 funzione Esporta i dati;\n• ottenere la rettifica dei dati inesatti (art. 16);\n• ottenere la cancellazione dei dati (art. 17) \u2014 funzione Elimina account;\n• limitare od opporti al trattamento (art. 18 e 21) \u2014 ad esempio disattivando le notifiche o revocando le condivisioni;\n• revocare in qualsiasi momento il consenso (art. 7);\n• proporre reclamo all'autorita' di controllo (Garante per la protezione dei dati personali, www.garanteprivacy.it).\n\nLe richieste si inviano a ghibiri@gmail.com; il Titolare risponde entro un mese, prorogabile di due mesi in casi complessi.`,
       },
       {
         title: '9. Cookie e memorizzazione locale',
@@ -82,7 +82,7 @@ const it: LegalContent = {
       },
       {
         title: '13. Contatti',
-        body: `Per qualsiasi domanda sulla presente informativa o sul trattamento dei dati: info@glicemate.it.`,
+        body: `Per qualsiasi domanda sulla presente informativa o sul trattamento dei dati: ghibiri@gmail.com.`,
       },
     ],
   },
@@ -144,7 +144,7 @@ const it: LegalContent = {
       },
       {
         title: '14. Contatti',
-        body: `Per informazioni sul Servizio o sui presenti Termini: info@glicemate.it.`,
+        body: `Per informazioni sul Servizio o sui presenti Termini: ghibiri@gmail.com.`,
       },
     ],
   },
@@ -157,7 +157,7 @@ const en: LegalContent = {
     sections: [
       {
         title: '1. Data controller',
-        body: `The data controller is Gabriele Filippo Pili, a natural person, based in Italy.\n\nPrivacy and data-subject-rights contact: info@glicemate.it.\n\nNo Data Protection Officer (DPO) has been appointed, as the conditions of Art. 37 GDPR are not met. Requests are handled directly by the controller at the address above.`,
+        body: `The data controller is Gabriele Pili, a natural person, based in Italy.\n\nPrivacy and data-subject-rights contact: ghibiri@gmail.com.\n\nNo Data Protection Officer (DPO) has been appointed, as the conditions of Art. 37 GDPR are not met. Requests are handled directly by the controller at the address above.`,
       },
       {
         title: '2. Categories of data processed',
@@ -185,7 +185,7 @@ const en: LegalContent = {
       },
       {
         title: '8. Your rights',
-        body: `As a data subject, you have the right to:\n\n• access your data (Art. 15) and receive a copy in a structured format (portability, Art. 20) \u2014 Export data feature;\n• obtain rectification of inaccurate data (Art. 16);\n• obtain erasure of your data (Art. 17) \u2014 Delete account feature;\n• restrict or object to processing (Art. 18 and 21) \u2014 e.g. by turning off notifications or revoking shares;\n• withdraw consent at any time (Art. 7);\n• lodge a complaint with the supervisory authority (Italian Data Protection Authority, www.garanteprivacy.it).\n\nRequests are sent to info@glicemate.it; the controller replies within one month, extendable by two months in complex cases.`,
+        body: `As a data subject, you have the right to:\n\n• access your data (Art. 15) and receive a copy in a structured format (portability, Art. 20) \u2014 Export data feature;\n• obtain rectification of inaccurate data (Art. 16);\n• obtain erasure of your data (Art. 17) \u2014 Delete account feature;\n• restrict or object to processing (Art. 18 and 21) \u2014 e.g. by turning off notifications or revoking shares;\n• withdraw consent at any time (Art. 7);\n• lodge a complaint with the supervisory authority (Italian Data Protection Authority, www.garanteprivacy.it).\n\nRequests are sent to ghibiri@gmail.com; the controller replies within one month, extendable by two months in complex cases.`,
       },
       {
         title: '9. Cookies and local storage',
@@ -205,7 +205,7 @@ const en: LegalContent = {
       },
       {
         title: '13. Contacts',
-        body: `For any question about this policy or the processing of data: info@glicemate.it.`,
+        body: `For any question about this policy or the processing of data: ghibiri@gmail.com.`,
       },
     ],
   },
@@ -267,7 +267,7 @@ const en: LegalContent = {
       },
       {
         title: '14. Contacts',
-        body: `For information about the Service or these Terms: info@glicemate.it.`,
+        body: `For information about the Service or these Terms: ghibiri@gmail.com.`,
       },
     ],
   },

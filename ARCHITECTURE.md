@@ -459,8 +459,8 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 
 ### 10.1 Dati del titolare e infrastruttura (da fornire)
 
-- **Titolare del trattamento**: **Gabriele Filippo Pili**, persona fisica (Italia);
-  **email di contatto privacy: `info@glicemate.it`**. Dati riportati nei testi pubblicati.
+- **Titolare del trattamento**: **Gabriele Pili**, persona fisica (Italia);
+  **email di contatto privacy: `ghibiri@gmail.com`**. Dati riportati nei testi pubblicati.
 - **Dove e in quale paese** è ospitato il servizio (es. server proprio / VPS / cloud). Per
   dati sanitari contano **sicurezza fisica, connettività e backup fuori sede** (un backup
   sullo stesso host non protegge da furto/guasto).
@@ -484,7 +484,7 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 - ~~Retention dell'email del caregiver invitato~~: **decisa a 7 giorni** se l'invito non
   viene accettato (allineata al TTL dei token di invito), come dichiarato nella Informativa.
 - Se e dopo quanto **cancellare gli account inattivi**.
-- ~~Email di contatto privacy~~: **`info@glicemate.it`**; risposta alle richieste entro 1 mese
+- ~~Email di contatto privacy~~: **`ghibiri@gmail.com`**; risposta alle richieste entro 1 mese
   (prorogabile di 2 mesi in casi complessi), come dichiarato nella Informativa.
 
 ### 10.4 Adempimenti da non dimenticare
@@ -532,8 +532,8 @@ risolvere **prima** di dichiarare il servizio pronto per la produzione.
   (§10.1).
 - **Testi legali definitivi**: Termini (`TERMS_VERSION`), Privacy (`PRIVACY_VERSION`) e
   **testo del consenso sanitario** (`HEALTH_CONSENT_VERSION`) pubblicati nel sito
-  (versione `2026-12-03`), in italiano e inglese. Titolare: **Gabriele Filippo Pili**
-  (persona fisica, Italia), contatto `info@glicemate.it`; legge italiana con foro del
+  (versione `2026-12-03`), in italiano e inglese. Titolare: **Gabriele Pili**
+  (persona fisica, Italia), contatto `ghibiri@gmail.com`; legge italiana con foro del
   consumatore. Da **verificare in sede legale** prima del lancio (§7).
 - **Base giuridica dell'art. 9**: confermare col consulente che il **consenso esplicito**
   sia la base corretta per un servizio la cui finalità è proprio il trattamento di dati
