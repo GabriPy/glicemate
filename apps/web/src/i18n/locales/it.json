@@ -91,7 +91,8 @@
     "login": "Accedi",
     "register": "Registrati",
     "logout": "Esci",
-    "menu": "Menu"
+    "menu": "Menu",
+    "tools": "Strumenti"
   },
   "footer": {
     "product": "Prodotto",
@@ -222,6 +223,31 @@
     "good": "Buona",
     "partial": "Parziale",
     "poor": "Bassa"
+  },
+  "report": {
+    "title": "Report",
+    "subtitle": "Statistiche e profilo medio degli ultimi {days} giorni.",
+    "range7": "7 giorni",
+    "range14": "14 giorni",
+    "range30": "30 giorni",
+    "profileTitle": "Profilo medio (AGP)",
+    "profileSubtitle": "Mediana e distribuzione per ora del giorno.",
+    "median": "Mediana",
+    "iqr": "25°–75°",
+    "p10p90": "10°–90°",
+    "tirTitle": "Tempo nel target",
+    "tirHint": "Il target consigliato è oltre il 70% del tempo. Il report è informativo e non sostituisce la valutazione clinica.",
+    "dailyTitle": "Giorni",
+    "date": "Data",
+    "average": "Media",
+    "tir": "TIR",
+    "exportCsv": "Esporta CSV",
+    "print": "Stampa / PDF",
+    "coverage": "Copertura {percent}%",
+    "empty": "Nessun dato nel periodo",
+    "emptyHint": "Prova un intervallo più ampio o sincronizza il provider.",
+    "disclaimer": "Report informativo: Glicemate non è un dispositivo medico e non fornisce consigli terapeutici. I dati possono essere incompleti.",
+    "ariaProfile": "Profilo glicemico medio con fasce percentili"
   },
   "glucose": {
     "connectTitle": "Collega la tua glicemia",

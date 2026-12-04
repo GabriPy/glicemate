@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  BarChart3,
   ChevronRight,
   Droplet,
   Gauge,
@@ -695,26 +696,35 @@ async function disconnect(): Promise<void> {
                 {{ t('glucose.chartSubtitle') }}
               </p>
             </div>
-            <div
-              class="inline-flex rounded-xl border border-border bg-surface-muted/60 p-1"
-              role="group"
-              :aria-label="t('glucose.chartTitle')"
-            >
-              <button
-                v-for="option in RANGE_OPTIONS"
-                :key="option.hours"
-                type="button"
-                class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-                :class="
-                  windowHours === option.hours
-                    ? 'bg-surface text-foreground shadow-sm'
-                    : 'text-muted-foreground hover:text-foreground'
-                "
-                :aria-pressed="windowHours === option.hours"
-                @click="windowHours = option.hours"
+            <div class="flex flex-wrap items-center gap-2">
+              <RouterLink
+                to="/report"
+                class="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/5"
               >
-                {{ t(option.labelKey) }}
-              </button>
+                <BarChart3 class="h-3.5 w-3.5" />
+                {{ t('nav.report') }}
+              </RouterLink>
+              <div
+                class="inline-flex rounded-xl border border-border bg-surface-muted/60 p-1"
+                role="group"
+                :aria-label="t('glucose.chartTitle')"
+              >
+                <button
+                  v-for="option in RANGE_OPTIONS"
+                  :key="option.hours"
+                  type="button"
+                  class="rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                  :class="
+                    windowHours === option.hours
+                      ? 'bg-surface text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  "
+                  :aria-pressed="windowHours === option.hours"
+                  @click="windowHours = option.hours"
+                >
+                  {{ t(option.labelKey) }}
+                </button>
+              </div>
             </div>
           </div>
 

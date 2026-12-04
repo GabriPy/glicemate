@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  BarChart3,
   CalendarDays,
   LayoutDashboard,
   NotebookPen,
@@ -36,6 +37,10 @@ const navItems: NavItem[] = [
   { name: 'settings', to: '/settings', labelKey: 'nav.settings', icon: Settings },
 ];
 
+const toolItems: NavItem[] = [
+  { name: 'report', to: '/report', labelKey: 'nav.report', icon: BarChart3 },
+];
+
 function isActive(name: string): boolean {
   return route.name === name;
 }
@@ -52,7 +57,7 @@ function isActive(name: string): boolean {
 
     <!-- Sidebar desktop -->
     <aside
-      class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r border-border/70 bg-surface lg:flex"
+      class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r border-border/70 bg-surface print:hidden lg:flex"
     >
       <div class="flex h-20 items-center px-6">
         <RouterLink to="/" class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
@@ -86,6 +91,29 @@ function isActive(name: string): boolean {
             aria-hidden="true"
           />
         </RouterLink>
+
+        <div class="mt-3 border-t border-border/60 pt-3">
+          <p class="eyebrow px-3 pb-2">{{ t('nav.tools') }}</p>
+          <RouterLink
+            v-for="item in toolItems"
+            :key="item.name"
+            :to="item.to"
+            class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+            :class="
+              isActive(item.name)
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground'
+            "
+            :aria-current="isActive(item.name) ? 'page' : undefined"
+          >
+            <component
+              :is="item.icon"
+              class="h-[1.125rem] w-[1.125rem] shrink-0"
+              :class="isActive(item.name) ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'"
+            />
+            {{ t(item.labelKey) }}
+          </RouterLink>
+        </div>
       </nav>
 
       <div class="px-3 pb-3">
@@ -115,9 +143,9 @@ function isActive(name: string): boolean {
       </div>
     </aside>
 
-    <div class="lg:pl-[17rem]">
+    <div class="print:pl-0 lg:pl-[17rem]">
       <!-- Header mobile -->
-      <header class="glass-bar sticky top-0 z-20 border-b lg:hidden">
+      <header class="glass-bar sticky top-0 z-20 border-b print:hidden lg:hidden">
         <div class="flex h-16 items-center justify-between gap-3 px-4">
           <RouterLink to="/" class="rounded-xl">
             <BrandLogo :size="30" />
@@ -131,12 +159,12 @@ function isActive(name: string): boolean {
 
       <main
         id="main"
-        class="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10"
+        class="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10 print:mx-0 print:max-w-none print:p-0"
       >
         <slot />
       </main>
 
-      <footer class="mx-auto w-full max-w-6xl px-4 pb-28 sm:px-6 lg:px-10 lg:pb-8">
+      <footer class="mx-auto w-full max-w-6xl px-4 pb-28 sm:px-6 lg:px-10 lg:pb-8 print:hidden">
         <div
           class="flex flex-col gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
         >
@@ -158,7 +186,7 @@ function isActive(name: string): boolean {
 
     <!-- Navigazione mobile -->
     <nav
-      class="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-surface/95 backdrop-blur-xl lg:hidden"
+      class="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-surface/95 backdrop-blur-xl print:hidden lg:hidden"
       :aria-label="t('nav.menu')"
     >
       <div class="mx-auto flex max-w-md items-stretch justify-around px-2 pb-1 pt-1.5">

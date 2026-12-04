@@ -91,7 +91,8 @@
     "login": "Sign in",
     "register": "Sign up",
     "logout": "Sign out",
-    "menu": "Menu"
+    "menu": "Menu",
+    "tools": "Tools"
   },
   "footer": {
     "product": "Product",
@@ -222,6 +223,31 @@
     "good": "Good",
     "partial": "Partial",
     "poor": "Low"
+  },
+  "report": {
+    "title": "Report",
+    "subtitle": "Statistics and average profile over the last {days} days.",
+    "range7": "7 days",
+    "range14": "14 days",
+    "range30": "30 days",
+    "profileTitle": "Average profile (AGP)",
+    "profileSubtitle": "Median and distribution by time of day.",
+    "median": "Median",
+    "iqr": "25th–75th",
+    "p10p90": "10th–90th",
+    "tirTitle": "Time in range",
+    "tirHint": "The recommended goal is above 70% of the time. This report is informational and does not replace clinical evaluation.",
+    "dailyTitle": "Days",
+    "date": "Date",
+    "average": "Average",
+    "tir": "TIR",
+    "exportCsv": "Export CSV",
+    "print": "Print / PDF",
+    "coverage": "Coverage {percent}%",
+    "empty": "No data in this period",
+    "emptyHint": "Try a wider range or sync the provider.",
+    "disclaimer": "Informational report: Glicemate is not a medical device and does not provide therapeutic advice. Data may be incomplete.",
+    "ariaProfile": "Average glucose profile with percentile bands"
   },
   "glucose": {
     "connectTitle": "Connect your glucose",

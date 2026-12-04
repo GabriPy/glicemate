@@ -23,6 +23,12 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, titleKey: 'nav.day' },
   },
   {
+    path: '/report',
+    name: 'report',
+    component: () => import('@/pages/ReportPage.vue'),
+    meta: { requiresAuth: true, titleKey: 'nav.report' },
+  },
+  {
     path: '/events',
     name: 'events',
     component: () => import('@/pages/EventsPage.vue'),
