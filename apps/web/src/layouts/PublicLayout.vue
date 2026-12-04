@@ -1,57 +1,168 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import { ArrowRight, ShieldCheck } from 'lucide-vue-next';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import Button from '@/components/ui/Button.vue';
+import { useAuthStore } from '@/stores/auth';
 import { APP_NAME } from '@/lib/branding';
 
 const router = useRouter();
+const route = useRoute();
+const auth = useAuthStore();
 const { t } = useI18n();
+
+const sections = [
+  { hash: '#funzioni', labelKey: 'landing.navFeatures' },
+  { hash: '#come-funziona', labelKey: 'landing.navHow' },
+  { hash: '#sicurezza', labelKey: 'landing.navPrivacy' },
+];
+
+function goTo(hash: string): void {
+  if (route.name === 'landing') {
+    document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  void router.push({ path: '/welcome', hash });
+}
 </script>
 
 <template>
   <div class="flex min-h-screen flex-col overflow-x-clip">
-    <header class="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
-      <div class="container flex h-16 items-center justify-between gap-4">
-        <RouterLink to="/welcome" class="shrink-0">
-          <BrandLogo :size="30" />
-        </RouterLink>
+    <header class="sticky top-0 z-30">
+      <div class="container">
+        <div
+          class="mt-3 flex h-16 items-center justify-between gap-4 rounded-2xl border border-border/70 bg-surface/80 px-4 shadow-soft backdrop-blur-xl sm:px-5"
+        >
+          <RouterLink to="/welcome" class="shrink-0 rounded-xl">
+            <BrandLogo :size="32" />
+          </RouterLink>
 
-        <div class="flex items-center gap-2">
-          <LanguageSwitcher />
-          <ThemeToggle />
-          <Button size="sm" variant="ghost" @click="router.push('/login')">
-            {{ t('nav.login') }}
-          </Button>
-          <Button size="sm" @click="router.push('/register')">
-            {{ t('nav.register') }}
-          </Button>
+          <nav class="hidden items-center gap-1 md:flex" :aria-label="t('nav.menu')">
+            <button
+              v-for="section in sections"
+              :key="section.hash"
+              type="button"
+              class="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+              @click="goTo(section.hash)"
+            >
+              {{ t(section.labelKey) }}
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-2">
+            <div class="hidden sm:block">
+              <LanguageSwitcher />
+            </div>
+            <ThemeToggle />
+            <template v-if="auth.isAuthenticated">
+              <Button size="sm" class="ml-1" @click="router.push('/')">
+                {{ t('nav.dashboard') }}
+                <ArrowRight class="h-4 w-4" />
+              </Button>
+            </template>
+            <template v-else>
+              <Button
+                size="sm"
+                variant="ghost"
+                class="hidden sm:inline-flex"
+                @click="router.push('/login')"
+              >
+                {{ t('nav.login') }}
+              </Button>
+              <Button size="sm" class="ml-1" @click="router.push('/register')">
+                {{ t('nav.register') }}
+              </Button>
+            </template>
+          </div>
         </div>
       </div>
     </header>
 
-    <main class="container flex-1 py-12">
+    <main class="flex-1">
       <slot />
     </main>
 
-    <footer class="border-t border-border/60 py-6">
-      <div
-        class="container flex flex-col gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
-      >
-        <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
-        <nav class="flex flex-wrap items-center gap-4">
-          <RouterLink to="/privacy" class="hover:text-foreground">
-            {{ t('nav.privacy') }}
-          </RouterLink>
-          <RouterLink to="/terms" class="hover:text-foreground">
-            {{ t('nav.terms') }}
-          </RouterLink>
-        </nav>
-      </div>
-      <div class="container mt-3">
-        <p class="text-xs text-muted-foreground">{{ t('disclaimer.text', { app: APP_NAME }) }}</p>
+    <footer class="mt-20 border-t border-border/70 bg-surface/60">
+      <div class="container py-12">
+        <div class="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+          <div class="max-w-xs">
+            <BrandLogo :size="32" />
+            <p class="mt-4 text-sm leading-relaxed text-muted-foreground">
+              {{ t('app.description') }}
+            </p>
+            <div
+              class="mt-5 inline-flex items-center gap-2 rounded-full border border-glucose-inRange/25 bg-glucose-inRange/[0.07] px-3 py-1.5 text-xs font-medium text-glucose-inRange"
+            >
+              <ShieldCheck class="h-3.5 w-3.5" />
+              {{ t('landing.badge') }}
+            </div>
+          </div>
+
+          <div>
+            <p class="eyebrow mb-3">{{ t('footer.product') }}</p>
+            <ul class="space-y-2.5 text-sm text-muted-foreground">
+              <li>
+                <button class="transition-colors hover:text-foreground" @click="goTo('#funzioni')">
+                  {{ t('landing.navFeatures') }}
+                </button>
+              </li>
+              <li>
+                <button class="transition-colors hover:text-foreground" @click="goTo('#come-funziona')">
+                  {{ t('landing.navHow') }}
+                </button>
+              </li>
+              <li>
+                <button class="transition-colors hover:text-foreground" @click="goTo('#sicurezza')">
+                  {{ t('landing.navPrivacy') }}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="eyebrow mb-3">{{ t('footer.account') }}</p>
+            <ul class="space-y-2.5 text-sm text-muted-foreground">
+              <li>
+                <RouterLink to="/login" class="transition-colors hover:text-foreground">
+                  {{ t('nav.login') }}
+                </RouterLink>
+              </li>
+              <li>
+                <RouterLink to="/register" class="transition-colors hover:text-foreground">
+                  {{ t('nav.register') }}
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="eyebrow mb-3">{{ t('footer.legal') }}</p>
+            <ul class="space-y-2.5 text-sm text-muted-foreground">
+              <li>
+                <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
+                  {{ t('nav.privacy') }}
+                </RouterLink>
+              </li>
+              <li>
+                <RouterLink to="/terms" class="transition-colors hover:text-foreground">
+                  {{ t('nav.terms') }}
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div
+          class="mt-10 flex flex-col gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
+          <p class="max-w-2xl leading-relaxed sm:text-right">
+            {{ t('disclaimer.text', { app: APP_NAME }) }}
+          </p>
+        </div>
       </div>
     </footer>
   </div>

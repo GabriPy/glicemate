@@ -1,136 +1,182 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
+import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { LayoutDashboard, Settings, LogOut, ChevronDown, NotebookPen, Syringe } from 'lucide-vue-next';
+import {
+  LayoutDashboard,
+  NotebookPen,
+  Settings,
+  ShieldCheck,
+  Syringe,
+} from 'lucide-vue-next';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
-import Button from '@/components/ui/Button.vue';
+import UserMenu from '@/components/UserMenu.vue';
 import { useAuthStore } from '@/stores/auth';
 import { APP_NAME } from '@/lib/branding';
 
+interface NavItem {
+  name: string;
+  to: string;
+  labelKey: string;
+  icon: Component;
+}
+
 const auth = useAuthStore();
-const router = useRouter();
+const route = useRoute();
 const { t } = useI18n();
-const menuOpen = ref(false);
 
-const displayName = computed(
-  () => auth.user?.displayName || auth.user?.username || auth.user?.email || '',
-);
+const navItems: NavItem[] = [
+  { name: 'dashboard', to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { name: 'events', to: '/events', labelKey: 'nav.events', icon: NotebookPen },
+  { name: 'devices', to: '/devices', labelKey: 'nav.devices', icon: Syringe },
+  { name: 'settings', to: '/settings', labelKey: 'nav.settings', icon: Settings },
+];
 
-async function handleLogout(): Promise<void> {
-  await auth.logout();
-  menuOpen.value = false;
-  await router.push({ name: 'login' });
+function isActive(name: string): boolean {
+  return route.name === name;
 }
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col">
-    <header
-      class="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur"
+  <div class="min-h-screen bg-background">
+    <a
+      href="#main"
+      class="sr-only rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50"
     >
-      <div class="container flex h-16 items-center justify-between gap-4">
-        <RouterLink to="/" class="shrink-0">
-          <BrandLogo :size="30" />
+      {{ t('app.skipToContent') }}
+    </a>
+
+    <!-- Sidebar desktop -->
+    <aside
+      class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col border-r border-border/70 bg-surface lg:flex"
+    >
+      <div class="flex h-20 items-center px-6">
+        <RouterLink to="/" class="rounded-xl focus-visible:ring-2 focus-visible:ring-ring">
+          <BrandLogo :size="34" />
         </RouterLink>
+      </div>
 
-        <nav v-if="auth.isAuthenticated" class="hidden items-center gap-1 sm:flex">
-          <RouterLink
-            to="/"
-            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-            active-class="!text-foreground"
-          >
-            <LayoutDashboard class="h-4 w-4" />
-            {{ t('nav.dashboard') }}
-          </RouterLink>
-          <RouterLink
-            to="/events"
-            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-            active-class="!text-foreground"
-          >
-            <NotebookPen class="h-4 w-4" />
-            {{ t('nav.events') }}
-          </RouterLink>
-          <RouterLink
-            to="/devices"
-            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-            active-class="!text-foreground"
-          >
-            <Syringe class="h-4 w-4" />
-            {{ t('nav.devices') }}
-          </RouterLink>
-          <RouterLink
-            to="/settings"
-            class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
-            active-class="!text-foreground"
-          >
-            <Settings class="h-4 w-4" />
-            {{ t('nav.settings') }}
-          </RouterLink>
-        </nav>
+      <nav class="flex-1 space-y-1 overflow-y-auto px-3" :aria-label="t('nav.menu')">
+        <p class="eyebrow px-3 pb-2 pt-2">{{ t('nav.menu') }}</p>
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.name"
+          :to="item.to"
+          class="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors"
+          :class="
+            isActive(item.name)
+              ? 'bg-primary/10 text-primary'
+              : 'text-muted-foreground hover:bg-surface-muted hover:text-foreground'
+          "
+          :aria-current="isActive(item.name) ? 'page' : undefined"
+        >
+          <component
+            :is="item.icon"
+            class="h-[1.125rem] w-[1.125rem] shrink-0"
+            :class="isActive(item.name) ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'"
+          />
+          {{ t(item.labelKey) }}
+          <span
+            v-if="isActive(item.name)"
+            class="ml-auto h-1.5 w-1.5 rounded-full bg-primary"
+            aria-hidden="true"
+          />
+        </RouterLink>
+      </nav>
 
+      <div class="px-3 pb-3">
+        <div
+          class="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/[0.08] via-surface to-accent/[0.07] p-4"
+        >
+          <span
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+          >
+            <ShieldCheck class="h-4 w-4" />
+          </span>
+          <p class="mt-2.5 text-[0.8125rem] font-semibold leading-snug">
+            {{ t('app.privacyBadgeTitle') }}
+          </p>
+          <p class="mt-1 text-[0.7rem] leading-relaxed text-muted-foreground">
+            {{ t('app.privacyBadgeText') }}
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-2 border-t border-border/70 p-3">
         <div class="flex items-center gap-2">
           <LanguageSwitcher />
           <ThemeToggle />
-
-          <template v-if="auth.isAuthenticated">
-            <div class="relative">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 rounded-md border border-input bg-surface-muted px-3 py-1.5 text-sm"
-                @click="menuOpen = !menuOpen"
-              >
-                <span class="max-w-[10rem] truncate">{{ displayName }}</span>
-                <ChevronDown class="h-4 w-4" />
-              </button>
-              <div
-                v-if="menuOpen"
-                class="absolute right-0 mt-2 w-44 rounded-md border border-border bg-surface p-1 shadow-lg"
-              >
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-2 rounded-sm px-3 py-2 text-left text-sm hover:bg-surface-muted"
-                  @click="handleLogout"
-                >
-                  <LogOut class="h-4 w-4" />
-                  {{ t('nav.logout') }}
-                </button>
-              </div>
-            </div>
-          </template>
-          <template v-else>
-            <Button size="sm" variant="ghost" @click="router.push('/login')">
-              {{ t('nav.login') }}
-            </Button>
-            <Button size="sm" @click="router.push('/register')">
-              {{ t('nav.register') }}
-            </Button>
-          </template>
         </div>
+        <UserMenu v-if="auth.isAuthenticated" align="up" />
       </div>
-    </header>
+    </aside>
 
-    <main class="container flex-1 py-8">
-      <slot />
-    </main>
+    <div class="lg:pl-[17rem]">
+      <!-- Header mobile -->
+      <header class="glass-bar sticky top-0 z-20 border-b lg:hidden">
+        <div class="flex h-16 items-center justify-between gap-3 px-4">
+          <RouterLink to="/" class="rounded-xl">
+            <BrandLogo :size="30" />
+          </RouterLink>
+          <div class="flex items-center gap-2">
+            <ThemeToggle />
+            <UserMenu v-if="auth.isAuthenticated" compact />
+          </div>
+        </div>
+      </header>
 
-    <footer class="border-t border-border/60 py-6">
-      <div class="container flex flex-col gap-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
-        <nav class="flex flex-wrap items-center gap-4">
-          <RouterLink to="/privacy" class="hover:text-foreground">
-            {{ t('nav.privacy') }}
-          </RouterLink>
-          <RouterLink to="/terms" class="hover:text-foreground">
-            {{ t('nav.terms') }}
-          </RouterLink>
-        </nav>
+      <main
+        id="main"
+        class="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10"
+      >
+        <slot />
+      </main>
+
+      <footer class="mx-auto w-full max-w-6xl px-4 pb-28 sm:px-6 lg:px-10 lg:pb-8">
+        <div
+          class="flex flex-col gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
+          <nav class="flex flex-wrap items-center gap-4">
+            <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
+              {{ t('nav.privacy') }}
+            </RouterLink>
+            <RouterLink to="/terms" class="transition-colors hover:text-foreground">
+              {{ t('nav.terms') }}
+            </RouterLink>
+          </nav>
+        </div>
+        <p class="mt-3 max-w-4xl text-[0.7rem] leading-relaxed text-muted-foreground/80">
+          {{ t('disclaimer.text', { app: APP_NAME }) }}
+        </p>
+      </footer>
+    </div>
+
+    <!-- Navigazione mobile -->
+    <nav
+      class="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border/70 bg-surface/95 backdrop-blur-xl lg:hidden"
+      :aria-label="t('nav.menu')"
+    >
+      <div class="mx-auto flex max-w-md items-stretch justify-around px-2 pb-1 pt-1.5">
+        <RouterLink
+          v-for="item in navItems"
+          :key="item.name"
+          :to="item.to"
+          class="flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[0.65rem] font-medium transition-colors"
+          :class="isActive(item.name) ? 'text-primary' : 'text-muted-foreground'"
+          :aria-current="isActive(item.name) ? 'page' : undefined"
+        >
+          <span
+            class="inline-flex h-8 w-12 items-center justify-center rounded-full transition-colors"
+            :class="isActive(item.name) ? 'bg-primary/10' : ''"
+          >
+            <component :is="item.icon" class="h-[1.1rem] w-[1.1rem]" />
+          </span>
+          {{ t(item.labelKey) }}
+        </RouterLink>
       </div>
-      <div class="container mt-3">
-        <p class="text-xs text-muted-foreground">{{ t('disclaimer.text', { app: APP_NAME }) }}</p>
-      </div>
-    </footer>
+    </nav>
   </div>
 </template>

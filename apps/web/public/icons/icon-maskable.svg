@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Glicemate">
   <defs>
     <linearGradient id="gm-icon-m" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8079f4" />
-      <stop offset="1" stop-color="#5b54d6" />
+      <stop offset="0" stop-color="#2b52e8" />
+      <stop offset="1" stop-color="#7c4dff" />
     </linearGradient>
   </defs>
   <!-- Maskable: il contenuto resta dentro la "safe zone" (80% centrale). -->
@@ -10,12 +10,12 @@
   <path
     d="M256 132c39 46 72 82 72 124a72 72 0 0 1-144 0c0-42 33-78 72-124z"
     fill="#ffffff"
-    fill-opacity="0.96"
+    fill-opacity="0.97"
   />
   <path
     d="M189 264h38l17-34 27 68 17-34h36"
     fill="none"
-    stroke="#5b54d6"
+    stroke="#2b52e8"
     stroke-width="15"
     stroke-linecap="round"
     stroke-linejoin="round"

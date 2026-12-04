@@ -1,12 +1,40 @@
 <!doctype html>
-<html lang="it" class="dark">
+<html lang="it">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f1115" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfaf7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f14" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Glicemate: monitoraggio personale della glicemia con insulina, carboidrati, dispositivi e avvisi. Privacy e sicurezza by design."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Glicemate — La tua glicemia, finalmente chiara" />
+    <meta
+      property="og:description"
+      content="Importa le letture del sensore, annota insulina e carboidrati, segui l'andamento con un grafico chiaro. Dati sanitari protetti, per design."
+    />
+    <meta name="application-name" content="Glicemate" />
+    <meta name="apple-mobile-web-app-title" content="Glicemate" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Glicemate</title>
+    <!-- Applica il tema prima del paint per evitare il flash chiaro/scuro. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('glicemate.theme');
+          var dark =
+            stored === 'dark' ||
+            ((!stored || stored === 'system') &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+        } catch (e) {}
+      })();
+    </script>
     <!-- Umami Analytics: self-hosted, senza cookie e senza dati personali. -->
     <script defer src="https://analytics.ghibiri.it/script.js" data-website-id="11e7ffda-7c99-4226-91e9-97de9a86fbb3"></script>
   </head>

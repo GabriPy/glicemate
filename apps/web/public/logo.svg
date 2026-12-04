@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Glicemate">
   <defs>
     <linearGradient id="gm-g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8079f4" />
-      <stop offset="1" stop-color="#5b54d6" />
+      <stop offset="0" stop-color="#2b52e8" />
+      <stop offset="1" stop-color="#7c4dff" />
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#gm-g)" />
+  <rect width="64" height="64" rx="18" fill="url(#gm-g)" />
   <path
     d="M32 13.5c6.2 7.2 11.4 13 11.4 19.8a11.4 11.4 0 0 1-22.8 0c0-6.8 5.2-12.6 11.4-19.8z"
     fill="#ffffff"
-    fill-opacity="0.96"
+    fill-opacity="0.97"
   />
   <path
     d="M21.5 34.2h6l2.6-5.4 4.2 10.8 2.6-5.4h5.6"
     fill="none"
-    stroke="#5b54d6"
-    stroke-width="2.4"
+    stroke="#2b52e8"
+    stroke-width="2.6"
     stroke-linecap="round"
     stroke-linejoin="round"
   />

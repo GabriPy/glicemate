@@ -2,60 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tema: variabili CSS. Nota: niente font esterni; usiamo lo stack di sistema. */
+/* ------------------------------------------------------------------ */
+/* Design system                                                       */
+/*                                                                     */
+/* Direzione: "calm clinical" — carta calda, inchiostro profondo,      */
+/* accento cobalto. Verde/ambra/rosso restano RISERVATI allo stato     */
+/* glicemico, quindi l'accento di prodotto e' blu-viola.               */
+/* Nessun font esterno: solo stack di sistema, per privacy e offline.  */
+/* ------------------------------------------------------------------ */
+
 @layer base {
   :root {
-    --background: 220 25% 98%;
-    --foreground: 224 25% 12%;
+    --font-sans:
+      ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+      Arial, sans-serif;
+    --font-display:
+      ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia,
+      'Times New Roman', serif;
+
+    --background: 40 33% 98%;
+    --foreground: 210 29% 12%;
 
     --surface: 0 0% 100%;
-    --surface-muted: 220 20% 96%;
+    --surface-muted: 40 22% 95%;
 
-    --primary: 243 70% 55%;
+    --primary: 224 82% 52%;
     --primary-foreground: 0 0% 100%;
+    --primary-soft: 224 100% 96%;
 
-    --secondary: 220 20% 94%;
-    --secondary-foreground: 224 25% 15%;
+    --accent: 262 72% 58%;
+    --accent-foreground: 0 0% 100%;
 
-    --muted: 220 20% 94%;
-    --muted-foreground: 222 12% 42%;
+    --secondary: 40 24% 92%;
+    --secondary-foreground: 210 29% 14%;
 
-    --destructive: 4 80% 48%;
+    --muted: 40 20% 94%;
+    --muted-foreground: 215 15% 42%;
+
+    --destructive: 4 74% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 18% 88%;
-    --input: 220 18% 88%;
-    --ring: 243 70% 55%;
+    --border: 40 16% 88%;
+    --input: 40 16% 85%;
+    --ring: 224 82% 52%;
 
-    --radius: 0.9rem;
+    /* Stato glicemico (unico uso dei colori semaforici). */
+    --glucose-in-range: 158 76% 32%;
+    --glucose-low: 38 94% 42%;
+    --glucose-high: 38 94% 42%;
+    --glucose-very-low: 0 74% 48%;
+    --glucose-very-high: 0 74% 48%;
+
+    --radius: 1rem;
   }
 
   .dark {
-    --background: 224 25% 7%;
-    --foreground: 220 20% 92%;
+    --background: 222 32% 7%;
+    --foreground: 40 20% 94%;
 
-    --surface: 223 21% 11%;
-    --surface-muted: 223 18% 15%;
+    --surface: 222 26% 10%;
+    --surface-muted: 222 22% 14%;
 
-    --primary: 243 78% 68%;
-    --primary-foreground: 230 30% 9%;
+    --primary: 224 94% 72%;
+    --primary-foreground: 224 60% 10%;
+    --primary-soft: 224 40% 20%;
 
-    --secondary: 223 18% 18%;
-    --secondary-foreground: 220 20% 92%;
+    --accent: 262 84% 74%;
+    --accent-foreground: 262 50% 12%;
 
-    --muted: 223 18% 18%;
-    --muted-foreground: 220 12% 66%;
+    --secondary: 222 20% 18%;
+    --secondary-foreground: 40 20% 94%;
 
-    --destructive: 4 82% 58%;
+    --muted: 222 20% 16%;
+    --muted-foreground: 220 12% 67%;
+
+    --destructive: 4 82% 62%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 223 16% 22%;
-    --input: 223 16% 22%;
-    --ring: 243 78% 68%;
+    --border: 222 18% 20%;
+    --input: 222 18% 24%;
+    --ring: 224 94% 72%;
+
+    --glucose-in-range: 158 66% 48%;
+    --glucose-low: 40 96% 58%;
+    --glucose-high: 40 96% 58%;
+    --glucose-very-low: 0 84% 64%;
+    --glucose-very-high: 0 84% 64%;
   }
 
   * {
     @apply border-border;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
   }
 
   html,
@@ -66,24 +107,112 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family:
-      system-ui,
-      -apple-system,
-      'Segoe UI',
-      Roboto,
-      Helvetica,
-      Arial,
-      sans-serif;
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.18);
   }
 
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
+
+  /* Scrollbar discreta (non nasconde il contenuto). */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
-  /* Superficie "glass" per card e pannelli. */
-  .glass-panel {
-    @apply rounded-lg border border-border/70 bg-surface/80 shadow-lg backdrop-blur;
+  /* Superficie principale: carta pulita, bordo sottile, ombra morbida. */
+  .card-surface {
+    @apply relative rounded-2xl border border-border/80 bg-surface shadow-soft;
+  }
+
+  /* Card cliccabili: sollevamento leggero all'hover. */
+  .card-interactive {
+    @apply transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift;
+  }
+
+  /* Etichetta piccola in maiuscoletto per i gruppi di navigazione. */
+  .eyebrow {
+    @apply text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground;
+  }
+
+  /* Titolo editoriale: usato solo nelle pagine pubbliche. */
+  .font-display {
+    font-family: var(--font-display);
+    font-feature-settings: 'liga' 1, 'kern' 1;
+  }
+
+  /* Sfondo puntinato decorativo (nessuna immagine esterna). */
+  .bg-dot-grid {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.07) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  /* Vetro leggero per header e pannelli sovrapposti. */
+  .glass-bar {
+    @apply border-border/70 bg-background/80 backdrop-blur-xl;
+  }
+
+  /* Gradiente di marca, riusato da CTA e dettagli. */
+  .brand-gradient {
+    background-image: linear-gradient(
+      135deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--accent)) 100%
+    );
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      120deg,
+      hsl(var(--primary)) 0%,
+      hsl(var(--accent)) 100%
+    );
+  }
+
+  .num {
+    @apply tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }
