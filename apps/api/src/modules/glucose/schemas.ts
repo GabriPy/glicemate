@@ -4,6 +4,7 @@ import { z } from 'zod';
 export const upsertConnectionSchema = z.object({
   baseUrl: z.string().url().max(500),
   token: z.string().max(1000).optional(),
+  apiSecretHeader: z.string().max(1000).optional(),
   username: z.string().max(200).optional(),
   password: z.string().max(1000).optional(),
 });

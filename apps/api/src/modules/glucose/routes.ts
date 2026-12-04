@@ -32,6 +32,9 @@ export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
 
       const creds: GlurooCredentials = {
         ...(body.token ? { token: body.token } : {}),
+        ...(body.apiSecretHeader
+          ? { apiSecretHeader: body.apiSecretHeader }
+          : {}),
         ...(body.username ? { username: body.username } : {}),
         ...(body.password ? { password: body.password } : {}),
       };

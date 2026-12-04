@@ -26,6 +26,7 @@ export interface SyncResult {
 export interface ConnectionPayload {
   baseUrl: string;
   token?: string;
+  apiSecretHeader?: string;
   username?: string;
   password?: string;
 }

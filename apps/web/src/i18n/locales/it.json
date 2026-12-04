@@ -111,6 +111,8 @@
     "connectSubtitle": "Inserisci l'indirizzo del tuo server Gluroo/Nightscout per importare le letture.",
     "baseUrl": "Indirizzo del server",
     "token": "Token API",
+    "apiSecretHeader": "API secret header (Gluroo)",
+    "apiSecretHeaderHint": "Valore opzionale inviato nell'header HTTP api-secret.",
     "username": "Nome utente",
     "password": "Password",
     "useBasicAuth": "Usa nome utente e password",

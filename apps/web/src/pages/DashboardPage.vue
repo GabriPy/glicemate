@@ -56,6 +56,7 @@ const readings = ref<Reading[]>([]);
 const baseUrl = ref('');
 const authMode = ref<'token' | 'basic'>('token');
 const token = ref('');
+const apiSecretHeader = ref('');
 const username = ref('');
 const password = ref('');
 const connecting = ref(false);
@@ -142,7 +143,11 @@ async function connect(): Promise<void> {
   try {
     const payload =
       authMode.value === 'token'
-        ? { baseUrl: baseUrl.value, token: token.value || undefined }
+        ? {
+            baseUrl: baseUrl.value,
+            token: token.value || undefined,
+            apiSecretHeader: apiSecretHeader.value || undefined,
+          }
         : {
             baseUrl: baseUrl.value,
             username: username.value,
@@ -257,6 +262,18 @@ async function disconnect(): Promise<void> {
         <div v-if="authMode === 'token'" class="space-y-2">
           <Label for="token">{{ t('glucose.token') }}</Label>
           <Input id="token" v-model="token" type="password" autocomplete="off" />
+        </div>
+        <div v-if="authMode === 'token'" class="space-y-2">
+          <Label for="apiSecretHeader">{{ t('glucose.apiSecretHeader') }}</Label>
+          <Input
+            id="apiSecretHeader"
+            v-model="apiSecretHeader"
+            type="password"
+            autocomplete="off"
+          />
+          <p class="text-xs text-muted-foreground">
+            {{ t('glucose.apiSecretHeaderHint') }}
+          </p>
         </div>
         <template v-else>
           <div class="space-y-2">

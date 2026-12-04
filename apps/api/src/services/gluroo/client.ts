@@ -12,6 +12,7 @@
 
 export interface GlurooCredentials {
   token?: string;
+  apiSecretHeader?: string;
   username?: string;
   password?: string;
 }
@@ -38,6 +39,9 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 function buildHeaders(creds: GlurooCredentials): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json' };
+  if (creds.apiSecretHeader) {
+    headers['api-secret'] = creds.apiSecretHeader;
+  }
   if (creds.token) {
     headers.Authorization = `Bearer ${creds.token}`;
   } else if (creds.username) {
