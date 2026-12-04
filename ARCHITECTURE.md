@@ -630,14 +630,17 @@ Il componente [GlucoseChart.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/
 
 - **Props**: `readings`, `ranges`, `unit`, `windowHours`, `height`, `events`,
   `variant` (`full` | `spark`), `interactive`.
-- **Rendering**: bande cliniche colorate (target, bassa, alta, molto bassa/alta), linea
-  smussata con area a gradiente, punti evidenziati fuori range, lane eventi (insulina,
-  carboidrati, note) e assi con etichette localizzate.
+- **Rendering**: bande cliniche colorate (target, bassa, alta, molto bassa/alta) e **linea
+  colorata per fascia** — verde nel target, ambra fuori target, rossa per i valori molto
+  fuori — con area a gradiente e **senza pallini** sulle singole letture. Gli eventi
+  (insulina, carboidrati, note) sono **bollini circolari con icona** in una lane sotto
+  l'asse del tempo. Assi con etichette localizzate e tooltip al passaggio del puntatore.
 - **Continuità**: se due letture distano più di **20 minuti** la linea viene interrotta,
   così un buco nei dati non viene interpolato in modo ingannevole.
 - **Responsive**: `ResizeObserver` misura il contenitore e ridisegna le coordinate in pixel
-  reali; la variante `spark` (usata nella card dell'ultima lettura) non mostra assi né bande
-  e adatta la scala ai soli dati recenti.
+  reali. La variante `spark` (nella card dell'ultima lettura) non mostra assi né bande e
+  adatta la scala ai dati delle ultime 3 ore: è **etichettata "Ultime 3 ore"** per
+  distinguerla dal grafico principale, che segue l'intervallo scelto (3/6/12/24h).
 - **Accessibilità**: `role="img"` con `aria-label` che riporta il numero di letture,
   tooltip HTML con valore e orario, rispetto di `prefers-reduced-motion`.
 

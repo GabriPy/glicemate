@@ -5,12 +5,14 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Activity,
   ArrowLeft,
+  Droplet,
   Eye,
   Gauge,
   LineChart,
   Loader2,
   Target,
   TrendingUp,
+  Utensils,
 } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -207,15 +209,23 @@ onMounted(async () => {
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-4 text-[0.6875rem] text-muted-foreground">
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2.5 w-4 rounded-sm bg-glucose-inRange/25 ring-1 ring-inset ring-glucose-inRange/40" />
+              <span class="h-0.5 w-4 rounded-full bg-glucose-inRange" />
               {{ t('chart.target') }}
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-primary" />
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
+              >
+                <Droplet class="h-3 w-3" />
+              </span>
               {{ t('events.tab_insulin') }}
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-[2px] bg-accent" />
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground"
+              >
+                <Utensils class="h-3 w-3" />
+              </span>
               {{ t('events.tab_carbs') }}
             </span>
           </div>

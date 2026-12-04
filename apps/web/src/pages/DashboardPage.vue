@@ -631,7 +631,16 @@ async function disconnect(): Promise<void> {
               </span>
             </div>
 
-            <div class="mt-6">
+            <div class="mt-5 flex items-center justify-between gap-2">
+              <p class="text-[0.6875rem] font-medium text-muted-foreground">
+                {{ t('glucose.last3h') }}
+              </p>
+              <span class="text-[0.65rem] text-muted-foreground/70">
+                {{ t('dashboard.miniTrend') }}
+              </span>
+            </div>
+
+            <div class="mt-2">
               <GlucoseChart
                 :readings="sparkReadings"
                 :ranges="ranges"
@@ -722,19 +731,27 @@ async function disconnect(): Promise<void> {
 
           <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.6875rem] text-muted-foreground">
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2.5 w-4 rounded-sm bg-glucose-inRange/25 ring-1 ring-inset ring-glucose-inRange/40" />
+              <span class="h-0.5 w-4 rounded-full bg-glucose-inRange" />
               {{ t('chart.target') }}
             </span>
             <span class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-gradient-to-br from-glucose-high to-glucose-veryLow" />
+              <span class="h-0.5 w-4 rounded-full bg-gradient-to-r from-glucose-high to-glucose-veryLow" />
               {{ t('chart.outOfRange') }}
             </span>
             <span v-if="chartEvents.length" class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-full bg-primary" />
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
+              >
+                <Droplet class="h-3 w-3" />
+              </span>
               {{ t('events.tab_insulin') }}
             </span>
             <span v-if="chartEvents.length" class="inline-flex items-center gap-1.5">
-              <span class="h-2 w-2 rounded-[2px] bg-accent" />
+              <span
+                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground"
+              >
+                <Utensils class="h-3 w-3" />
+              </span>
               {{ t('events.tab_carbs') }}
             </span>
             <span class="ml-auto num">

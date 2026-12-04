@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Droplet, FileText, Utensils } from 'lucide-vue-next';
 import type { Reading } from '@/api/glucose';
 import type { GlucoseRanges } from '@/api/settings';
 import {
@@ -78,7 +79,7 @@ const pad = computed(() => {
   return {
     top: 16,
     right: 14,
-    bottom: hasEvents.value ? 52 : 30,
+    bottom: hasEvents.value ? 64 : 30,
     left: 44,
   };
 });
@@ -212,9 +213,62 @@ function smoothPath(list: Point[]): string {
   return path;
 }
 
-const linePaths = computed(() =>
-  segments.value.filter((segment) => segment.length > 1).map((segment) => smoothPath(segment)),
-);
+const BAND_COLOR: Record<GlucoseBand, string> = {
+  very_low: 'hsl(var(--glucose-very-low))',
+  low: 'hsl(var(--glucose-high))',
+  in_range: 'hsl(var(--glucose-in-range))',
+  high: 'hsl(var(--glucose-high))',
+  very_high: 'hsl(var(--glucose-very-high))',
+};
+
+const BAND_SEVERITY: Record<GlucoseBand, number> = {
+  in_range: 0,
+  low: 1,
+  high: 1,
+  very_low: 2,
+  very_high: 2,
+};
+
+/** Colore del tratto: prevale la fascia più severa tra i due estremi. */
+function segmentBand(from: GlucoseBand, to: GlucoseBand): GlucoseBand {
+  return BAND_SEVERITY[from] >= BAND_SEVERITY[to] ? from : to;
+}
+
+/** Singolo tratto di curva (stessa smussatura della linea completa). */
+function segmentCurve(list: Point[], index: number): string {
+  const p0 = list[index - 1] ?? list[index]!;
+  const p1 = list[index]!;
+  const p2 = list[index + 1]!;
+  const p3 = list[index + 2] ?? p2;
+  const tension = 0.55;
+  const c1x = p1.x + ((p2.x - p0.x) / 6) * tension;
+  const c1y = p1.y + ((p2.y - p0.y) / 6) * tension;
+  const c2x = p2.x - ((p3.x - p1.x) / 6) * tension;
+  const c2y = p2.y - ((p3.y - p1.y) / 6) * tension;
+  return `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+}
+
+interface ColoredLine {
+  key: string;
+  d: string;
+  color: string;
+}
+
+const lineSegments = computed<ColoredLine[]>(() => {
+  const result: ColoredLine[] = [];
+  segments.value.forEach((segment, segmentIndex) => {
+    for (let index = 0; index < segment.length - 1; index += 1) {
+      const from = segment[index]!;
+      const to = segment[index + 1]!;
+      result.push({
+        key: `${segmentIndex}-${index}`,
+        d: segmentCurve(segment, index),
+        color: BAND_COLOR[segmentBand(from.band, to.band)],
+      });
+    }
+  });
+  return result;
+});
 
 const areaPaths = computed(() =>
   segments.value
@@ -224,14 +278,6 @@ const areaPaths = computed(() =>
       return `${smoothPath(segment)} L ${segment.at(-1)!.x} ${bottom} L ${segment[0]!.x} ${bottom} Z`;
     }),
 );
-
-const showAllDots = computed(() => isFull.value && points.value.length <= 72);
-
-const dots = computed(() => {
-  if (!isFull.value) return [];
-  if (showAllDots.value) return points.value;
-  return points.value.filter((point) => point.band !== 'in_range');
-});
 
 interface AxisTick {
   y: number;
@@ -303,7 +349,19 @@ const eventMarkers = computed<EventMarker[]>(() => {
     }));
 });
 
-const eventLaneY = computed(() => props.height - 16);
+const eventLaneY = computed(() => props.height - 22);
+
+const EVENT_STYLE: Record<ChartEvent['type'], string> = {
+  insulin: 'border-surface bg-primary text-primary-foreground',
+  carbs: 'border-surface bg-accent text-accent-foreground',
+  note: 'border-border bg-surface-muted text-muted-foreground',
+};
+
+function eventIcon(type: ChartEvent['type']) {
+  if (type === 'insulin') return Droplet;
+  if (type === 'carbs') return Utensils;
+  return FileText;
+}
 
 const hovered = computed<Point | null>(() => {
   if (hoveredIndex.value === null) return null;
@@ -359,10 +417,6 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       :aria-label="ariaLabel"
     >
       <defs>
-        <linearGradient :id="`${uid}-line`" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="hsl(var(--primary))" />
-          <stop offset="100%" stop-color="hsl(var(--accent))" />
-        </linearGradient>
         <linearGradient :id="`${uid}-fill`" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="hsl(var(--primary))" stop-opacity="0.24" />
           <stop offset="100%" stop-color="hsl(var(--primary))" stop-opacity="0" />
@@ -472,7 +526,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
         />
       </g>
 
-      <!-- Area e linea -->
+      <!-- Area e linea colorata per fascia glicemica -->
       <g :clip-path="`url(#${uid}-clip)`">
         <path
           v-for="(path, index) in areaPaths"
@@ -481,47 +535,15 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
           :fill="`url(#${uid}-fill)`"
         />
         <path
-          v-for="(path, index) in linePaths"
-          :key="`line-${index}`"
-          :d="path"
+          v-for="segment in lineSegments"
+          :key="`line-${segment.key}`"
+          :d="segment.d"
           fill="none"
-          :stroke="`url(#${uid}-line)`"
-          :stroke-width="isFull ? 2.4 : 2"
+          :stroke="segment.color"
+          :stroke-width="isFull ? 2.6 : 2.2"
           stroke-linecap="round"
-          stroke-linejoin="round"
         />
       </g>
-
-      <!-- Punti fuori range (e tutti i punti quando sono pochi) -->
-      <g v-if="isFull">
-        <circle
-          v-for="(point, index) in dots"
-          :key="`dot-${index}`"
-          :cx="point.x"
-          :cy="point.y"
-          :r="point.band === 'in_range' ? 2 : 3"
-          :fill="
-            point.band === 'in_range'
-              ? 'hsl(var(--primary))'
-              : point.band === 'low' || point.band === 'high'
-                ? 'hsl(var(--glucose-high))'
-                : 'hsl(var(--glucose-very-low))'
-          "
-          stroke="hsl(var(--surface))"
-          stroke-width="1.5"
-        />
-      </g>
-
-      <!-- Ultimo valore (sparkline) -->
-      <circle
-        v-if="!isFull && points.length"
-        :cx="points.at(-1)!.x"
-        :cy="points.at(-1)!.y"
-        r="3"
-        fill="hsl(var(--primary))"
-        stroke="hsl(var(--surface))"
-        stroke-width="2"
-      />
 
       <!-- Assi tempo -->
       <g v-if="isFull">
@@ -547,7 +569,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
         </text>
       </g>
 
-      <!-- Lane eventi (insulina, carboidrati, note) -->
+      <!-- Lane eventi (i bollini con icona sono in overlay HTML) -->
       <g v-if="hasEvents">
         <line
           :x1="pad.left"
@@ -557,37 +579,8 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
           stroke="hsl(var(--border))"
           stroke-width="1"
           stroke-dasharray="2 6"
+          opacity="0.8"
         />
-        <g v-for="(marker, index) in eventMarkers" :key="`event-${index}`">
-          <title>{{ marker.label }} · {{ formatClock(marker.at, locale) }}</title>
-          <circle
-            v-if="marker.type === 'insulin'"
-            :cx="marker.x"
-            :cy="eventLaneY"
-            r="4"
-            fill="hsl(var(--primary))"
-            stroke="hsl(var(--surface))"
-            stroke-width="1.5"
-          />
-          <rect
-            v-else-if="marker.type === 'carbs'"
-            :x="marker.x - 3.5"
-            :y="eventLaneY - 3.5"
-            width="7"
-            height="7"
-            rx="1.5"
-            fill="hsl(var(--accent))"
-            stroke="hsl(var(--surface))"
-            stroke-width="1.5"
-          />
-          <path
-            v-else
-            :d="`M ${marker.x} ${eventLaneY - 4} L ${marker.x + 4} ${eventLaneY} L ${marker.x} ${eventLaneY + 4} L ${marker.x - 4} ${eventLaneY} Z`"
-            fill="hsl(var(--muted-foreground))"
-            stroke="hsl(var(--surface))"
-            stroke-width="1"
-          />
-        </g>
       </g>
 
       <!-- Crosshair -->
@@ -607,11 +600,27 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
           :cy="hovered.y"
           r="5"
           fill="hsl(var(--surface))"
-          stroke="hsl(var(--primary))"
+          :stroke="BAND_COLOR[hovered.band]"
           stroke-width="2.5"
         />
       </g>
     </svg>
+
+    <!-- Eventi: bollini con icona (insulina, carboidrati, note) -->
+    <div
+      v-for="(marker, index) in eventMarkers"
+      :key="`event-badge-${index}`"
+      class="pointer-events-none absolute z-[1] -translate-x-1/2 -translate-y-1/2"
+      :style="{ left: `${marker.x}px`, top: `${eventLaneY}px` }"
+      :title="`${marker.label} · ${formatClock(marker.at, locale)}`"
+    >
+      <span
+        class="flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm"
+        :class="EVENT_STYLE[marker.type]"
+      >
+        <component :is="eventIcon(marker.type)" class="h-3.5 w-3.5" />
+      </span>
+    </div>
 
     <div
       v-if="!hasData && isFull"
