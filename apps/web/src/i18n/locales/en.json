@@ -204,6 +204,7 @@
     "recent": "Recent readings",
     "chartTitle": "Glucose trend",
     "chartSubtitle": "Drag on the chart to read individual values.",
+    "vsPrevious": "vs previous reading",
     "range3h": "3 hours",
     "range6h": "6 hours",
     "range12h": "12 hours",

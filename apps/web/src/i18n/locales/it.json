@@ -204,6 +204,7 @@
     "recent": "Letture recenti",
     "chartTitle": "Andamento glicemico",
     "chartSubtitle": "Trascina sul grafico per leggere i singoli valori.",
+    "vsPrevious": "rispetto alla lettura precedente",
     "range3h": "3 ore",
     "range6h": "6 ore",
     "range12h": "12 ore",

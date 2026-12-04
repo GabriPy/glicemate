@@ -1,15 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Droplet, FileText, Plus, Trash2, Utensils } from 'lucide-vue-next';
+import { useRoute } from 'vue-router';
+import {
+  Clock3,
+  Droplet,
+  FileText,
+  ListOrdered,
+  NotebookPen,
+  Plus,
+  Trash2,
+  Utensils,
+} from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
 import Textarea from '@/components/ui/Textarea.vue';
 import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import { ApiError } from '@/lib/api';
 import { translateError } from '@/i18n';
+import { dayKey, formatClock } from '@/lib/format';
 import {
   eventsApi,
   type InsulinKind,
@@ -17,7 +31,8 @@ import {
   type TimelineItemType,
 } from '@/api/events';
 
-const { t, d } = useI18n();
+const { t, locale } = useI18n();
+const route = useRoute();
 
 type ComposerTab = 'insulin' | 'carbs' | 'note';
 
@@ -60,11 +75,32 @@ function typeIcon(type: TimelineItemType) {
   return FileText;
 }
 
+const TYPE_STYLE: Record<
+  TimelineItemType,
+  { chip: string; icon: string; badge: 'primary' | 'warning' | 'neutral' }
+> = {
+  insulin: {
+    chip: 'bg-primary/10 text-primary',
+    icon: 'text-primary',
+    badge: 'primary',
+  },
+  carbs: {
+    chip: 'bg-accent/10 text-accent',
+    icon: 'text-accent',
+    badge: 'warning',
+  },
+  note: {
+    chip: 'bg-surface-muted text-muted-foreground',
+    icon: 'text-muted-foreground',
+    badge: 'neutral',
+  },
+};
+
 function itemTitle(item: TimelineItem): string {
   if (item.type === 'insulin') {
-    return `${item.units} U · ${kindLabel((item.kind as InsulinKind) ?? 'bolus')}`;
+    return `${item.units} ${t('events.unitsShort')} · ${kindLabel((item.kind as InsulinKind) ?? 'bolus')}`;
   }
-  if (item.type === 'carbs') return `${item.grams} g`;
+  if (item.type === 'carbs') return `${item.grams} ${t('events.gramsShort')}`;
   return item.text ?? '';
 }
 
@@ -77,10 +113,23 @@ async function load(): Promise<void> {
   }
 }
 
+function syncTabFromQuery(): void {
+  const query = route.query.type;
+  if (query === 'insulin' || query === 'carbs' || query === 'note') {
+    tab.value = query;
+  }
+}
+
 onMounted(async () => {
+  syncTabFromQuery();
   await load();
   loading.value = false;
 });
+
+watch(
+  () => route.query.type,
+  () => syncTabFromQuery(),
+);
 
 async function submit(): Promise<void> {
   error.value = null;
@@ -138,135 +187,293 @@ const canSubmit = computed(() => {
   if (tab.value === 'carbs') return Number(carbGrams.value) > 0;
   return noteText.value.trim().length > 0;
 });
+
+const todayKey = computed(() => dayKey(Date.now()));
+const yesterdayKey = computed(() => dayKey(Date.now() - 86_400_000));
+
+const todayItems = computed(() =>
+  items.value.filter((item) => dayKey(item.at) === todayKey.value),
+);
+
+const todayInsulin = computed(() =>
+  todayItems.value.reduce((sum, item) => sum + (item.type === 'insulin' ? (item.units ?? 0) : 0), 0),
+);
+
+const todayCarbs = computed(() =>
+  todayItems.value.reduce((sum, item) => sum + (item.type === 'carbs' ? (item.grams ?? 0) : 0), 0),
+);
+
+interface DayGroup {
+  key: string;
+  label: string;
+  items: TimelineItem[];
+}
+
+const groups = computed<DayGroup[]>(() => {
+  const map = new Map<string, DayGroup>();
+  for (const item of items.value) {
+    const key = dayKey(item.at);
+    let group = map.get(key);
+    if (!group) {
+      let label: string;
+      if (key === todayKey.value) label = t('events.today');
+      else if (key === yesterdayKey.value) label = t('events.yesterday');
+      else {
+        const formatted = new Intl.DateTimeFormat(locale.value, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+        }).format(new Date(`${key}T12:00:00`));
+        label = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+      }
+      group = { key, label, items: [] };
+      map.set(key, group);
+    }
+    group.items.push(item);
+  }
+  return [...map.values()];
+});
+
+const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
+  { value: 'insulin', labelKey: 'events.tab_insulin', icon: Droplet },
+  { value: 'carbs', labelKey: 'events.tab_carbs', icon: Utensils },
+  { value: 'note', labelKey: 'events.tab_note', icon: FileText },
+];
 </script>
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold">{{ t('events.title') }}</h1>
-      <p class="text-muted-foreground">{{ t('events.subtitle') }}</p>
-    </div>
+    <PageHeader
+      :eyebrow="t('nav.events')"
+      :title="t('events.title')"
+      :subtitle="t('events.subtitle')"
+      :icon="NotebookPen"
+    />
 
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
     <Alert v-if="notice" variant="success">{{ notice }}</Alert>
 
-    <!-- Composer -->
-    <Card class="p-6">
-      <div class="flex flex-wrap gap-2">
-        <Button
-          v-for="item in (['insulin', 'carbs', 'note'] as ComposerTab[])"
-          :key="item"
-          size="sm"
-          :variant="tab === item ? 'default' : 'outline'"
-          @click="tab = item"
-        >
-          <component :is="typeIcon(item)" class="h-4 w-4" />
-          {{ t(`events.tab_${item}`) }}
-        </Button>
-      </div>
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] lg:items-start">
+      <!-- Composer -->
+      <Card padding="lg" class="lg:sticky lg:top-24">
+        <div class="flex items-center gap-2">
+          <span
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+          >
+            <Plus class="h-4 w-4" />
+          </span>
+          <h2 class="text-base font-semibold">{{ t('events.composerTitle') }}</h2>
+        </div>
 
-      <form class="mt-6 space-y-4" @submit.prevent="submit">
-        <template v-if="tab === 'insulin'">
-          <div class="grid gap-4 sm:grid-cols-2">
+        <div
+          class="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-border bg-surface-muted/60 p-1"
+          role="tablist"
+        >
+          <button
+            v-for="entry in tabs"
+            :key="entry.value"
+            type="button"
+            role="tab"
+            :aria-selected="tab === entry.value"
+            class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[0.8125rem] font-medium transition-colors"
+            :class="
+              tab === entry.value
+                ? 'bg-surface text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            "
+            @click="tab = entry.value"
+          >
+            <component :is="entry.icon" class="h-3.5 w-3.5" />
+            {{ t(entry.labelKey) }}
+          </button>
+        </div>
+
+        <form class="mt-5 space-y-4" @submit.prevent="submit">
+          <template v-if="tab === 'insulin'">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="space-y-2">
+                <Label for="units">{{ t('events.units') }}</Label>
+                <Input
+                  id="units"
+                  v-model="insulinUnits"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  inputmode="decimal"
+                  required
+                />
+              </div>
+              <div class="space-y-2">
+                <Label for="kind">{{ t('events.kind') }}</Label>
+                <select
+                  id="kind"
+                  v-model="insulinKind"
+                  class="h-11 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-sm focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/10"
+                >
+                  <option v-for="k in INSULIN_KINDS" :key="k" :value="k">
+                    {{ kindLabel(k) }}
+                  </option>
+                </select>
+              </div>
+            </div>
             <div class="space-y-2">
-              <Label for="units">{{ t('events.units') }}</Label>
+              <Label for="insulinNote">
+                {{ t('events.note') }}
+                <span class="font-normal text-muted-foreground">({{ t('common.optional') }})</span>
+              </Label>
+              <Input id="insulinNote" v-model="insulinNote" />
+            </div>
+            <p class="text-xs text-muted-foreground">{{ t('events.insulinHint') }}</p>
+          </template>
+
+          <template v-else-if="tab === 'carbs'">
+            <div class="space-y-2">
+              <Label for="grams">{{ t('events.grams') }}</Label>
               <Input
-                id="units"
-                v-model="insulinUnits"
+                id="grams"
+                v-model="carbGrams"
                 type="number"
-                min="0"
-                step="0.1"
-                inputmode="decimal"
+                min="1"
+                step="1"
+                inputmode="numeric"
                 required
               />
             </div>
             <div class="space-y-2">
-              <Label for="kind">{{ t('events.kind') }}</Label>
-              <select
-                id="kind"
-                v-model="insulinKind"
-                class="flex h-10 w-full rounded-md border border-input bg-surface-muted px-3 py-2 text-sm"
-              >
-                <option v-for="k in INSULIN_KINDS" :key="k" :value="k">
-                  {{ kindLabel(k) }}
-                </option>
-              </select>
+              <Label for="carbNote">
+                {{ t('events.note') }}
+                <span class="font-normal text-muted-foreground">({{ t('common.optional') }})</span>
+              </Label>
+              <Input id="carbNote" v-model="carbNote" />
             </div>
-          </div>
-          <div class="space-y-2">
-            <Label for="insulinNote">{{ t('events.note') }} <span class="text-muted-foreground">({{ t('common.optional') }})</span></Label>
-            <Input id="insulinNote" v-model="insulinNote" />
-          </div>
-        </template>
+            <p class="text-xs text-muted-foreground">{{ t('events.carbsHint') }}</p>
+          </template>
 
-        <template v-else-if="tab === 'carbs'">
-          <div class="space-y-2">
-            <Label for="grams">{{ t('events.grams') }}</Label>
-            <Input
-              id="grams"
-              v-model="carbGrams"
-              type="number"
-              min="1"
-              step="1"
-              inputmode="numeric"
-              required
-            />
-          </div>
-          <div class="space-y-2">
-            <Label for="carbNote">{{ t('events.note') }} <span class="text-muted-foreground">({{ t('common.optional') }})</span></Label>
-            <Input id="carbNote" v-model="carbNote" />
-          </div>
-        </template>
+          <template v-else>
+            <div class="space-y-2">
+              <Label for="noteText">{{ t('events.textLabel') }}</Label>
+              <Textarea
+                id="noteText"
+                v-model="noteText"
+                :placeholder="t('events.textPlaceholder')"
+                required
+              />
+            </div>
+            <p class="text-xs text-muted-foreground">{{ t('events.noteHint') }}</p>
+          </template>
 
-        <template v-else>
           <div class="space-y-2">
-            <Label for="noteText">{{ t('events.textLabel') }}</Label>
-            <Textarea id="noteText" v-model="noteText" :placeholder="t('events.textPlaceholder')" required />
+            <Label for="takenAt">{{ t('events.when') }}</Label>
+            <Input id="takenAt" v-model="takenAtLocal" type="datetime-local" />
           </div>
-        </template>
 
-        <div class="space-y-2">
-          <Label for="takenAt">{{ t('events.when') }}</Label>
-          <Input id="takenAt" v-model="takenAtLocal" type="datetime-local" />
+          <Button type="submit" class="w-full" :loading="saving" :disabled="!canSubmit">
+            <Plus class="h-4 w-4" />
+            {{ t('events.add') }}
+          </Button>
+        </form>
+      </Card>
+
+      <div class="space-y-5">
+        <!-- Riepilogo di oggi -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="card-surface p-4">
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Droplet class="h-3.5 w-3.5 text-primary" />
+              {{ t('events.summaryInsulin') }}
+            </div>
+            <p class="num mt-2 text-2xl font-semibold tracking-tight">
+              {{ todayInsulin }}
+              <span class="text-sm font-medium text-muted-foreground">
+                {{ t('events.unitsShort') }}
+              </span>
+            </p>
+          </div>
+          <div class="card-surface p-4">
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Utensils class="h-3.5 w-3.5 text-accent" />
+              {{ t('events.summaryCarbs') }}
+            </div>
+            <p class="num mt-2 text-2xl font-semibold tracking-tight">
+              {{ todayCarbs }}
+              <span class="text-sm font-medium text-muted-foreground">
+                {{ t('events.gramsShort') }}
+              </span>
+            </p>
+          </div>
+          <div class="card-surface p-4">
+            <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <ListOrdered class="h-3.5 w-3.5" />
+              {{ t('events.summaryEntries') }}
+            </div>
+            <p class="num mt-2 text-2xl font-semibold tracking-tight">
+              {{ todayItems.length }}
+            </p>
+          </div>
         </div>
 
-        <Button type="submit" :loading="saving" :disabled="!canSubmit">
-          <Plus class="h-4 w-4" />
-          {{ t('events.add') }}
-        </Button>
-      </form>
-    </Card>
-
-    <!-- Timeline -->
-    <Card class="p-6">
-      <h2 class="text-lg font-medium">{{ t('events.timeline') }}</h2>
-      <p v-if="loading" class="mt-4 text-sm text-muted-foreground">{{ t('common.loading') }}</p>
-      <p v-else-if="!items.length" class="mt-4 text-sm text-muted-foreground">
-        {{ t('events.empty') }}
-      </p>
-      <ul v-else class="mt-4 divide-y divide-border">
-        <li
-          v-for="item in items"
-          :key="`${item.type}-${item.id}`"
-          class="flex items-center justify-between gap-4 py-3"
-        >
-          <div class="flex min-w-0 items-center gap-3">
-            <div class="rounded-full bg-primary/10 p-2">
-              <component :is="typeIcon(item.type)" class="h-4 w-4 text-primary" />
-            </div>
-            <div class="min-w-0">
-              <p class="truncate text-sm font-medium">{{ itemTitle(item) }}</p>
-              <p class="text-xs text-muted-foreground">
-                {{ d(new Date(item.at), 'long') }}
-                <template v-if="item.note"> · {{ item.note }}</template>
-              </p>
-            </div>
+        <!-- Timeline -->
+        <Card padding="lg">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="text-base font-semibold">{{ t('events.timeline') }}</h2>
+            <Badge variant="neutral">{{ items.length }}</Badge>
           </div>
-          <Button size="icon" variant="ghost" :aria-label="t('events.delete')" @click="remove(item)">
-            <Trash2 class="h-4 w-4" />
-          </Button>
-        </li>
-      </ul>
-    </Card>
+
+          <p v-if="loading" class="mt-6 text-sm text-muted-foreground">
+            {{ t('common.loading') }}
+          </p>
+
+          <EmptyState
+            v-else-if="!items.length"
+            class="py-14"
+            :icon="Clock3"
+            :title="t('events.emptyTitle')"
+            :description="t('events.empty')"
+          />
+
+          <div v-else class="mt-5 space-y-6">
+            <section v-for="group in groups" :key="group.key">
+              <div class="mb-2 flex items-center gap-3">
+                <p class="text-xs font-semibold text-foreground">{{ group.label }}</p>
+                <span class="h-px flex-1 bg-border/70" />
+              </div>
+              <ul class="space-y-1">
+                <li
+                  v-for="item in group.items"
+                  :key="`${item.type}-${item.id}`"
+                  class="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-muted/60"
+                >
+                  <span
+                    class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    :class="TYPE_STYLE[item.type].chip"
+                  >
+                    <component :is="typeIcon(item.type)" class="h-4 w-4" />
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate text-sm font-medium">{{ itemTitle(item) }}</p>
+                    <p class="truncate text-xs text-muted-foreground">
+                      {{ formatClock(item.at, locale) }}
+                      <template v-if="item.note"> · {{ item.note }}</template>
+                    </p>
+                  </div>
+                  <Badge size="sm" :variant="TYPE_STYLE[item.type].badge" class="hidden sm:inline-flex">
+                    {{ t(`events.tab_${item.type}`) }}
+                  </Badge>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    class="h-8 w-8 text-muted-foreground opacity-100 transition-opacity hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    :aria-label="t('events.delete')"
+                    @click="remove(item)"
+                  >
+                    <Trash2 class="h-3.5 w-3.5" />
+                  </Button>
+                </li>
+              </ul>
+            </section>
+          </div>
+        </Card>
+      </div>
+    </div>
   </div>
 </template>

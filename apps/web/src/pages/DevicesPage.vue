@@ -1,14 +1,24 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Activity, CheckCircle2, Plus, Syringe, Trash2 } from 'lucide-vue-next';
+import {
+  Activity,
+  CheckCircle2,
+  Plus,
+  Syringe,
+  Trash2,
+} from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
 import Input from '@/components/ui/Input.vue';
 import Label from '@/components/ui/Label.vue';
 import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import { ApiError } from '@/lib/api';
 import { translateError } from '@/i18n';
+import { formatDay } from '@/lib/format';
 import {
   devicesApi,
   type Device,
@@ -17,7 +27,7 @@ import {
   type DeviceStatus,
 } from '@/api/devices';
 
-const { t, d } = useI18n();
+const { t, locale } = useI18n();
 
 const tab = ref<DeviceKind>('sensor');
 const error = ref<string | null>(null);
@@ -39,11 +49,18 @@ function currentLocalInput(): string {
   return new Date(now.getTime() - offset).toISOString().slice(0, 16);
 }
 
-const STATUS_CLASS: Record<DeviceStatus, string> = {
-  active: 'text-glucose-inRange',
-  expiring: 'text-glucose-high',
-  expired: 'text-glucose-veryLow',
-  ended: 'text-muted-foreground',
+const STATUS_VARIANT: Record<DeviceStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
+  active: 'success',
+  expiring: 'warning',
+  expired: 'danger',
+  ended: 'neutral',
+};
+
+const STATUS_BAR: Record<DeviceStatus, string> = {
+  active: 'bg-glucose-inRange',
+  expiring: 'bg-glucose-high',
+  expired: 'bg-glucose-veryLow',
+  ended: 'bg-muted-foreground/40',
 };
 
 function statusLabel(status: DeviceStatus): string {
@@ -85,6 +102,17 @@ watch(tab, () => {
 const effectiveDuration = computed(() =>
   durationDays.value ? Number(durationDays.value) : defaults.value[tab.value],
 );
+
+const activeCount = computed(() => items.value.filter((d) => d.status === 'active').length);
+const expiringCount = computed(() => items.value.filter((d) => d.status === 'expiring').length);
+
+function progress(device: Device): number {
+  if (device.status === 'ended' || device.status === 'expired') return 100;
+  const start = new Date(device.startedAt).getTime();
+  const end = new Date(device.expiresAt).getTime();
+  if (end <= start) return 100;
+  return Math.min(100, Math.max(0, ((Date.now() - start) / (end - start)) * 100));
+}
 
 async function submit(): Promise<void> {
   error.value = null;
@@ -136,42 +164,79 @@ async function remove(device: Device): Promise<void> {
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold">{{ t('devices.title') }}</h1>
-      <p class="text-muted-foreground">{{ t('devices.subtitle') }}</p>
-    </div>
+    <PageHeader
+      :eyebrow="t('nav.devices')"
+      :title="t('devices.title')"
+      :subtitle="t('devices.subtitle')"
+      :icon="Syringe"
+    />
 
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
     <Alert v-if="notice" variant="success">{{ notice }}</Alert>
 
-    <div class="flex flex-wrap gap-2">
-      <Button
-        v-for="k in (['sensor', 'pen'] as DeviceKind[])"
-        :key="k"
-        size="sm"
-        :variant="tab === k ? 'default' : 'outline'"
-        @click="tab = k"
+    <div class="flex flex-wrap items-center gap-3">
+      <div
+        class="inline-flex w-full max-w-xs rounded-xl border border-border bg-surface-muted/60 p-1"
+        role="tablist"
       >
-        <component :is="typeIcon(k)" class="h-4 w-4" />
-        {{ t(`devices.tab_${k}`) }}
-      </Button>
+        <button
+          v-for="k in (['sensor', 'pen'] as DeviceKind[])"
+          :key="k"
+          type="button"
+          role="tab"
+          :aria-selected="tab === k"
+          class="inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+          :class="
+            tab === k
+              ? 'bg-surface text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground'
+          "
+          @click="tab = k"
+        >
+          <component :is="typeIcon(k)" class="h-4 w-4" />
+          {{ t(`devices.tab_${k}`) }}
+        </button>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <Badge size="sm" variant="success" dot>
+          {{ activeCount }} {{ t('devices.summaryActive') }}
+        </Badge>
+        <Badge v-if="expiringCount" size="sm" variant="warning" dot>
+          {{ expiringCount }} {{ t('devices.summaryExpiring') }}
+        </Badge>
+      </div>
     </div>
 
-    <div class="grid gap-6 lg:grid-cols-2">
-      <!-- Form -->
-      <Card class="p-6">
-        <h2 class="text-lg font-medium">{{ t(`devices.new_${tab}`) }}</h2>
-        <form class="mt-4 space-y-4" @submit.prevent="submit">
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:items-start">
+      <!-- Form nuovo dispositivo -->
+      <Card padding="lg" class="lg:sticky lg:top-24">
+        <div class="flex items-center gap-2">
+          <span
+            class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary"
+          >
+            <Plus class="h-4 w-4" />
+          </span>
+          <h2 class="text-base font-semibold">{{ t(`devices.new_${tab}`) }}</h2>
+        </div>
+
+        <form class="mt-5 space-y-4" @submit.prevent="submit">
           <div class="space-y-2">
-            <Label for="label">{{ t('devices.label') }} <span class="text-muted-foreground">({{ t('common.optional') }})</span></Label>
+            <Label for="label">
+              {{ t('devices.label') }}
+              <span class="font-normal text-muted-foreground">({{ t('common.optional') }})</span>
+            </Label>
             <Input
               id="label"
               v-model="label"
-              :placeholder="tab === 'sensor' ? t('devices.sensorPlaceholder') : t('devices.penPlaceholder')"
+              :placeholder="
+                tab === 'sensor' ? t('devices.sensorPlaceholder') : t('devices.penPlaceholder')
+              "
             />
           </div>
           <div class="space-y-2">
-            <Label for="startedAt">{{ tab === 'sensor' ? t('devices.appliedAt') : t('devices.openedAt') }}</Label>
+            <Label for="startedAt">
+              {{ tab === 'sensor' ? t('devices.appliedAt') : t('devices.openedAt') }}
+            </Label>
             <Input id="startedAt" v-model="startedAtLocal" type="datetime-local" />
           </div>
           <div class="space-y-2">
@@ -190,10 +255,13 @@ async function remove(device: Device): Promise<void> {
             </p>
           </div>
           <div class="space-y-2">
-            <Label for="note">{{ t('devices.note') }} <span class="text-muted-foreground">({{ t('common.optional') }})</span></Label>
+            <Label for="note">
+              {{ t('devices.note') }}
+              <span class="font-normal text-muted-foreground">({{ t('common.optional') }})</span>
+            </Label>
             <Input id="note" v-model="note" />
           </div>
-          <Button type="submit" :loading="saving">
+          <Button type="submit" class="w-full" :loading="saving">
             <Plus class="h-4 w-4" />
             {{ t('devices.add') }}
           </Button>
@@ -201,42 +269,67 @@ async function remove(device: Device): Promise<void> {
       </Card>
 
       <!-- Elenco -->
-      <Card class="p-6">
-        <h2 class="text-lg font-medium">{{ t('devices.history') }}</h2>
-        <p v-if="loading" class="mt-4 text-sm text-muted-foreground">{{ t('common.loading') }}</p>
-        <p v-else-if="!items.length" class="mt-4 text-sm text-muted-foreground">
-          {{ t('devices.empty') }}
+      <Card padding="lg">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-base font-semibold">{{ t('devices.history') }}</h2>
+          <Badge variant="neutral">{{ items.length }}</Badge>
+        </div>
+
+        <p v-if="loading" class="mt-6 text-sm text-muted-foreground">
+          {{ t('common.loading') }}
         </p>
-        <ul v-else class="mt-4 divide-y divide-border">
-          <li v-for="device in items" :key="device.id" class="py-3">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 items-start gap-3">
-                <div class="rounded-full bg-primary/10 p-2">
-                  <component :is="typeIcon((device.kind as DeviceKind))" class="h-4 w-4 text-primary" />
-                </div>
-                <div class="min-w-0">
-                  <p class="truncate text-sm font-medium">
+
+        <EmptyState
+          v-else-if="!items.length"
+          class="py-14"
+          :icon="typeIcon(tab)"
+          :title="t('devices.emptyTitle')"
+          :description="t('devices.empty')"
+        />
+
+        <ul v-else class="mt-4 space-y-3">
+          <li
+            v-for="device in items"
+            :key="device.id"
+            class="rounded-xl border border-border/70 bg-surface p-4 transition-colors hover:border-primary/25"
+          >
+            <div class="flex items-start gap-3">
+              <span
+                class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+              >
+                <component :is="typeIcon(device.kind as DeviceKind)" class="h-5 w-5" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="truncate text-sm font-semibold">
                     {{ device.label || t(`devices.tab_${device.kind}`) }}
                   </p>
-                  <p class="text-xs text-muted-foreground">
-                    {{ d(new Date(device.startedAt), 'short') }}
-                    → {{ d(new Date(device.expiresAt), 'short') }}
-                    · {{ device.durationDays }} {{ t('devices.days') }}
-                  </p>
-                  <p class="mt-0.5 text-xs font-medium" :class="STATUS_CLASS[device.status]">
+                  <Badge size="sm" :variant="STATUS_VARIANT[device.status]">
                     {{ statusLabel(device.status) }}
-                    <template v-if="device.status === 'active' || device.status === 'expiring'">
-                      · {{ t('devices.daysLeft', { count: device.daysLeft }) }}
-                    </template>
-                  </p>
+                  </Badge>
                 </div>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  {{ formatDay(device.startedAt, locale) }}
+                  →
+                  {{
+                    device.endedAt
+                      ? t('devices.endedOn', { date: formatDay(device.endedAt, locale) })
+                      : t('devices.expiresOn', { date: formatDay(device.expiresAt, locale) })
+                  }}
+                  · {{ device.durationDays }} {{ t('devices.days') }}
+                </p>
+                <p v-if="device.note" class="mt-1 truncate text-xs text-muted-foreground">
+                  {{ device.note }}
+                </p>
               </div>
               <div class="flex shrink-0 items-center gap-1">
                 <Button
                   v-if="!device.endedAt"
                   size="icon"
                   variant="ghost"
+                  class="h-8 w-8"
                   :aria-label="t('devices.end')"
+                  :title="t('devices.end')"
                   @click="endDevice(device)"
                 >
                   <CheckCircle2 class="h-4 w-4" />
@@ -244,11 +337,29 @@ async function remove(device: Device): Promise<void> {
                 <Button
                   size="icon"
                   variant="ghost"
+                  class="h-8 w-8 text-muted-foreground hover:text-destructive"
                   :aria-label="t('devices.delete')"
+                  :title="t('devices.delete')"
                   @click="remove(device)"
                 >
                   <Trash2 class="h-4 w-4" />
                 </Button>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <div class="flex items-center justify-between text-[0.6875rem] text-muted-foreground">
+                <span>{{ t('devices.progress') }}</span>
+                <span v-if="device.status === 'active' || device.status === 'expiring'" class="font-medium">
+                  {{ t('devices.daysLeft', { count: device.daysLeft }) }}
+                </span>
+              </div>
+              <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                <div
+                  class="h-full rounded-full transition-all duration-500"
+                  :class="STATUS_BAR[device.status]"
+                  :style="{ width: `${progress(device)}%` }"
+                />
               </div>
             </div>
           </li>
