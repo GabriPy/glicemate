@@ -620,6 +620,7 @@
     "existingTitle": "Hai già un account",
     "existingText": "Accedi con questa email per accettare l'invito.",
     "loginAndAccept": "Accedi e accetta",
+    "useFullLogin": "Usa la pagina di accesso completa",
     "inviteInvalid": "Invito non valido",
     "inviteExpired": "Invito scaduto",
     "inviteInvalidHint": "Chiedi un nuovo invito a chi ha condiviso i dati con te.",

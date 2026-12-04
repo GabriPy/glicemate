@@ -620,6 +620,7 @@
     "existingTitle": "You already have an account",
     "existingText": "Sign in with this email to accept the invitation.",
     "loginAndAccept": "Sign in and accept",
+    "useFullLogin": "Use the full sign-in page",
     "inviteInvalid": "Invalid invitation",
     "inviteExpired": "Invitation expired",
     "inviteInvalidHint": "Ask the person who shared their data for a new invitation.",

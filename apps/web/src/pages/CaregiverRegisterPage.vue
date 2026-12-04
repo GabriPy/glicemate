@@ -170,6 +170,13 @@ async function submit(): Promise<void> {
           >
             {{ t('auth.forgotPassword') }}
           </RouterLink>
+          <RouterLink
+            v-if="isExistingUser"
+            :to="{ path: '/login', query: { redirect: `/caregiver/accept?token=${token}` } }"
+            class="inline-block text-xs text-muted-foreground hover:text-foreground hover:underline"
+          >
+            {{ t('sharing.useFullLogin') }}
+          </RouterLink>
         </div>
 
         <label v-if="!isExistingUser" class="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
