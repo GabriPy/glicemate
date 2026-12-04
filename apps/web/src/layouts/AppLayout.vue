@@ -175,6 +175,12 @@ function isActive(name: string): boolean {
             <RouterLink to="/guide" class="transition-colors hover:text-foreground">
               {{ t('nav.guide') }}
             </RouterLink>
+            <RouterLink to="/security" class="transition-colors hover:text-foreground">
+              {{ t('nav.security') }}
+            </RouterLink>
+            <RouterLink to="/accessibility" class="transition-colors hover:text-foreground">
+              {{ t('nav.accessibility') }}
+            </RouterLink>
             <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
               {{ t('nav.privacy') }}
             </RouterLink>

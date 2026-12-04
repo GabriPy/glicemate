@@ -149,6 +149,16 @@ function goTo(hash: string): void {
             <p class="eyebrow mb-3">{{ t('footer.legal') }}</p>
             <ul class="space-y-2.5 text-sm text-muted-foreground">
               <li>
+                <RouterLink to="/security" class="transition-colors hover:text-foreground">
+                  {{ t('nav.security') }}
+                </RouterLink>
+              </li>
+              <li>
+                <RouterLink to="/accessibility" class="transition-colors hover:text-foreground">
+                  {{ t('nav.accessibility') }}
+                </RouterLink>
+              </li>
+              <li>
                 <RouterLink to="/privacy" class="transition-colors hover:text-foreground">
                   {{ t('nav.privacy') }}
                 </RouterLink>
