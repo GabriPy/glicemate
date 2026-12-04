@@ -116,6 +116,9 @@ npm run compose:dev
   educativa su grafico, metriche e limiti.
 - **Sicurezza account** con cambio password e 2FA TOTP (codici di recupero), più pagine
   pubbliche su sicurezza e accessibilità.
+- **Account visualizzatore (caregiver)**: dal link d'invito si crea un account con email
+  bloccata e password, si accede a un elenco delle persone che condividono i dati e si
+  visualizzano in sola lettura, senza poter inserire eventi o dispositivi.
 - **Nessuna libreria di charting** né risorsa esterna; le anteprime sono dati dimostrativi
   etichettati come esempio.
 

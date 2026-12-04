@@ -102,7 +102,7 @@ automaticamente tutti i dati collegati.
 
 | Tabella                      | Contenuto                                                        | Note                                        |
 | ---------------------------- | --------------------------------------------------------------- | ------------------------------------------- |
-| `users`                      | email, username, `password_hash` (Argon2id), displayName, locale, timezone, stato verifica email, contatori lockout, flag/secret 2FA (cifrato), `age_confirmed`, `deleted_at` | **Nessun dato sanitario qui** |
+| `users`                      | email, username, `password_hash` (Argon2id), displayName, **role** (`owner`/`caregiver`), locale, timezone, stato verifica email, contatori lockout, flag/secret 2FA (cifrato), `age_confirmed`, `deleted_at` | **Nessun dato sanitario qui** |
 | `sessions`                   | sessioni server-side: **solo hash SHA-256** del token, userAgent, IP, scadenze e revoca | Il token in chiaro vive solo nel cookie     |
 | `user_settings`              | locale, timezone, unità, tema, **fasce glicemiche** (mg/dL), preferenze notifiche (push/email, cooldown, fascia di silenzio) | 1:1 con utente |
 | `consent_records`            | registro consensi con **versione**, data e IP                    | Prova di quale versione è stata accettata   |
@@ -619,9 +619,11 @@ letture già presenti in `glucose_readings` e non introduce nuove categorie di d
 | `PublicLayout` | [PublicLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/PublicLayout.vue) | landing e pagine pubbliche: header flottante, anchor, footer a colonne |
 | `AuthLayout` | [AuthLayout.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/src/layouts/AuthLayout.vue) | login/registrazione: pannello di marca a sinistra, form a destra |
 
-La navigazione mobile usa una **bottom nav** con quattro voci (Dashboard, Registro,
-Dispositivi, Impostazioni) e rispetta la safe area iOS (`env(safe-area-inset-bottom)`). Il
-router gestisce gli anchor con uno scroll offset per l'header sticky.
+La navigazione mobile usa una **bottom nav** che rispetta la safe area iOS
+(`env(safe-area-inset-bottom)`): cinque voci per l'owner (Dashboard, Giornata, Registro,
+Dispositivi, Impostazioni) e tre per l'account visualizzatore (Persone, Impostazioni,
+Guida). Il router gestisce gli anchor con uno scroll offset per l'header sticky e applica
+il ruolo dell'utente alle rotte (`ownerOnly`).
 
 ### A.3 Grafico glicemico
 
@@ -722,3 +724,25 @@ stimata) e in una barra a segmenti per la distribuzione.
 - I testi di privacy e termini sono stati aggiornati il **4 dicembre 2026** per descrivere
   dati derivati, report, export CSV/PDF e natura informativa (cfr.
   [legal.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/content/legal.ts)).
+
+
+### A.10 Account visualizzatore (caregiver)
+
+- Il link dell'email punta a `/caregiver/accept?token=...`; se non c'è una sessione il
+  router reindirizza a `/caregiver/register?token=...` (layout auth dedicato). Chi ha già
+  un account viene portato ad accettare l'invito con l'account esistente.
+- La pagina di registrazione mostra l'email invitata in sola lettura, una password e una
+  singola dichiarazione età + Termini/Privacy. `POST /auth/register-caregiver` valida il
+  token, crea l'utente con `role = 'caregiver'`, marca l'email come verificata (l'invito
+  prova il controllo dell'indirizzo), registra i consensi Termini/Privacy (non il consenso
+  sanitario) e collega la condivisione. La migrazione `0007` aggiunge `users.role` con
+  default `owner`.
+- Dopo l'accettazione, `/caregiver` elenca le condivisioni ricevute
+  (`GET /sharing/incoming`); ogni scheda apre `/caregiver/:ownerId` in sola lettura. La
+  sidebar e la bottom nav mostrano solo Persone, Impostazioni e Guida; le rotte
+  proprietario hanno `ownerOnly` e reindirizzano il caregiver alla sua home. In
+  Impostazioni sono nascoste fasce, notifiche, condivisione e consenso, perché non
+  riguardano il suo account.
+- `GET /sharing/invite?token=...` espone solo i dati necessari alla pagina di invito
+  (email invitata, nome dell'owner, scadenza, eventuale account esistente) e non richiede
+  autenticazione: il token è il segreto.
