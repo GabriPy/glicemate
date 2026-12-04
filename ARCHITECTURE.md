@@ -45,8 +45,9 @@ mock di Gluroo) e profilo `prod` (Caddy con HTTPS automatico).
 - **Privacy e sicurezza by design** (dati sanitari, GDPR art. 9).
 - **Tutto dockerizzato**: nessun servizio gestito fuori dalla propria infrastruttura.
 - **Nessuna risorsa esterna a runtime**, tranne: **provider glicemico (Gluroo)** dell'utente,
-  **server SMTP** scelto dall'operatore e il **servizio di Web Push del produttore del
-  browser** (Google/Apple/Mozilla, non scelto dall'operatore — vedi §5).
+  **server SMTP** scelto dall'operatore, il **servizio di Web Push del produttore del
+  browser** (Google/Apple/Mozilla, non scelto dall'operatore — vedi §5) e lo **script di
+  analytics self-hosted Umami** (`analytics.ghibiri.it`), servito dalla propria infrastruttura.
 - **i18n it/en fin dall'inizio**.
 - Timestamp sempre in **UTC**; glicemia canonica sempre in **mg/dL**.
 
@@ -268,7 +269,16 @@ L'informativa deve includere una frase di non affiliazione e avvisare che il **t
 concesse potrebbero avere più permessi della sola lettura**, raccomandando credenziali a
 privilegi minimi dove il provider le supporti.
 
-Non sono integrati analytics, tracker, CDN o font esterni di default.
+Non sono integrati tracker pubblicitari, CDN o font esterni.
+
+**Umami (analytics self-hosted).** Le statistiche di utilizzo sono raccolte con **Umami**,
+software di analisi **self-hosted** sull'infrastruttura del Titolare (`analytics.ghibiri.it`).
+Lo script è caricato dal frontend statico ([index.html](file:///c:/Users/02/Desktop/glicemate/apps/web/index.html))
+e non è bloccato dalla CSP: in produzione Helmet applica la CSP **solo alle risposte API**
+(vedi §5.5), mentre il frontend è servito da **Caddy**, che non imposta CSP. Umami **non usa
+cookie** e non raccoglie dati personali né valori clinici: sono registrate solo statistiche
+aggregate e anonime (pagine viste, provenienza, tipo di dispositivo/browser). La base giuridica
+è il **legittimo interesse** (art. 6.1.f GDPR) e non è richiesto un banner di consenso ai cookie.
 
 ---
 
