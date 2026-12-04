@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router';
 import type { Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
+  CalendarDays,
   LayoutDashboard,
   NotebookPen,
   Settings,
@@ -29,6 +30,7 @@ const { t } = useI18n();
 
 const navItems: NavItem[] = [
   { name: 'dashboard', to: '/', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { name: 'day', to: '/day', labelKey: 'nav.day', icon: CalendarDays },
   { name: 'events', to: '/events', labelKey: 'nav.events', icon: NotebookPen },
   { name: 'devices', to: '/devices', labelKey: 'nav.devices', icon: Syringe },
   { name: 'settings', to: '/settings', labelKey: 'nav.settings', icon: Settings },
@@ -164,7 +166,7 @@ function isActive(name: string): boolean {
           v-for="item in navItems"
           :key="item.name"
           :to="item.to"
-          class="flex flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-[0.65rem] font-medium transition-colors"
+          class="flex flex-1 flex-col items-center gap-0.5 rounded-lg px-0.5 py-1.5 text-[0.6rem] font-medium transition-colors"
           :class="isActive(item.name) ? 'text-primary' : 'text-muted-foreground'"
           :aria-current="isActive(item.name) ? 'page' : undefined"
         >

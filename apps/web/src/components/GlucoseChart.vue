@@ -24,6 +24,9 @@ const props = withDefaults(
     unit: GlucoseUnit;
     /** Finestra temporale in ore; se assente usa l'estensione dei dati. */
     windowHours?: number | null;
+    /** Intervallo esplicito (es. una giornata): prevale su windowHours. */
+    domainStart?: string | null;
+    domainEnd?: string | null;
     height?: number;
     events?: ChartEvent[];
     variant?: 'full' | 'spark';
@@ -31,6 +34,8 @@ const props = withDefaults(
   }>(),
   {
     windowHours: 24,
+    domainStart: null,
+    domainEnd: null,
     height: 288,
     events: () => [],
     variant: 'full',
@@ -98,6 +103,11 @@ const sorted = computed(() =>
 const domain = computed<{ start: number; end: number }>(() => {
   const last = sorted.value.at(-1);
   const fallbackEnd = last ? new Date(last.measuredAt).getTime() : nowMs.value;
+  if (props.domainStart && props.domainEnd) {
+    const start = new Date(props.domainStart).getTime();
+    const end = new Date(props.domainEnd).getTime();
+    return { start, end: Math.max(end, start + 60_000) };
+  }
   if (!props.windowHours) {
     const first = sorted.value[0];
     const start = first ? new Date(first.measuredAt).getTime() : fallbackEnd - 86_400_000;
