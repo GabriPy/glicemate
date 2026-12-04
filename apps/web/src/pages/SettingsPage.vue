@@ -6,15 +6,18 @@ import {
   BellOff,
   BellRing,
   Check,
+  Copy,
   Download,
   Eye,
   HeartPulse,
+  KeyRound,
   Loader2,
   Palette,
   RotateCcw,
   Send,
   Share2,
   ShieldCheck,
+  Smartphone,
   Target,
   Trash2,
   TriangleAlert,
@@ -30,6 +33,7 @@ import Checkbox from '@/components/ui/Checkbox.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
+import { authApi } from '@/api/auth';
 import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
 import { sharingApi, type OutgoingShare, type IncomingShare } from '@/api/sharing';
 import { consentApi, type ConsentStatus } from '@/api/consent';
@@ -55,12 +59,138 @@ const SELECT_CLASS =
 
 const sections = [
   { id: 'preferences', labelKey: 'settings.navPreferences', icon: Palette },
+  { id: 'security', labelKey: 'settings.navSecurity', icon: KeyRound },
   { id: 'ranges', labelKey: 'settings.navRanges', icon: Target },
   { id: 'notifications', labelKey: 'settings.navNotifications', icon: BellRing },
   { id: 'sharing', labelKey: 'settings.navSharing', icon: Share2 },
   { id: 'consent', labelKey: 'settings.navConsent', icon: HeartPulse },
   { id: 'account', labelKey: 'settings.navAccount', icon: UserRound },
 ];
+
+// --- Sicurezza account -----------------------------------------------------
+
+const showPasswordForm = ref(false);
+const passwordForm = reactive({ current: '', next: '', confirm: '' });
+const passwordBusy = ref(false);
+const passwordError = ref<string | null>(null);
+const passwordNotice = ref<string | null>(null);
+
+const newPasswordsMatch = computed(
+  () => passwordForm.next.length > 0 && passwordForm.next === passwordForm.confirm,
+);
+
+const canChangePassword = computed(
+  () => passwordForm.current.length > 0 && newPasswordsMatch.value,
+);
+
+const twoFactorEnabled = computed(() => auth.user?.totpEnabled === true);
+const twoFaSetup = ref<{ secret: string; otpauthUrl: string } | null>(null);
+const twoFaCode = ref('');
+const twoFaBusy = ref(false);
+const twoFaError = ref<string | null>(null);
+const twoFaNotice = ref<string | null>(null);
+const recoveryCodes = ref<string[]>([]);
+const showDisable2fa = ref(false);
+const disable2faPassword = ref('');
+const copiedKey = ref<string | null>(null);
+
+function securityError(err: unknown): string {
+  return err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+}
+
+function resetPasswordForm(): void {
+  passwordForm.current = '';
+  passwordForm.next = '';
+  passwordForm.confirm = '';
+}
+
+async function changePassword(): Promise<void> {
+  if (!canChangePassword.value) return;
+  passwordBusy.value = true;
+  passwordError.value = null;
+  passwordNotice.value = null;
+  try {
+    await authApi.changePassword(passwordForm.current, passwordForm.next);
+    resetPasswordForm();
+    showPasswordForm.value = false;
+    passwordNotice.value = t('accountSecurity.passwordChanged');
+  } catch (err) {
+    passwordError.value = securityError(err);
+  } finally {
+    passwordBusy.value = false;
+  }
+}
+
+async function start2fa(): Promise<void> {
+  twoFaBusy.value = true;
+  twoFaError.value = null;
+  twoFaNotice.value = null;
+  try {
+    twoFaSetup.value = await authApi.setup2fa();
+    twoFaCode.value = '';
+  } catch (err) {
+    twoFaError.value = securityError(err);
+  } finally {
+    twoFaBusy.value = false;
+  }
+}
+
+async function confirm2fa(): Promise<void> {
+  if (!twoFaCode.value.trim()) return;
+  twoFaBusy.value = true;
+  twoFaError.value = null;
+  try {
+    const result = await authApi.confirm2fa(twoFaCode.value.trim());
+    recoveryCodes.value = result.recoveryCodes;
+    twoFaSetup.value = null;
+    twoFaCode.value = '';
+    await auth.fetchMe();
+    twoFaNotice.value = t('accountSecurity.enabledNotice');
+  } catch (err) {
+    twoFaError.value = securityError(err);
+  } finally {
+    twoFaBusy.value = false;
+  }
+}
+
+function cancel2faSetup(): void {
+  twoFaSetup.value = null;
+  twoFaCode.value = '';
+}
+
+async function disable2fa(): Promise<void> {
+  if (!disable2faPassword.value) return;
+  twoFaBusy.value = true;
+  twoFaError.value = null;
+  try {
+    await authApi.disable2fa(disable2faPassword.value);
+    showDisable2fa.value = false;
+    disable2faPassword.value = '';
+    recoveryCodes.value = [];
+    await auth.fetchMe();
+    twoFaNotice.value = t('accountSecurity.disabledNotice');
+  } catch (err) {
+    twoFaError.value = securityError(err);
+  } finally {
+    twoFaBusy.value = false;
+  }
+}
+
+async function copyToClipboard(value: string, key: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(value);
+    copiedKey.value = key;
+    window.setTimeout(() => {
+      if (copiedKey.value === key) copiedKey.value = null;
+    }, 2000);
+  } catch {
+    /* clipboard non disponibile */
+  }
+}
+
+function dismissRecoveryCodes(): void {
+  recoveryCodes.value = [];
+}
 
 function scrollToSection(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -526,6 +656,289 @@ const rangeTargetLabel = computed(
                 <option value="dark">{{ t('settings.themeDark') }}</option>
               </select>
             </div>
+          </div>
+        </Card>
+
+        <!-- Sicurezza account -->
+        <Card id="security" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+            >
+              <ShieldCheck class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('accountSecurity.title') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                {{ t('accountSecurity.subtitle') }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="rounded-xl border border-border/70 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
+                >
+                  <KeyRound class="h-4 w-4" />
+                </span>
+                <div>
+                  <p class="text-sm font-semibold">{{ t('accountSecurity.passwordTitle') }}</p>
+                  <p class="mt-0.5 text-xs text-muted-foreground">
+                    {{ t('accountSecurity.passwordHint') }}
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="showPasswordForm = !showPasswordForm"
+              >
+                {{ t('accountSecurity.changePassword') }}
+              </Button>
+            </div>
+
+            <Alert v-if="passwordError" variant="destructive" class="mt-3">
+              {{ passwordError }}
+            </Alert>
+            <Alert v-if="passwordNotice" variant="success" class="mt-3">
+              {{ passwordNotice }}
+            </Alert>
+
+            <form v-if="showPasswordForm" class="mt-4 space-y-3" @submit.prevent="changePassword">
+              <div class="space-y-2">
+                <Label for="currentPassword">{{ t('accountSecurity.currentPassword') }}</Label>
+                <Input
+                  id="currentPassword"
+                  v-model="passwordForm.current"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="space-y-2">
+                  <Label for="newPassword">{{ t('accountSecurity.newPassword') }}</Label>
+                  <Input
+                    id="newPassword"
+                    v-model="passwordForm.next"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                  />
+                </div>
+                <div class="space-y-2">
+                  <Label for="confirmNewPassword">
+                    {{ t('accountSecurity.confirmNewPassword') }}
+                  </Label>
+                  <Input
+                    id="confirmNewPassword"
+                    v-model="passwordForm.confirm"
+                    type="password"
+                    autocomplete="new-password"
+                    required
+                  />
+                </div>
+              </div>
+              <p v-if="passwordForm.next && !newPasswordsMatch" class="text-xs text-destructive">
+                {{ t('auth.passwordsMismatch') }}
+              </p>
+              <p v-else class="text-xs text-muted-foreground">{{ t('auth.passwordHint') }}</p>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  type="submit"
+                  size="sm"
+                  :loading="passwordBusy"
+                  :disabled="!canChangePassword"
+                >
+                  {{ t('accountSecurity.updatePassword') }}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  @click="showPasswordForm = false; resetPasswordForm()"
+                >
+                  {{ t('common.cancel') }}
+                </Button>
+              </div>
+            </form>
+          </div>
+
+          <!-- 2FA -->
+          <div class="rounded-xl border border-border/70 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
+                >
+                  <Smartphone class="h-4 w-4" />
+                </span>
+                <div>
+                  <p class="text-sm font-semibold">{{ t('accountSecurity.twoFactor') }}</p>
+                  <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-muted-foreground">
+                    {{ t('accountSecurity.twoFactorHint') }}
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2">
+                <Badge :variant="twoFactorEnabled ? 'success' : 'neutral'" dot>
+                  {{ twoFactorEnabled ? t('accountSecurity.enabled') : t('accountSecurity.disabled') }}
+                </Badge>
+                <Button
+                  v-if="!twoFactorEnabled && !twoFaSetup"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  :loading="twoFaBusy"
+                  @click="start2fa"
+                >
+                  {{ t('accountSecurity.enable') }}
+                </Button>
+                <Button
+                  v-if="twoFactorEnabled && !showDisable2fa"
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="showDisable2fa = true"
+                >
+                  {{ t('accountSecurity.disable') }}
+                </Button>
+              </div>
+            </div>
+
+            <Alert v-if="twoFaError" variant="destructive" class="mt-3">{{ twoFaError }}</Alert>
+            <Alert v-if="twoFaNotice" variant="success" class="mt-3">{{ twoFaNotice }}</Alert>
+
+            <div
+              v-if="twoFaSetup"
+              class="mt-4 space-y-3 rounded-xl border border-border/70 bg-surface-muted/40 p-4"
+            >
+              <p class="text-xs leading-relaxed text-muted-foreground">
+                {{ t('accountSecurity.setupHint') }}
+              </p>
+              <div class="flex flex-wrap items-center gap-2">
+                <code class="min-w-0 flex-1 break-all rounded-lg border border-border/70 bg-surface px-3 py-2 font-mono text-xs">
+                  {{ twoFaSetup.secret }}
+                </code>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  :aria-label="t('accountSecurity.copy')"
+                  :title="t('accountSecurity.copy')"
+                  @click="copyToClipboard(twoFaSetup.secret, 'secret')"
+                >
+                  <Check v-if="copiedKey === 'secret'" class="h-4 w-4 text-glucose-inRange" />
+                  <Copy v-else class="h-4 w-4" />
+                </Button>
+              </div>
+              <a
+                :href="twoFaSetup.otpauthUrl"
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+              >
+                {{ t('accountSecurity.openAuthenticator') }}
+              </a>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <Input
+                  v-model="twoFaCode"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  :placeholder="t('accountSecurity.codePlaceholder')"
+                  class="flex-1"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  :loading="twoFaBusy"
+                  :disabled="!twoFaCode.trim()"
+                  @click="confirm2fa"
+                >
+                  {{ t('accountSecurity.confirm') }}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" @click="cancel2faSetup">
+                  {{ t('common.cancel') }}
+                </Button>
+              </div>
+            </div>
+
+            <div
+              v-if="recoveryCodes.length"
+              class="mt-4 space-y-3 rounded-xl border border-glucose-high/30 bg-glucose-high/[0.06] p-4"
+            >
+              <div>
+                <p class="text-sm font-semibold">{{ t('accountSecurity.recoveryTitle') }}</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {{ t('accountSecurity.recoveryHint') }}
+                </p>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <code
+                  v-for="code in recoveryCodes"
+                  :key="code"
+                  class="rounded-lg border border-border/70 bg-surface px-2 py-1.5 text-center font-mono text-xs"
+                >
+                  {{ code }}
+                </code>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="copyToClipboard(recoveryCodes.join('\n'), 'recovery')"
+                >
+                  <Check v-if="copiedKey === 'recovery'" class="h-4 w-4 text-glucose-inRange" />
+                  <Copy v-else class="h-4 w-4" />
+                  {{ copiedKey === 'recovery' ? t('accountSecurity.copied') : t('accountSecurity.copyAll') }}
+                </Button>
+                <Button type="button" size="sm" @click="dismissRecoveryCodes">
+                  {{ t('accountSecurity.saved') }}
+                </Button>
+              </div>
+            </div>
+
+            <form
+              v-if="showDisable2fa"
+              class="mt-4 space-y-3 rounded-xl border border-destructive/30 bg-destructive/[0.04] p-4"
+              @submit.prevent="disable2fa"
+            >
+              <p class="text-xs leading-relaxed text-muted-foreground">
+                {{ t('accountSecurity.disableHint') }}
+              </p>
+              <div class="space-y-2">
+                <Label for="disable2faPassword">{{ t('common.password') }}</Label>
+                <Input
+                  id="disable2faPassword"
+                  v-model="disable2faPassword"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <Button
+                  type="submit"
+                  variant="destructive"
+                  size="sm"
+                  :loading="twoFaBusy"
+                  :disabled="!disable2faPassword"
+                >
+                  {{ t('accountSecurity.disableConfirm') }}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  @click="showDisable2fa = false; disable2faPassword = ''"
+                >
+                  {{ t('common.cancel') }}
+                </Button>
+              </div>
+            </form>
           </div>
         </Card>
 

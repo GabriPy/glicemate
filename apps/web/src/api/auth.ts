@@ -64,6 +64,29 @@ export const authApi = {
       body: { token, password },
     }),
 
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiRequest<{ ok: true }>('/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword },
+    }),
+
+  setup2fa: () =>
+    apiRequest<{ secret: string; otpauthUrl: string }>('/auth/2fa/setup', {
+      method: 'POST',
+    }),
+
+  confirm2fa: (code: string) =>
+    apiRequest<{ recoveryCodes: string[] }>('/auth/2fa/confirm', {
+      method: 'POST',
+      body: { code },
+    }),
+
+  disable2fa: (password: string) =>
+    apiRequest<{ ok: true }>('/auth/2fa/disable', {
+      method: 'POST',
+      body: { password },
+    }),
+
   deleteAccount: (password: string) =>
     apiRequest<{ ok: true }>('/auth/account', {
       method: 'DELETE',
