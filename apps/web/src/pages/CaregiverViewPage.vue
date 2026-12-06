@@ -5,14 +5,12 @@ import { useRoute, useRouter } from 'vue-router';
 import {
   Activity,
   ArrowLeft,
-  Droplet,
   Eye,
   Gauge,
   LineChart,
   Loader2,
   Target,
   TrendingUp,
-  Utensils,
 } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -36,6 +34,7 @@ import {
 } from '@/lib/glucose';
 import { computeGlucoseStats } from '@/lib/glucoseStats';
 import { formatClock, formatRelative } from '@/lib/format';
+import EventBadge from '@/components/EventBadge.vue';
 import type { ChartEvent } from '@/lib/chart';
 
 const { t, locale } = useI18n();
@@ -69,14 +68,27 @@ const chartEvents = computed<ChartEvent[]>(() =>
     id: `${item.type}-${item.id}`,
     type: item.type,
     at: item.at,
+    kind: item.kind,
     label:
       item.type === 'insulin'
-        ? `${item.units ?? 0} U`
+        ? `${item.units ?? 0} U · ${t(item.kind === 'basal' ? 'events.kind_basal' : 'events.kind_bolus')}`
         : item.type === 'carbs'
           ? `${item.grams ?? 0} g`
           : (item.text ?? ''),
   })),
 );
+
+const legendBolus: ChartEvent = { id: 'legend-bolus', type: 'insulin', at: '', kind: 'bolus' };
+const legendBasal: ChartEvent = { id: 'legend-basal', type: 'insulin', at: '', kind: 'basal' };
+const legendCarbs: ChartEvent = { id: 'legend-carbs', type: 'carbs', at: '' };
+
+const hasBolus = computed(() =>
+  chartEvents.value.some((event) => event.type === 'insulin' && event.kind !== 'basal'),
+);
+const hasBasal = computed(() =>
+  chartEvents.value.some((event) => event.type === 'insulin' && event.kind === 'basal'),
+);
+const hasCarbs = computed(() => chartEvents.value.some((event) => event.type === 'carbs'));
 
 const latestRelative = computed(() =>
   latest.value ? formatRelative(latest.value.reading.measuredAt, locale.value) : '',
@@ -218,20 +230,16 @@ onMounted(async () => {
               <span class="h-0.5 w-4 rounded-full bg-glucose-inRange" />
               {{ t('chart.target') }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground"
-              >
-                <Droplet class="h-3 w-3" />
-              </span>
-              {{ t('events.tab_insulin') }}
+            <span v-if="hasBolus" class="inline-flex items-center gap-1.5">
+              <EventBadge :events="[legendBolus]" size="sm" />
+              {{ t('events.kind_bolus') }}
             </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span
-                class="inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-foreground"
-              >
-                <Utensils class="h-3 w-3" />
-              </span>
+            <span v-if="hasBasal" class="inline-flex items-center gap-1.5">
+              <EventBadge :events="[legendBasal]" size="sm" />
+              {{ t('events.kind_basal') }}
+            </span>
+            <span v-if="hasCarbs" class="inline-flex items-center gap-1.5">
+              <EventBadge :events="[legendCarbs]" size="sm" />
               {{ t('events.tab_carbs') }}
             </span>
           </div>

@@ -4,4 +4,6 @@ export interface ChartEvent {
   type: 'insulin' | 'carbs' | 'note';
   at: string;
   label?: string;
+  /** Per l'insulina: bolus, basal, correction, other. */
+  kind?: string;
 }

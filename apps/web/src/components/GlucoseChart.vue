@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Droplet, FileText, Utensils } from 'lucide-vue-next';
+import EventBadge from '@/components/EventBadge.vue';
 import type { Reading } from '@/api/glucose';
 import type { GlucoseRanges } from '@/api/settings';
 import {
@@ -346,6 +346,8 @@ interface EventMarker {
 }
 
 const EVENT_CLUSTER_MS = 15 * 60_000;
+const EVENT_CLUSTER_MAX_SPAN_MS = 4 * 60 * 60_000;
+const EVENT_CLUSTER_MAX_GAP_PX = 26;
 
 const eventMarkers = computed<EventMarker[]>(() => {
   if (!hasEvents.value) return [];
@@ -355,16 +357,40 @@ const eventMarkers = computed<EventMarker[]>(() => {
     .filter(({ time }) => time >= domain.value.start && time <= domain.value.end)
     .sort((a, b) => a.time - b.time);
 
-  const clusters: { at: string; events: ChartEvent[] }[] = [];
+  interface Cluster {
+    at: string;
+    events: ChartEvent[];
+    firstTime: number;
+    lastTime: number;
+    lastX: number;
+  }
+
+  const clusters: Cluster[] = [];
   for (const item of items) {
+    const x = xFor(item.time);
     const last = clusters.at(-1);
-    const lastTime = last ? new Date(last.at).getTime() : Number.NEGATIVE_INFINITY;
-    if (last && item.time - lastTime <= EVENT_CLUSTER_MS) {
-      last.events.push(item.event);
-      last.at = item.event.at;
-    } else {
-      clusters.push({ at: item.event.at, events: [item.event] });
+    if (last) {
+      const withinSpan = item.time - last.firstTime <= EVENT_CLUSTER_MAX_SPAN_MS;
+      const sameTime = item.time - last.lastTime <= EVENT_CLUSTER_MS;
+      const wouldOverlap =
+        withinSpan && Math.abs(x - last.lastX) < EVENT_CLUSTER_MAX_GAP_PX;
+
+      if (withinSpan && (sameTime || wouldOverlap)) {
+        last.events.push(item.event);
+        last.at = item.event.at;
+        last.lastTime = item.time;
+        last.lastX = x;
+        continue;
+      }
     }
+
+    clusters.push({
+      at: item.event.at,
+      events: [item.event],
+      firstTime: item.time,
+      lastTime: item.time,
+      lastX: x,
+    });
   }
 
   return clusters.map((cluster) => {
@@ -380,29 +406,7 @@ function markerTitle(marker: EventMarker): string {
     .join(' | ');
 }
 
-function firstEvent(marker: EventMarker): ChartEvent {
-  return marker.events[0]!;
-}
-
 const eventLaneY = computed(() => props.height - 22);
-
-const EVENT_STYLE: Record<ChartEvent['type'], string> = {
-  insulin: 'border-surface bg-primary text-primary-foreground',
-  carbs: 'border-surface bg-accent text-accent-foreground',
-  note: 'border-border bg-surface-muted text-muted-foreground',
-};
-
-const EVENT_CHIP: Record<ChartEvent['type'], string> = {
-  insulin: 'bg-primary text-primary-foreground',
-  carbs: 'bg-accent text-accent-foreground',
-  note: 'border border-border bg-surface-muted text-muted-foreground',
-};
-
-function eventIcon(type: ChartEvent['type']) {
-  if (type === 'insulin') return Droplet;
-  if (type === 'carbs') return Utensils;
-  return FileText;
-}
 
 const hovered = computed<Point | null>(() => {
   if (hoveredIndex.value === null) return null;
@@ -647,7 +651,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       </g>
     </svg>
 
-    <!-- Eventi: bollini con icona; eventi ravvicinati raggruppati in una pill -->
+    <!-- Eventi: un unico badge, diviso a metà se gli eventi sono ravvicinati -->
     <div
       v-for="(marker, index) in eventMarkers"
       :key="`event-badge-${index}`"
@@ -655,32 +659,7 @@ const bandLabel = (band: GlucoseBand): string => t(`glucose.${bandLabelKey(band)
       :style="{ left: `${marker.x}px`, top: `${eventLaneY}px` }"
       :title="markerTitle(marker)"
     >
-      <span
-        v-if="marker.events.length === 1"
-        class="flex h-6 w-6 items-center justify-center rounded-full border-2 shadow-sm"
-        :class="EVENT_STYLE[firstEvent(marker).type]"
-      >
-        <component :is="eventIcon(firstEvent(marker).type)" class="h-3.5 w-3.5" />
-      </span>
-      <span
-        v-else
-        class="flex items-center gap-0.5 rounded-full border-2 border-surface bg-surface px-1 py-0.5 shadow-sm"
-      >
-        <span
-          v-for="(event, eventIndex) in marker.events.slice(0, 3)"
-          :key="eventIndex"
-          class="inline-flex h-4 w-4 items-center justify-center rounded-full"
-          :class="EVENT_CHIP[event.type]"
-        >
-          <component :is="eventIcon(event.type)" class="h-2.5 w-2.5" />
-        </span>
-        <span
-          v-if="marker.events.length > 3"
-          class="px-0.5 text-[0.6rem] font-semibold text-muted-foreground"
-        >
-          +{{ marker.events.length - 3 }}
-        </span>
-      </span>
+      <EventBadge :events="marker.events" />
     </div>
 
     <div
