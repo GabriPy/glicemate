@@ -46,6 +46,13 @@ const lastReadingLabel = computed(() =>
     ? formatRelative(quality.value.lastReadingAt, locale.value)
     : t('glucose.never'),
 );
+
+const intervalLabel = computed(() => {
+  const value = quality.value.intervalMinutes;
+  return Number.isInteger(value)
+    ? String(value)
+    : value.toLocaleString(locale.value, { maximumFractionDigits: 1 });
+});
 </script>
 
 <template>
@@ -93,6 +100,9 @@ const lastReadingLabel = computed(() =>
         <dd class="num mt-1 font-medium">
           {{ t('quality.readings', { count: quality.count, expected: quality.expected }) }}
         </dd>
+        <p class="mt-0.5 text-[0.65rem] text-muted-foreground">
+          {{ t('quality.readingsHint', { minutes: intervalLabel }) }}
+        </p>
       </div>
       <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-3">
         <dt class="flex items-center gap-1.5 text-muted-foreground">

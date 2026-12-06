@@ -634,12 +634,14 @@ Il componente [GlucoseChart.vue](file:///c:/Users/02/Desktop/glicemate/apps/web/
   `variant` (`full` | `spark`), `interactive`.
 - **Rendering**: bande cliniche colorate (target, bassa, alta, molto bassa/alta) e **linea
   colorata per fascia** — verde nel target, ambra fuori target, rossa per i valori molto
-  fuori — con area a gradiente e **senza pallini** sulle singole letture. Gli eventi
-  (insulina bolo, insulina basale, carboidrati, note) sono **bollini circolari con icona**
-  in una lane sotto l'asse del tempo: il bolo usa una goccia piena nel blu primario, la
-  basale una siringa su fondo blu tenue. Gli eventi entro **15 minuti** diventano un unico
-  badge diviso a metà (es. cibo + bolo) con il dettaglio nel tooltip. Assi con etichette
-  localizzate e tooltip al passaggio del puntatore.
+  fuori — con area a gradiente e **senza pallini** sulle singole letture. Il cambio di
+  colore avviene esattamente sulla soglia, interpolando il punto di attraversamento. Gli
+  eventi (insulina bolo, insulina basale, carboidrati, note) sono **bollini circolari con
+  icona** in una lane sotto l'asse del tempo: il bolo usa una goccia piena nel blu
+  primario, la basale una siringa su fondo blu tenue. Gli eventi entro **15 minuti** o che
+  si sovrapporrebbero visivamente diventano un unico badge diviso a metà (es. cibo + bolo)
+  con il dettaglio nel tooltip. Assi con etichette localizzate e tooltip al passaggio del
+  puntatore.
 - **Continuità**: se due letture distano più di **20 minuti** la linea viene interrotta,
   così un buco nei dati non viene interpolato in modo ingannevole.
 - **Responsive**: `ResizeObserver` misura il contenitore e ridisegna le coordinate in pixel
@@ -696,7 +698,9 @@ stimata) e in una barra a segmenti per la distribuzione.
   (`domainStart`/`domainEnd` espliciti), eventi, dispositivi attivi e riepilogo. Carica
   letture e timeline con `from`/`to` sulla giornata locale, più dispositivi e impostazioni;
   il grafico usa la stessa logica delle fasce e degli eventi della dashboard. La card
-  **Qualità del dato** calcola copertura, interruzioni e freschezza nel browser
+  **Qualità del dato** calcola copertura, interruzioni e freschezza nel browser; le
+  letture attese usano l'**intervallo tipico osservato** (mediana, 1–15 min), non un
+  fisso di 5 minuti
   ([dataQuality.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/lib/dataQuality.ts)).
 - **`/report` — Report**: intervalli 7/14/30 giorni. Le letture sono recuperate a blocchi di
   6 giorni (limite API 2016 per richiesta) e deduplicate; il report mostra statistiche CGM,

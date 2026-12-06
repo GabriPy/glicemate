@@ -1139,18 +1139,18 @@ const rangeTargetLabel = computed(
 
             <div class="space-y-2">
               <Label>{{ t('notifications.quietHours') }}</Label>
-              <div class="flex items-center gap-2">
-                <div class="flex-1 space-y-1">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div class="min-w-0 space-y-1">
                   <span class="text-[0.6875rem] text-muted-foreground">
                     {{ t('notifications.quietFrom') }}
                   </span>
-                  <Input v-model="notif.quietHoursStart" type="time" />
+                  <Input v-model="notif.quietHoursStart" type="time" class="w-full min-w-0" />
                 </div>
-                <div class="flex-1 space-y-1">
+                <div class="min-w-0 space-y-1">
                   <span class="text-[0.6875rem] text-muted-foreground">
                     {{ t('notifications.quietTo') }}
                   </span>
-                  <Input v-model="notif.quietHoursEnd" type="time" />
+                  <Input v-model="notif.quietHoursEnd" type="time" class="w-full min-w-0" />
                 </div>
               </div>
               <p class="text-xs text-muted-foreground">{{ t('notifications.quietHoursHint') }}</p>

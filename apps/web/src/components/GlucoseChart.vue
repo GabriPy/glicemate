@@ -231,19 +231,6 @@ const BAND_COLOR: Record<GlucoseBand, string> = {
   very_high: 'hsl(var(--glucose-very-high))',
 };
 
-const BAND_SEVERITY: Record<GlucoseBand, number> = {
-  in_range: 0,
-  low: 1,
-  high: 1,
-  very_low: 2,
-  very_high: 2,
-};
-
-/** Colore del tratto: prevale la fascia più severa tra i due estremi. */
-function segmentBand(from: GlucoseBand, to: GlucoseBand): GlucoseBand {
-  return BAND_SEVERITY[from] >= BAND_SEVERITY[to] ? from : to;
-}
-
 /** Singolo tratto di curva (stessa smussatura della linea completa). */
 function segmentCurve(list: Point[], index: number): string {
   const p0 = list[index - 1] ?? list[index]!;
@@ -266,15 +253,65 @@ interface ColoredLine {
 
 const lineSegments = computed<ColoredLine[]>(() => {
   const result: ColoredLine[] = [];
+  const thresholds = [
+    props.ranges.veryLow,
+    props.ranges.low,
+    props.ranges.high,
+    props.ranges.veryHigh,
+  ];
+
   segments.value.forEach((segment, segmentIndex) => {
     for (let index = 0; index < segment.length - 1; index += 1) {
       const from = segment[index]!;
       const to = segment[index + 1]!;
-      result.push({
-        key: `${segmentIndex}-${index}`,
-        d: segmentCurve(segment, index),
-        color: BAND_COLOR[segmentBand(from.band, to.band)],
-      });
+      const fromBand = from.band;
+      const toBand = to.band;
+
+      // Stessa fascia: manteniamo la curva smussata originale.
+      if (fromBand === toBand) {
+        result.push({
+          key: `${segmentIndex}-${index}`,
+          d: segmentCurve(segment, index),
+          color: BAND_COLOR[fromBand],
+        });
+        continue;
+      }
+
+      // Cambio fascia: spezziamo il tratto esattamente sulla soglia, così il
+      // colore non anticipa il superamento del limite.
+      const crossings = thresholds
+        .filter(
+          (threshold) =>
+            (threshold > from.value && threshold < to.value) ||
+            (threshold < from.value && threshold > to.value),
+        )
+        .map((threshold) => ({
+          ratio: (threshold - from.value) / (to.value - from.value),
+          value: threshold,
+        }))
+        .filter((crossing) => crossing.ratio > 0 && crossing.ratio < 1)
+        .sort((a, b) => a.ratio - b.ratio);
+
+      const nodes = [
+        { x: from.x, y: from.y, value: from.value },
+        ...crossings.map((crossing) => ({
+          x: from.x + (to.x - from.x) * crossing.ratio,
+          y: yFor(crossing.value),
+          value: crossing.value,
+        })),
+        { x: to.x, y: to.y, value: to.value },
+      ];
+
+      for (let nodeIndex = 0; nodeIndex < nodes.length - 1; nodeIndex += 1) {
+        const start = nodes[nodeIndex]!;
+        const end = nodes[nodeIndex + 1]!;
+        const midValue = (start.value + end.value) / 2;
+        result.push({
+          key: `${segmentIndex}-${index}-${nodeIndex}`,
+          d: `M ${start.x} ${start.y} L ${end.x} ${end.y}`,
+          color: BAND_COLOR[classifyGlucose(midValue, props.ranges)],
+        });
+      }
     }
   });
   return result;

@@ -3,8 +3,10 @@ import type { Reading } from '@/api/glucose';
 export interface DataQuality {
   /** Letture effettivamente presenti nell'intervallo. */
   count: number;
-  /** Letture attese ipotizzando un intervallo di 5 minuti. */
+  /** Letture attese in base all'intervallo tipico osservato. */
   expected: number;
+  /** Intervallo tipico tra due letture, in minuti. */
+  intervalMinutes: number;
   /** Percentuale di copertura (0-100). */
   coverage: number;
   /** Interruzioni superiori alla soglia (default 20 minuti). */
@@ -33,9 +35,24 @@ export function computeDataQuality(
     .sort((a, b) => a - b);
 
   const spanMinutes = Math.max(0, (windowEnd - windowStart) / 60_000);
+
+  // Il sensore puo' pubblicare ogni 1, 5 o 15 minuti. Usare un intervallo
+  // fisso di 5 minuti falsava la copertura (es. 113 letture su 27 "attese").
+  const intervals: number[] = [];
+  for (let index = 1; index < times.length; index += 1) {
+    const gap = (times[index]! - times[index - 1]!) / 60_000;
+    if (gap > 0 && gap <= GAP_THRESHOLD_MINUTES) intervals.push(gap);
+  }
+  intervals.sort((a, b) => a - b);
+
+  const medianInterval = intervals.length
+    ? intervals[Math.floor(intervals.length / 2)]!
+    : DEFAULT_INTERVAL_MINUTES;
+  const intervalMinutes = Math.min(15, Math.max(1, medianInterval));
+
   const expected = Math.max(
     1,
-    Math.floor(spanMinutes / DEFAULT_INTERVAL_MINUTES) + 1,
+    Math.floor(spanMinutes / intervalMinutes) + 1,
   );
 
   let gaps = 0;
@@ -56,6 +73,7 @@ export function computeDataQuality(
   return {
     count: times.length,
     expected,
+    intervalMinutes,
     coverage: Math.min(100, Math.round((times.length / expected) * 100)),
     gaps,
     longestGapMinutes: Math.round(longestGapMinutes),

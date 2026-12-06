@@ -249,6 +249,39 @@ const bandPercents = computed(() => {
   };
 });
 
+const bandLegend = computed(() => [
+  {
+    key: 'veryLow',
+    labelKey: 'glucose.bandVeryLow',
+    color: 'bg-glucose-veryLow',
+    value: bandPercents.value.veryLow,
+  },
+  {
+    key: 'low',
+    labelKey: 'glucose.bandLow',
+    color: 'bg-glucose-low',
+    value: bandPercents.value.low,
+  },
+  {
+    key: 'inRange',
+    labelKey: 'glucose.bandInRange',
+    color: 'bg-glucose-inRange',
+    value: bandPercents.value.inRange,
+  },
+  {
+    key: 'high',
+    labelKey: 'glucose.bandHigh',
+    color: 'bg-glucose-high',
+    value: bandPercents.value.high,
+  },
+  {
+    key: 'veryHigh',
+    labelKey: 'glucose.bandVeryHigh',
+    color: 'bg-glucose-veryHigh',
+    value: bandPercents.value.veryHigh,
+  },
+]);
+
 const quickActions = [
   {
     to: '/events?type=insulin',
@@ -900,40 +933,33 @@ async function disconnect(): Promise<void> {
             <p v-if="insight" class="mt-3 text-sm leading-relaxed text-muted-foreground">
               {{ insight.text }}
             </p>
-            <div class="mt-4 flex h-2.5 overflow-hidden rounded-full bg-surface-muted">
+            <div
+              class="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface-muted p-0.5"
+              role="img"
+              :aria-label="t('stats.timeInRange')"
+            >
               <span
-                class="h-full bg-glucose-veryLow transition-all duration-700"
-                :style="{ width: `${bandPercents.veryLow}%` }"
-              />
-              <span
-                class="h-full bg-glucose-low transition-all duration-700"
-                :style="{ width: `${bandPercents.low}%` }"
-              />
-              <span
-                class="h-full bg-glucose-inRange transition-all duration-700"
-                :style="{ width: `${bandPercents.inRange}%` }"
-              />
-              <span
-                class="h-full bg-glucose-high transition-all duration-700"
-                :style="{ width: `${bandPercents.high}%` }"
-              />
-              <span
-                class="h-full bg-glucose-veryHigh transition-all duration-700"
-                :style="{ width: `${bandPercents.veryHigh}%` }"
+                v-for="band in bandLegend"
+                :key="band.key"
+                class="h-full rounded-full transition-all duration-700"
+                :class="band.color"
+                :style="{ width: `${band.value}%` }"
+                :title="`${t(band.labelKey)}: ${percentLabel(band.value)}`"
               />
             </div>
-            <div class="mt-3 flex flex-wrap justify-between gap-2 text-[0.6875rem] text-muted-foreground">
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2 w-2 rounded-full bg-glucose-inRange" />
-                {{ percentLabel(stats.timeInRange) }} {{ t('stats.timeInRange').toLowerCase() }}
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2 w-2 rounded-full bg-glucose-low" />
-                {{ percentLabel(stats.lowPercent) }} {{ t('glucose.bandLow').toLowerCase() }}
-              </span>
-              <span class="inline-flex items-center gap-1.5">
-                <span class="h-2 w-2 rounded-full bg-glucose-high" />
-                {{ percentLabel(stats.highPercent) }} {{ t('glucose.bandHigh').toLowerCase() }}
+            <div
+              class="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 text-[0.6875rem] text-muted-foreground"
+            >
+              <span
+                v-for="band in bandLegend"
+                :key="`legend-${band.key}`"
+                class="inline-flex items-center gap-1.5"
+              >
+                <span class="h-2 w-2 rounded-full" :class="band.color" />
+                {{ t(band.labelKey) }}
+                <span class="num font-medium text-foreground/80">
+                  {{ percentLabel(band.value) }}
+                </span>
               </span>
             </div>
           </Card>

@@ -233,11 +233,16 @@ async function remove(device: Device): Promise<void> {
               "
             />
           </div>
-          <div class="space-y-2">
+          <div class="min-w-0 space-y-2">
             <Label for="startedAt">
               {{ tab === 'sensor' ? t('devices.appliedAt') : t('devices.openedAt') }}
             </Label>
-            <Input id="startedAt" v-model="startedAtLocal" type="datetime-local" />
+            <Input
+              id="startedAt"
+              v-model="startedAtLocal"
+              type="datetime-local"
+              class="w-full max-w-full min-w-0"
+            />
           </div>
           <div class="space-y-2">
             <Label for="duration">{{ t('devices.durationDays') }}</Label>
