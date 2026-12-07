@@ -89,6 +89,7 @@ npm run compose:dev
 | `npm run compose:down`| Ferma lo stack                                     |
 | `npm run check:i18n`  | Verifica la parità delle chiavi IT/EN              |
 | `npm run smoke`       | Smoke test di un'API deployata                     |
+| `npm audit --omit=dev` | Controlla le vulnerabilità delle dipendenze runtime |
 
 ### Versione e deploy web
 
@@ -137,8 +138,8 @@ Dopo il deploy, verifica l'API e le route caregiver:
 npm run smoke -- https://glicemate.it
 ```
 
-La CI GitHub Actions esegue typecheck, test unitari API, parità i18n, build API e build web
-su ogni push e pull request.
+La CI GitHub Actions esegue typecheck, test unitari API, parità i18n, audit delle dipendenze
+runtime, build API e build web su ogni push e pull request.
 
 ---
 
@@ -151,6 +152,9 @@ su ogni push e pull request.
 - Credenziali di terze parti cifrate a riposo con **AES-256-GCM**.
 - Password con **Argon2id**; **audit log** e **registro dei consensi**.
 - Intestazioni di sicurezza tramite Helmet (CSP in produzione) e Caddy.
+- **Audit delle dipendenze runtime in CI** (`npm audit --omit=dev --audit-level=high`);
+  gli advisory residui riguardano solo tooling di sviluppo e sono tracciati in
+  [SECURITY.md](./SECURITY.md).
 
 ---
 

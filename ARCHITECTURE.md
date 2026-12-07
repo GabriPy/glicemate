@@ -243,6 +243,18 @@ essere scritti nel database, con una **busta versionata** gestita da
 - Le **credenziali Gluroo** sono cifrate a riposo e **mai scritte nei log** (token Bearer
   e header `api-secret`; assenza di logging dei segreti nei flussi Gluroo).
 
+### 4.5 Dipendenze e supply chain
+
+- Versioni allineate: **Drizzle ORM 0.45**, **Drizzle Kit 0.31**, **Zod 4.6**,
+  **Nodemailer 10**, **Vitest 5**, **vue-tsc 3**; il lockfile è committato e il deploy
+  usa `npm ci`.
+- La CI esegue `npm audit --omit=dev --audit-level=high`: le vulnerabilità high/critical
+  nelle dipendenze di **runtime** bloccano la pipeline.
+- Restano advisory **moderate** solo nel tooling di sviluppo (`drizzle-kit` e la toolchain
+  PWA `workbox-build`/`glob`/`minimatch`); non sono inclusi nell'immagine API di produzione
+  e non espongono rotte applicative. Sono tracciati in [SECURITY.md](./SECURITY.md).
+- Gli upgrade major sono commit dedicati con typecheck, test, build e smoke test.
+
 ---
 
 ## 5. Terze parti e trasferimenti
