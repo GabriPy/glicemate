@@ -69,6 +69,7 @@ export const userSettings = pgTable('user_settings', {
   quietHoursStart: text('quiet_hours_start'),
   quietHoursEnd: text('quiet_hours_end'),
   lastAlertSentAt: timestamp('last_alert_sent_at', { withTimezone: true }),
+  alertsSnoozedUntil: timestamp('alerts_snoozed_until', { withTimezone: true }),
 
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

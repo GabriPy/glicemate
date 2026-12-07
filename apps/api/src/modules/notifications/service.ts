@@ -1,6 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
+  alertLogs,
   pushSubscriptions,
   userSettings,
   users,
@@ -20,6 +21,7 @@ export interface NotificationPreferences {
   alertCooldownMinutes: number;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
+  snoozedUntil: Date | null;
 }
 
 async function ensureSettings(userId: string) {
@@ -43,6 +45,7 @@ export async function getPreferences(
     alertCooldownMinutes: s.alertCooldownMinutes,
     quietHoursStart: s.quietHoursStart,
     quietHoursEnd: s.quietHoursEnd,
+    snoozedUntil: s.alertsSnoozedUntil,
   };
 }
 
@@ -162,6 +165,7 @@ export async function sendPushToUser(
  */
 export async function dispatchGlucoseAlert(
   userId: string,
+  kind = 'glucose_alert',
 ): Promise<{ push: number; email: boolean }> {
   const prefs = await getPreferences(userId);
   const userRows = await db
@@ -198,7 +202,64 @@ export async function dispatchGlucoseAlert(
     }
   }
 
+  await db
+    .insert(alertLogs)
+    .values({ userId, kind, pushSent: push, emailSent: email });
+
   return { push, email };
+}
+
+export interface AlertHistoryItem {
+  id: string;
+  kind: string;
+  pushSent: number;
+  emailSent: boolean;
+  createdAt: Date;
+}
+
+/** Ultimi avvisi inviati (o tentati), senza dati sanitari. */
+export async function listAlertHistory(
+  userId: string,
+  limit = 20,
+): Promise<AlertHistoryItem[]> {
+  return db
+    .select({
+      id: alertLogs.id,
+      kind: alertLogs.kind,
+      pushSent: alertLogs.pushSent,
+      emailSent: alertLogs.emailSent,
+      createdAt: alertLogs.createdAt,
+    })
+    .from(alertLogs)
+    .where(eq(alertLogs.userId, userId))
+    .orderBy(desc(alertLogs.createdAt))
+    .limit(limit);
+}
+
+export function isSnoozed(now: Date, until: Date | null): boolean {
+  return until !== null && until.getTime() > now.getTime();
+}
+
+/** Sospende gli avvisi per N minuti (1-1440). */
+export async function snoozeAlerts(
+  userId: string,
+  minutes: number,
+): Promise<NotificationPreferences> {
+  await ensureSettings(userId);
+  await db
+    .update(userSettings)
+    .set({ alertsSnoozedUntil: new Date(Date.now() + minutes * 60_000) })
+    .where(eq(userSettings.userId, userId));
+  return getPreferences(userId);
+}
+
+export async function clearSnooze(userId: string): Promise<NotificationPreferences> {
+  await ensureSettings(userId);
+  await db
+    .update(userSettings)
+    .set({ alertsSnoozedUntil: null })
+    .where(eq(userSettings.userId, userId));
+  return getPreferences(userId);
 }
 
 /** Marca l'invio di un avviso (per il cooldown). */

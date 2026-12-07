@@ -4,14 +4,18 @@ import { getVapidPublicKey, isPushConfigured } from '../../services/push/index.j
 import {
   deleteSubscriptionSchema,
   pushSubscriptionSchema,
+  snoozeSchema,
   updateNotificationsSchema,
 } from './schemas.js';
 import {
+  clearSnooze,
   countSubscriptions,
   deleteSubscription,
   dispatchGlucoseAlert,
   getPreferences,
+  listAlertHistory,
   saveSubscription,
+  snoozeAlerts,
   updatePreferences,
 } from './service.js';
 
@@ -38,6 +42,25 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
     const userId = request.currentUser!.id;
     const body = updateNotificationsSchema.parse(request.body);
     const preferences = await updatePreferences(userId, body);
+    return { preferences };
+  });
+
+  // Storico degli avvisi (senza dati sanitari) e stato snooze.
+  app.get('/notifications/history', auth, async (request) => {
+    return {
+      entries: await listAlertHistory(request.currentUser!.id),
+      snoozedUntil: (await getPreferences(request.currentUser!.id)).snoozedUntil,
+    };
+  });
+
+  app.post('/notifications/snooze', auth, async (request) => {
+    const { minutes } = snoozeSchema.parse(request.body);
+    const preferences = await snoozeAlerts(request.currentUser!.id, minutes);
+    return { preferences };
+  });
+
+  app.delete('/notifications/snooze', auth, async (request) => {
+    const preferences = await clearSnooze(request.currentUser!.id);
     return { preferences };
   });
 
@@ -74,7 +97,7 @@ export async function notificationsRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       const userId = request.currentUser!.id;
       // Avviso di prova generico (senza dati sanitari); non aggiorna il cooldown.
-      const result = await dispatchGlucoseAlert(userId);
+      const result = await dispatchGlucoseAlert(userId, 'test');
       return { test: result };
     },
   );

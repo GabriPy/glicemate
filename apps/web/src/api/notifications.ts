@@ -6,6 +6,7 @@ export interface NotificationPreferences {
   alertCooldownMinutes: number;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
+  snoozedUntil: string | null;
 }
 
 export interface NotificationsState {
@@ -33,6 +34,14 @@ export interface TestResult {
   email: boolean;
 }
 
+export interface AlertHistoryItem {
+  id: string;
+  kind: string;
+  pushSent: number;
+  emailSent: boolean;
+  createdAt: string;
+}
+
 export const notificationsApi = {
   get: () => apiRequest<NotificationsState>('/notifications'),
 
@@ -55,4 +64,20 @@ export const notificationsApi = {
     }),
 
   test: () => apiRequest<{ test: TestResult }>('/notifications/test', { method: 'POST' }),
+
+  history: () =>
+    apiRequest<{ entries: AlertHistoryItem[]; snoozedUntil: string | null }>(
+      '/notifications/history',
+    ),
+
+  snooze: (minutes: number) =>
+    apiRequest<{ preferences: NotificationPreferences }>('/notifications/snooze', {
+      method: 'POST',
+      body: { minutes },
+    }),
+
+  clearSnooze: () =>
+    apiRequest<{ preferences: NotificationPreferences }>('/notifications/snooze', {
+      method: 'DELETE',
+    }),
 };

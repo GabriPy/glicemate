@@ -10,6 +10,7 @@ import { config } from '../../config/index.js';
 import {
   dispatchGlucoseAlert,
   isQuietNow,
+  isSnoozed,
   markAlertSent,
 } from './service.js';
 
@@ -37,6 +38,7 @@ export function startGlucoseAlertScheduler(
           cooldownMinutes: userSettings.alertCooldownMinutes,
           quietStart: userSettings.quietHoursStart,
           quietEnd: userSettings.quietHoursEnd,
+          snoozedUntil: userSettings.alertsSnoozedUntil,
         })
         .from(userSettings)
         .innerJoin(users, eq(users.id, userSettings.userId))
@@ -61,6 +63,8 @@ export function startGlucoseAlertScheduler(
 
         const band = classifyGlucose(latest.valueMgdl, c.ranges);
         if (band === 'in_range') continue;
+
+        if (isSnoozed(now, c.snoozedUntil)) continue;
 
         if (isQuietNow(now, c.quietStart, c.quietEnd, c.timezone)) continue;
 

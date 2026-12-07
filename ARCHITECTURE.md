@@ -85,7 +85,8 @@ mock di Gluroo) e profilo `prod` (Caddy con HTTPS automatico).
   (`glucose_readings`, dedup su `userId + measuredAt`).
 - **Valutazione avvisi** ogni `ALERT_CHECK_INTERVAL_MINUTES` (default 5): confronta le
   ultime letture con le fasce dell'utente e, se necessario, invia push/email rispettando
-  cooldown e fascia di silenzio.
+  cooldown, fascia di silenzio e **snooze** temporaneo. Ogni tentativo viene registrato in
+  `alert_logs` (canale, esito, timestamp) e mostrato in Impostazioni senza dati sanitari.
 
 Il frontend **non** ha connessioni real-time persistenti: recupera lo stato via REST e
 riceve gli aggiornamenti "spinti" tramite il **Service Worker** (Web Push).

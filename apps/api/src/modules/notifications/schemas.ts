@@ -22,5 +22,9 @@ export const deleteSubscriptionSchema = z.object({
   endpoint: z.string().min(1),
 });
 
+export const snoozeSchema = z.object({
+  minutes: z.number().int().min(1).max(1440),
+});
+
 export type UpdateNotificationsInput = z.infer<typeof updateNotificationsSchema>;
 export type PushSubscriptionInput = z.infer<typeof pushSubscriptionSchema>;

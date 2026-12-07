@@ -36,7 +36,7 @@ import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
 import { authApi, type AuthSession } from '@/api/auth';
-import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
+import { notificationsApi, type AlertHistoryItem, type NotificationPreferences } from '@/api/notifications';
 import { sharingApi, type AccessLogEntry, type OutgoingShare, type IncomingShare } from '@/api/sharing';
 import { consentApi, type ConsentStatus } from '@/api/consent';
 import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push';
@@ -343,6 +343,12 @@ const notifError = ref<string | null>(null);
 const subscriptions = ref(0);
 const pushConfigured = ref(false);
 const vapidPublicKey = ref<string | null>(null);
+const alertHistory = ref<AlertHistoryItem[]>([]);
+const snoozedUntil = ref<string | null>(null);
+const snoozeBusy = ref(false);
+const snoozedActive = computed(
+  () => Boolean(snoozedUntil.value) && new Date(snoozedUntil.value!).getTime() > Date.now(),
+);
 const pushSupported = isPushSupported();
 const pushBusy = ref(false);
 const testing = ref(false);
@@ -498,6 +504,7 @@ function applyPreferences(p: NotificationPreferences): void {
   notif.alertCooldownMinutes = p.alertCooldownMinutes;
   notif.quietHoursStart = p.quietHoursStart ?? '';
   notif.quietHoursEnd = p.quietHoursEnd ?? '';
+  snoozedUntil.value = p.snoozedUntil;
 }
 
 async function loadNotifications(): Promise<void> {
@@ -506,6 +513,39 @@ async function loadNotifications(): Promise<void> {
   subscriptions.value = state.subscriptions;
   pushConfigured.value = state.pushConfigured;
   vapidPublicKey.value = state.vapidPublicKey;
+  void loadAlertHistory();
+}
+
+async function loadAlertHistory(): Promise<void> {
+  try {
+    const result = await notificationsApi.history();
+    alertHistory.value = result.entries;
+    snoozedUntil.value = result.snoozedUntil;
+  } catch {
+    alertHistory.value = [];
+  }
+}
+
+async function snooze(minutes: number): Promise<void> {
+  snoozeBusy.value = true;
+  try {
+    const result = await notificationsApi.snooze(minutes);
+    applyPreferences(result.preferences);
+    await loadAlertHistory();
+  } finally {
+    snoozeBusy.value = false;
+  }
+}
+
+async function clearSnooze(): Promise<void> {
+  snoozeBusy.value = true;
+  try {
+    const result = await notificationsApi.clearSnooze();
+    applyPreferences(result.preferences);
+    await loadAlertHistory();
+  } finally {
+    snoozeBusy.value = false;
+  }
 }
 
 onMounted(async () => {
@@ -1301,6 +1341,74 @@ const rangeTargetLabel = computed(
               <Send class="h-4 w-4" />
               {{ t('notifications.test') }}
             </Button>
+          </div>
+
+          <div class="space-y-3 border-t border-border/70 pt-4">
+            <div>
+              <p class="text-sm font-medium">{{ t('notifications.snoozeTitle') }}</p>
+              <p class="mt-0.5 text-xs text-muted-foreground">
+                {{ snoozedActive ? t('notifications.snoozed') : t('notifications.snoozeHint') }}
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                :loading="snoozeBusy"
+                @click="snooze(60)"
+              >
+                {{ t('notifications.snooze1h') }}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                :loading="snoozeBusy"
+                @click="snooze(240)"
+              >
+                {{ t('notifications.snooze4h') }}
+              </Button>
+              <Button
+                v-if="snoozedActive"
+                type="button"
+                variant="ghost"
+                size="sm"
+                :loading="snoozeBusy"
+                @click="clearSnooze"
+              >
+                {{ t('notifications.snoozeResume') }}
+              </Button>
+            </div>
+
+            <div>
+              <p class="text-sm font-medium">{{ t('notifications.historyTitle') }}</p>
+              <ul
+                v-if="alertHistory.length"
+                class="mt-2 divide-y divide-border/70 rounded-xl border border-border/70"
+              >
+                <li
+                  v-for="entry in alertHistory"
+                  :key="entry.id"
+                  class="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+                >
+                  <span>
+                    {{ entry.kind === 'test' ? t('notifications.test') : t('notifications.alertKind') }}
+                  </span>
+                  <span class="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span v-if="entry.pushSent > 0">Push</span>
+                    <span v-if="entry.emailSent">Email</span>
+                    <span v-if="entry.pushSent === 0 && !entry.emailSent">
+                      {{ t('notifications.notDelivered') }}
+                    </span>
+                    {{ formatRelative(entry.createdAt, locale) }}
+                  </span>
+                </li>
+              </ul>
+              <p v-else class="mt-2 text-xs text-muted-foreground">
+                {{ t('notifications.historyEmpty') }}
+              </p>
+            </div>
           </div>
         </Card>
 

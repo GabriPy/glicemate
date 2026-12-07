@@ -1,6 +1,8 @@
 import { relations } from 'drizzle-orm';
 import {
+  boolean,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -49,3 +51,34 @@ export const pushSubscriptionsRelations = relations(
     }),
   }),
 );
+
+/**
+ * Storico degli avvisi glicemici. Non contiene valori glicemici ne' dati
+ * sanitari: solo canale, esito e timestamp, per trasparenza e debug.
+ */
+export const alertLogs = pgTable(
+  'alert_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull().default('glucose_alert'),
+    pushSent: integer('push_sent').notNull().default(0),
+    emailSent: boolean('email_sent').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => ({
+    userIdx: index('alert_logs_user_idx').on(table.userId),
+    createdIdx: index('alert_logs_created_idx').on(table.createdAt),
+  }),
+);
+
+export const alertLogsRelations = relations(alertLogs, ({ one }) => ({
+  user: one(users, {
+    fields: [alertLogs.userId],
+    references: [users.id],
+  }),
+}));
