@@ -421,6 +421,7 @@ export async function exportUserData(userId: string) {
     .select({
       id: users.id,
       email: users.email,
+      pendingEmail: users.pendingEmail,
       username: users.username,
       displayName: users.displayName,
       role: users.role,
