@@ -18,6 +18,7 @@ import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import UserMenu from '@/components/UserMenu.vue';
+import LegalReacceptModal from '@/components/LegalReacceptModal.vue';
 import { useAuthStore } from '@/stores/auth';
 import { APP_NAME } from '@/lib/branding';
 import { APP_VERSION, GIT_COMMIT } from '@/lib/version';
@@ -239,5 +240,7 @@ function isActive(name: string): boolean {
         </RouterLink>
       </div>
     </nav>
+
+    <LegalReacceptModal />
   </div>
 </template>

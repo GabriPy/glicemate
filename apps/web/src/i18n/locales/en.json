@@ -761,6 +761,17 @@
   "privacy": {
     "title": "Privacy Policy"
   },
+  "legalReaccept": {
+    "title": "Terms and Privacy updated",
+    "text": "We have updated the legal documents. To keep using Glicemate you must accept the new versions.",
+    "termsVersion": "Terms: version {version}",
+    "privacyVersion": "Privacy: version {version}",
+    "termsLink": "Read the Terms",
+    "privacyLink": "Read the Privacy Policy",
+    "checkbox": "I have read and accept the updated Terms and Privacy Policy.",
+    "accept": "Accept and continue",
+    "signOut": "Sign out without accepting"
+  },
   "legal": {
     "toc": "Contents"
   },

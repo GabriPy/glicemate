@@ -418,6 +418,15 @@ trattamento dei dati relativi alla salute, gestita dal modulo
 - **Rinnovo**: se il testo cambia versione, lo stato segnala `requiresRenewal` e l'utente è
   invitato a prestare un nuovo consenso.
 
+**Riaccettazione di Termini e Privacy.** `GET /api/consent` restituisce anche lo stato
+`legal`: confronta l'ultima accettazione di `terms` e `privacy` con `TERMS_VERSION` e
+`PRIVACY_VERSION`. Se una delle due è superata, `requiresAcceptance` diventa `true` e il
+componente `LegalReacceptModal`, montato in `AppLayout`, blocca l'interfaccia finché
+l'utente non accetta con `POST /api/consent/legal`. L'accettazione crea nuove righe in
+`consent_records` (versioni correnti + IP), viene tracciata in audit e non richiede il
+consenso sanitario, che resta separato. Di conseguenza **ogni futura modifica di
+`TERMS_VERSION` o `PRIVACY_VERSION` attiva automaticamente la riaccettazione**.
+
 > **Da verificare in sede legale.** La natura di servizio che tratta dati sanitari per sua
 > stessa finalità rende delicato il requisito di "consenso libero": va confermato con il
 > consulente se il consenso art. 9 sia la base corretta o se convenga un'altra base

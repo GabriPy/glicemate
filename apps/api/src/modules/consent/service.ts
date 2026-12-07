@@ -1,7 +1,11 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { consentRecords, type ConsentType } from '../../db/schema/index.js';
-import { HEALTH_CONSENT_VERSION } from '../../constants.js';
+import {
+  HEALTH_CONSENT_VERSION,
+  PRIVACY_VERSION,
+  TERMS_VERSION,
+} from '../../constants.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { logAudit } from '../../lib/audit.js';
 
@@ -25,7 +29,134 @@ export interface HealthConsentStatus {
 
 export interface ConsentStatus {
   health: HealthConsentStatus;
+  legal: LegalConsentStatus;
   history: ConsentHistoryItem[];
+}
+
+export interface LegalVersionStatus {
+  version: string | null;
+  acceptedAt: Date | null;
+  currentVersion: string;
+  requiresAcceptance: boolean;
+}
+
+export interface LegalConsentStatus {
+  terms: LegalVersionStatus;
+  privacy: LegalVersionStatus;
+  requiresAcceptance: boolean;
+}
+
+interface LegalRecord {
+  type: 'terms' | 'privacy';
+  version: string;
+  acceptedAt: Date;
+}
+
+/**
+ * Stato dei consensi legali (Termini + Privacy). Il confronto con le versioni
+ * correnti è ciò che impone la riaccettazione dopo ogni modifica testuale.
+ * Funzione pura, testabile senza database.
+ */
+export function computeLegalConsentStatus(
+  records: LegalRecord[],
+  currentTermsVersion: string,
+  currentPrivacyVersion: string,
+): LegalConsentStatus {
+  function latest(type: 'terms' | 'privacy'): LegalRecord | undefined {
+    return records
+      .filter((r) => r.type === type)
+      .sort((a, b) => b.acceptedAt.getTime() - a.acceptedAt.getTime())[0];
+  }
+
+  const terms = latest('terms');
+  const privacy = latest('privacy');
+  const termsStatus: LegalVersionStatus = {
+    version: terms?.version ?? null,
+    acceptedAt: terms?.acceptedAt ?? null,
+    currentVersion: currentTermsVersion,
+    requiresAcceptance: terms?.version !== currentTermsVersion,
+  };
+  const privacyStatus: LegalVersionStatus = {
+    version: privacy?.version ?? null,
+    acceptedAt: privacy?.acceptedAt ?? null,
+    currentVersion: currentPrivacyVersion,
+    requiresAcceptance: privacy?.version !== currentPrivacyVersion,
+  };
+
+  return {
+    terms: termsStatus,
+    privacy: privacyStatus,
+    requiresAcceptance:
+      termsStatus.requiresAcceptance || privacyStatus.requiresAcceptance,
+  };
+}
+
+async function getLegalConsentStatus(userId: string): Promise<LegalConsentStatus> {
+  const rows = await db
+    .select({
+      type: consentRecords.type,
+      version: consentRecords.version,
+      acceptedAt: consentRecords.acceptedAt,
+    })
+    .from(consentRecords)
+    .where(
+      and(
+        eq(consentRecords.userId, userId),
+        isNull(consentRecords.revokedAt),
+      ),
+    );
+
+  return computeLegalConsentStatus(
+    rows.filter(
+      (row): row is LegalRecord =>
+        row.type === 'terms' || row.type === 'privacy',
+    ),
+    TERMS_VERSION,
+    PRIVACY_VERSION,
+  );
+}
+
+/** Registra l'accettazione delle versioni legali correnti, se necessario. */
+export async function acceptLegalConsents(
+  userId: string,
+  ipAddress?: string | null,
+): Promise<LegalConsentStatus> {
+  const status = await getLegalConsentStatus(userId);
+  if (!status.requiresAcceptance) return status;
+
+  const values: {
+    userId: string;
+    type: 'terms' | 'privacy';
+    version: string;
+    ipAddress: string | null;
+  }[] = [];
+  if (status.terms.requiresAcceptance) {
+    values.push({
+      userId,
+      type: 'terms',
+      version: TERMS_VERSION,
+      ipAddress: ipAddress ?? null,
+    });
+  }
+  if (status.privacy.requiresAcceptance) {
+    values.push({
+      userId,
+      type: 'privacy',
+      version: PRIVACY_VERSION,
+      ipAddress: ipAddress ?? null,
+    });
+  }
+
+  await db.insert(consentRecords).values(values);
+  await logAudit({
+    actorUserId: userId,
+    action: 'consent.legal.accepted',
+    resource: 'consent',
+    resourceId: userId,
+    ipAddress: ipAddress ?? null,
+    metadata: { terms: TERMS_VERSION, privacy: PRIVACY_VERSION },
+  });
+  return getLegalConsentStatus(userId);
 }
 
 type HealthRecord = { version: string; acceptedAt: Date; revokedAt: Date | null };
@@ -174,9 +305,10 @@ export async function revokeHealthConsent(
 
 /** Stato + storico completi, per le impostazioni. */
 export async function getConsentStatus(userId: string): Promise<ConsentStatus> {
-  const [health, history] = await Promise.all([
+  const [health, legal, history] = await Promise.all([
     getHealthConsentStatus(userId),
+    getLegalConsentStatus(userId),
     getConsentHistory(userId),
   ]);
-  return { health, history };
+  return { health, legal, history };
 }

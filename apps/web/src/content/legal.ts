@@ -30,7 +30,7 @@ export interface LegalContent {
 const it: LegalContent = {
   privacy: {
     title: 'Informativa sul trattamento dei dati personali',
-    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 2)',
+    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 3)',
     sections: [
       {
         title: '1. Titolare del trattamento',
@@ -80,7 +80,7 @@ const it: LegalContent = {
       },
       {
         title: '12. Modifiche all\u2019informativa',
-        body: `Il Titolare può aggiornare la presente informativa per adeguarla a novità normative o tecniche. Le modifiche sostanziali saranno comunicate all'utente. La versione vigente è identificata dalla data di ultimo aggiornamento indicata in apertura.`,
+        body: `Il Titolare può aggiornare la presente informativa per adeguarla a novità normative o tecniche. Le modifiche sostanziali saranno comunicate all'utente. La versione vigente è identificata dalla data di ultimo aggiornamento indicata in apertura. Quando cambia la versione dell'informativa, l'utente deve accettare la nuova versione per continuare a usare il Servizio.`,
       },
       {
         title: '13. Contatti',
@@ -90,7 +90,7 @@ const it: LegalContent = {
   },
   terms: {
     title: 'Termini e condizioni di servizio',
-    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 2)',
+    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 3)',
     sections: [
       {
         title: '1. Oggetto e accettazione',
@@ -138,7 +138,7 @@ const it: LegalContent = {
       },
       {
         title: '12. Modifiche ai Termini',
-        body: `Il Titolare può modificare i presenti Termini. Le modifiche sostanziali saranno comunicate; l'uso del Servizio dopo l'entrata in vigore costituisce accettazione. La versione vigente è identificata dalla data di ultimo aggiornamento.`,
+        body: `Il Titolare può modificare i presenti Termini. Le modifiche sostanziali saranno comunicate; l'uso del Servizio dopo l'entrata in vigore costituisce accettazione. La versione vigente è identificata dalla data di ultimo aggiornamento. Quando cambia la versione dei Termini, l'utente deve accettare la nuova versione per continuare a usare il Servizio.`,
       },
       {
         title: '13. Legge applicabile e foro competente',
@@ -155,7 +155,7 @@ const it: LegalContent = {
 const en: LegalContent = {
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Last updated: 7 December 2026 (rev. 2)',
+    updated: 'Last updated: 7 December 2026 (rev. 3)',
     sections: [
       {
         title: '1. Data controller',
@@ -205,7 +205,7 @@ const en: LegalContent = {
       },
       {
         title: '12. Changes to this policy',
-        body: `The controller may update this policy to reflect legal or technical changes. Material changes will be communicated to users. The current version is identified by the last-updated date shown at the top.`,
+        body: `The controller may update this policy to reflect legal or technical changes. Material changes will be communicated to users. The current version is identified by the last-updated date shown at the top. When the policy version changes, the user must accept the new version to keep using the Service.`,
       },
       {
         title: '13. Contacts',
@@ -215,7 +215,7 @@ const en: LegalContent = {
   },
   terms: {
     title: 'Terms of Service',
-    updated: 'Last updated: 7 December 2026 (rev. 2)',
+    updated: 'Last updated: 7 December 2026 (rev. 3)',
     sections: [
       {
         title: '1. Subject and acceptance',
@@ -263,7 +263,7 @@ const en: LegalContent = {
       },
       {
         title: '12. Changes to the Terms',
-        body: `The controller may amend these Terms. Material changes will be communicated; continued use of the Service after they take effect constitutes acceptance. The current version is identified by the last-updated date.`,
+        body: `The controller may amend these Terms. Material changes will be communicated; continued use of the Service after they take effect constitutes acceptance. The current version is identified by the last-updated date. When the Terms version changes, the user must accept the new version to keep using the Service.`,
       },
       {
         title: '13. Governing law and jurisdiction',

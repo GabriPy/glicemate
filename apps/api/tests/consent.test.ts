@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { computeHealthConsentStatus } from '../src/modules/consent/service.js';
+import {
+  computeHealthConsentStatus,
+  computeLegalConsentStatus,
+} from '../src/modules/consent/service.js';
 import { CONSENT_TYPES } from '../src/db/schema/index.js';
 
 const V = '2026-12-03';
@@ -58,6 +61,58 @@ describe('consenso sanitario: stati', () => {
     );
     expect(s.granted).toBe(true);
     expect(s.grantedAt?.toISOString()).toBe('2026-03-01T10:00:00.000Z');
+  });
+});
+
+describe('consenso legale: Termini e Privacy', () => {
+  const terms = '2026-12-07.3';
+  const privacy = '2026-12-07.3';
+
+  it('senza accettazioni richiede entrambi i documenti', () => {
+    const s = computeLegalConsentStatus([], terms, privacy);
+    expect(s.requiresAcceptance).toBe(true);
+    expect(s.terms.requiresAcceptance).toBe(true);
+    expect(s.privacy.requiresAcceptance).toBe(true);
+  });
+
+  it('con le versioni correnti non richiede riaccettazione', () => {
+    const s = computeLegalConsentStatus(
+      [
+        { type: 'terms', version: terms, acceptedAt: at('2026-12-07T10:00:00Z') },
+        { type: 'privacy', version: privacy, acceptedAt: at('2026-12-07T10:00:00Z') },
+      ],
+      terms,
+      privacy,
+    );
+    expect(s.requiresAcceptance).toBe(false);
+  });
+
+  it('una versione superata richiede la riaccettazione', () => {
+    const s = computeLegalConsentStatus(
+      [
+        { type: 'terms', version: '2026-12-07', acceptedAt: at('2026-12-07T10:00:00Z') },
+        { type: 'privacy', version: privacy, acceptedAt: at('2026-12-07T10:00:00Z') },
+      ],
+      terms,
+      privacy,
+    );
+    expect(s.requiresAcceptance).toBe(true);
+    expect(s.terms.requiresAcceptance).toBe(true);
+    expect(s.privacy.requiresAcceptance).toBe(false);
+  });
+
+  it('usa l’accettazione più recente per tipo', () => {
+    const s = computeLegalConsentStatus(
+      [
+        { type: 'terms', version: '2026-12-07', acceptedAt: at('2026-12-01T10:00:00Z') },
+        { type: 'terms', version: terms, acceptedAt: at('2026-12-07T10:00:00Z') },
+        { type: 'privacy', version: privacy, acceptedAt: at('2026-12-07T10:00:00Z') },
+      ],
+      terms,
+      privacy,
+    );
+    expect(s.terms.version).toBe(terms);
+    expect(s.requiresAcceptance).toBe(false);
   });
 });
 

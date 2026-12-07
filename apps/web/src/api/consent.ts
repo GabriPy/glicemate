@@ -17,8 +17,22 @@ export interface ConsentHistoryItem {
   revokedAt: string | null;
 }
 
+export interface LegalVersionStatus {
+  version: string | null;
+  acceptedAt: string | null;
+  currentVersion: string;
+  requiresAcceptance: boolean;
+}
+
+export interface LegalConsentStatus {
+  terms: LegalVersionStatus;
+  privacy: LegalVersionStatus;
+  requiresAcceptance: boolean;
+}
+
 export interface ConsentStatus {
   health: HealthConsentStatus;
+  legal: LegalConsentStatus;
   history: ConsentHistoryItem[];
 }
 
@@ -28,4 +42,6 @@ export const consentApi = {
     apiRequest<{ health: HealthConsentStatus }>('/consent/health', { method: 'POST' }),
   revoke: () =>
     apiRequest<{ health: HealthConsentStatus }>('/consent/health', { method: 'DELETE' }),
+  acceptLegal: () =>
+    apiRequest<{ legal: LegalConsentStatus }>('/consent/legal', { method: 'POST' }),
 };

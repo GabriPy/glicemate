@@ -761,6 +761,17 @@
   "privacy": {
     "title": "Informativa privacy"
   },
+  "legalReaccept": {
+    "title": "Termini e Privacy aggiornati",
+    "text": "Abbiamo aggiornato i documenti legali. Per continuare a usare Glicemate devi accettare le nuove versioni.",
+    "termsVersion": "Termini: versione {version}",
+    "privacyVersion": "Privacy: versione {version}",
+    "termsLink": "Leggi i Termini",
+    "privacyLink": "Leggi la Privacy",
+    "checkbox": "Ho letto e accetto i Termini e l'Informativa privacy aggiornati.",
+    "accept": "Accetta e continua",
+    "signOut": "Esci senza accettare"
+  },
   "legal": {
     "toc": "Indice"
   },

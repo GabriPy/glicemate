@@ -1,5 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import { getConsentStatus, grantHealthConsent, revokeHealthConsent } from './service.js';
+import {
+  acceptLegalConsents,
+  getConsentStatus,
+  grantHealthConsent,
+  revokeHealthConsent,
+} from './service.js';
 
 export async function consentRoutes(app: FastifyInstance): Promise<void> {
   const auth = { preHandler: app.requireAuth };
@@ -8,6 +13,22 @@ export async function consentRoutes(app: FastifyInstance): Promise<void> {
   app.get('/consent', auth, async (request) => {
     return getConsentStatus(request.currentUser!.id);
   });
+
+  // Accettazione delle nuove versioni di Termini e Privacy.
+  app.post(
+    '/consent/legal',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    },
+    async (request) => {
+      const legal = await acceptLegalConsents(
+        request.currentUser!.id,
+        request.ip,
+      );
+      return { legal };
+    },
+  );
 
   // Nuova concessione esplicita del consenso sanitario (dopo una revoca).
   app.post('/consent/health', { preHandler: app.requireOwner }, async (request) => {

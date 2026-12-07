@@ -155,6 +155,8 @@ runtime, build API e build web su ogni push e pull request.
 - **Audit delle dipendenze runtime in CI** (`npm audit --omit=dev --audit-level=high`);
   gli advisory residui riguardano solo tooling di sviluppo e sono tracciati in
   [SECURITY.md](./SECURITY.md).
+- **Riaccettazione legale**: quando cambiano `TERMS_VERSION` o `PRIVACY_VERSION`, l'utente
+  deve accettare le nuove versioni prima di continuare a usare l'app.
 
 ---
 
