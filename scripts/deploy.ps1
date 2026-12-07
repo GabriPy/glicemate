@@ -34,6 +34,10 @@ scp -r .\apps\web\dist\* "${RemoteHost}:${RemotePath}/"
 if ($LASTEXITCODE -ne 0) { throw "Trasferimento scp fallito" }
 
 if (-not $NoRestart) {
+  Write-Host "Updating server source (git pull --ff-only)..."
+  ssh $RemoteHost "cd '$RemoteProjectPath' && git pull --ff-only"
+  if ($LASTEXITCODE -ne 0) { throw "git pull remoto fallito" }
+
   Write-Host "Restarting Docker stack (down + up --build)..."
   ssh $RemoteHost "cd '$RemoteProjectPath' && docker compose down"
   if ($LASTEXITCODE -ne 0) { throw "Arresto Docker fallito" }
