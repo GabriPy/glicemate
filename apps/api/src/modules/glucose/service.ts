@@ -86,11 +86,12 @@ export async function getReadingsWindow(
   from: Date,
   to: Date,
   pageLimit = 2016,
+  maxPages = 20,
 ): Promise<ReadingRow[]> {
   const byId = new Map<string, ReadingRow>();
   let cursor = to;
 
-  for (let page = 0; page < 20; page += 1) {
+  for (let page = 0; page < maxPages; page += 1) {
     const rows = await getReadings(userId, { from, to: cursor, limit: pageLimit });
     for (const row of rows) byId.set(row.id, row);
 

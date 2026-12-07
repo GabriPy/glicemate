@@ -1,6 +1,6 @@
-import { and, desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, gte, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { auditLogs, caregiverShares, users } from '../../db/schema/index.js';
+import { auditLogs, caregiverShares, consentRecords, pushSubscriptions, sessions, userSettings, users } from '../../db/schema/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { generateToken, sha256 } from '../../lib/crypto.js';
 import { config } from '../../config/index.js';
@@ -9,7 +9,8 @@ import {
   renderCaregiverInvite,
   toOutgoingEmail,
 } from '../../services/email/index.js';
-import { getLatest, getRanges, getReadings, getReadingsWindow } from '../glucose/service.js';
+import { getLatest, getRanges, getReadingsWindow } from '../glucose/service.js';
+import { getConsentHistory } from '../consent/service.js';
 import { getTimeline } from '../events/service.js';
 import { listDevices } from '../devices/service.js';
 
@@ -378,7 +379,7 @@ export interface SharedOverview {
   owner: { username: string; displayName: string | null };
   ranges: Awaited<ReturnType<typeof getRanges>>;
   latest: Awaited<ReturnType<typeof getLatest>>;
-  readings: Awaited<ReturnType<typeof getReadings>>;
+  readings: Awaited<ReturnType<typeof getReadingsWindow>>;
   timeline: Awaited<ReturnType<typeof getTimeline>>;
   devices: Awaited<ReturnType<typeof listDevices>>;
 }
@@ -422,8 +423,12 @@ export async function exportUserData(userId: string) {
       email: users.email,
       username: users.username,
       displayName: users.displayName,
+      role: users.role,
       locale: users.locale,
       timezone: users.timezone,
+      emailVerifiedAt: users.emailVerifiedAt,
+      totpEnabled: users.totpEnabled,
+      ageConfirmed: users.ageConfirmed,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -432,10 +437,25 @@ export async function exportUserData(userId: string) {
   const user = userRows[0];
   if (!user) throw new AppError(ErrorCode.NOT_FOUND);
 
-  const [ranges, readings, timeline, devices, shares] = await Promise.all([
+  const since = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
+  const [
+    ranges,
+    settingsRows,
+    consents,
+    readings,
+    timeline,
+    devices,
+    shares,
+    sessionRows,
+    pushRows,
+    auditRows,
+  ] = await Promise.all([
     getRanges(userId),
-    getReadings(userId, { limit: 10000 }),
-    getTimeline(userId, { limit: 10000 }),
+    db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1),
+    getConsentHistory(userId),
+    // Nessun tetto di 10.000: pagina fino a 2M letture.
+    getReadingsWindow(userId, new Date(0), new Date(), 2016, 1000),
+    getTimeline(userId, { limit: 100000 }),
     listDevices(userId, { limit: 1000 }),
     db
       .select({
@@ -452,15 +472,64 @@ export async function exportUserData(userId: string) {
           eq(caregiverShares.caregiverUserId, userId),
         ),
       ),
+    db
+      .select({
+        id: sessions.id,
+        userAgent: sessions.userAgent,
+        ipAddress: sessions.ipAddress,
+        createdAt: sessions.createdAt,
+        lastUsedAt: sessions.lastUsedAt,
+        expiresAt: sessions.expiresAt,
+        revokedAt: sessions.revokedAt,
+      })
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .orderBy(desc(sessions.createdAt)),
+    db
+      .select({
+        endpoint: pushSubscriptions.endpoint,
+        userAgent: pushSubscriptions.userAgent,
+        createdAt: pushSubscriptions.createdAt,
+        lastUsedAt: pushSubscriptions.lastUsedAt,
+      })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, userId)),
+    db
+      .select({
+        action: auditLogs.action,
+        resource: auditLogs.resource,
+        resourceId: auditLogs.resourceId,
+        ipAddress: auditLogs.ipAddress,
+        userAgent: auditLogs.userAgent,
+        createdAt: auditLogs.createdAt,
+      })
+      .from(auditLogs)
+      .where(
+        and(
+          gte(auditLogs.createdAt, since),
+          or(
+            eq(auditLogs.actorUserId, userId),
+            eq(auditLogs.targetUserId, userId),
+          ),
+        ),
+      )
+      .orderBy(desc(auditLogs.createdAt))
+      .limit(10000),
   ]);
 
   return {
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     account: user,
+    settings: settingsRows[0] ?? null,
     glucoseRanges: ranges,
+    consents,
     readings,
     events: timeline,
     devices,
     caregiverShares: shares,
+    sessions: sessionRows,
+    pushSubscriptions: pushRows,
+    auditLogs: auditRows,
   };
 }

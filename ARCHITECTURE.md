@@ -368,7 +368,7 @@ l'utente cancellato e **tutti i suoi dati tornano presenti** nel database. Di co
 
 | Diritto GDPR                     | Implementazione                                                    |
 | -------------------------------- | ----------------------------------------------------------------- |
-| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON** (account, letture, eventi, dispositivi, condivisioni). Il **Report** consente inoltre l'export CSV delle letture e la stampa/PDF del report derivato (generati nel browser) |
+| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON schema v2** con account, impostazioni, consensi, letture paginate senza tetto di 10.000, eventi, dispositivi, condivisioni, sessioni, push e audit. Il **Report** consente inoltre l'export CSV delle letture e la stampa/PDF del report derivato (generati nel browser) |
 | Rettifica (art. 16)              | modifica di impostazioni, eventi, dispositivi dal frontend         |
 | Cancellazione / oblio (art. 17)  | `DELETE /api/auth/account` con conferma password e cascata         |
 | Limitazione / opposizione        | disattivazione notifiche, revoca delle condivisioni caregiver      |
@@ -409,11 +409,12 @@ Non è possibile scegliere l'ambito dei dati condivisi. Se si vuole granularità
 implementata e poi dichiarata. La revoca è **immediata** (l'accesso è ricontrollato a ogni
 richiesta) e coperta da test di integrazione.
 
-**Export.** La portabilità GDPR resta **JSON** (`GET /api/export`). In più la pagina
-**Report** offre il **profilo medio (AGP)**, le statistiche CGM e un **export CSV** delle
-letture, oltre alla stampa/PDF del report. CSV e PDF sono **generati nel browser su
-richiesta**, non vengono conservati sul server e hanno finalità informativa: non
-sostituiscono la valutazione clinica (cfr. Appendice A).
+**Export.** La portabilità GDPR resta **JSON schema v2** (`GET /api/export`), con letture
+pagination fino a 2M righe, consensi, impostazioni, sessioni, push e audit; l'endpoint è
+limitato a 3 richieste/ora. In più la pagina **Report** offre il **profilo medio (AGP)**,
+le statistiche CGM e un **export CSV** delle letture, oltre alla stampa/PDF del report.
+CSV e PDF sono **generati nel browser su richiesta**, non vengono conservati sul server e
+hanno finalità informativa: non sostituiscono la valutazione clinica (cfr. Appendice A).
 
 
 ---

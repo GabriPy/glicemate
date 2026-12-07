@@ -138,18 +138,30 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Esportazione completa dei propri dati (portabilita').
-  app.get('/export', auth, async (request, reply) => {
-    const userId = request.currentUser!.id;
-    const data = await exportUserData(userId);
-    await logAudit({
-      actorUserId: userId,
-      action: 'data.export',
-      resource: 'user',
-      resourceId: userId,
-      ipAddress: request.ip,
-      userAgent: request.headers['user-agent'] ?? null,
-    });
-    reply.header('Content-Disposition', 'attachment; filename="glicemate-export.json"');
-    return data;
-  });
+  app.get(
+    '/export',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 3, timeWindow: '1 hour' } },
+    },
+    async (request, reply) => {
+      const userId = request.currentUser!.id;
+      const data = await exportUserData(userId);
+      await logAudit({
+        actorUserId: userId,
+        action: 'data.export',
+        resource: 'user',
+        resourceId: userId,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+      const date = new Date().toISOString().slice(0, 10);
+      reply.header(
+        'Content-Disposition',
+        `attachment; filename="glicemate-export-${date}.json"`,
+      );
+      reply.header('X-Export-Schema', '2');
+      return data;
+    },
+  );
 }
