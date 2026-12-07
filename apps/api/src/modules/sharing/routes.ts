@@ -4,7 +4,6 @@ import { AppError, ErrorCode } from '../../lib/errors.js';
 import { acceptInviteSchema, inviteCaregiverSchema, invitePreviewQuerySchema } from './schemas.js';
 import {
   acceptInvite,
-  exportUserData,
   getInviteForRegistration,
   getSharedOverview,
   hasCaregiverAccess,
@@ -14,6 +13,7 @@ import {
   leaveShare,
   listOutgoing,
   revokeShare,
+  streamUserExport,
 } from './service.js';
 
 export async function sharingRoutes(app: FastifyInstance): Promise<void> {
@@ -146,7 +146,6 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
     },
     async (request, reply) => {
       const userId = request.currentUser!.id;
-      const data = await exportUserData(userId);
       await logAudit({
         actorUserId: userId,
         action: 'data.export',
@@ -155,13 +154,28 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
         ipAddress: request.ip,
         userAgent: request.headers['user-agent'] ?? null,
       });
+
       const date = new Date().toISOString().slice(0, 10);
-      reply.header(
-        'Content-Disposition',
-        `attachment; filename="glicemate-export-${date}.json"`,
-      );
-      reply.header('X-Export-Schema', '2');
-      return data;
+      reply.hijack();
+      reply.raw.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Disposition': `attachment; filename="glicemate-export-${date}.json"`,
+        'Cache-Control': 'no-store',
+        'X-Export-Schema': '2',
+      });
+
+      try {
+        await streamUserExport(userId, async (chunk) => {
+          if (!reply.raw.write(chunk)) {
+            await new Promise<void>((resolve) => reply.raw.once('drain', resolve));
+          }
+        });
+        reply.raw.end();
+      } catch (err) {
+        request.log.error({ err }, 'Export streaming fallito');
+        reply.raw.destroy();
+      }
+      return reply;
     },
   );
 }

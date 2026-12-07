@@ -324,6 +324,7 @@ con `emailVerifiedAt IS NULL`; **nessun account verificato** viene mai eliminato
 | Token monouso                       | fino a scadenza (24h / 60 min) o consumo, poi rimossi dal job         |
 | Sessioni                            | fino a scadenza (30gg) o revoca, poi rimosse dal job                  |
 | `audit_logs`                        | **12 mesi** (`AUDIT_LOG_RETENTION_DAYS`, default 365); `actor/target` → NULL se l'utente è cancellato |
+| `alert_logs`                        | **90 giorni** (`ALERT_LOG_RETENTION_DAYS`); solo esito tecnico, nessun valore glicemico |
 | Account mai verificati              | **7 giorni** (`UNVERIFIED_ACCOUNT_RETENTION_DAYS`, default)           |
 | Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` + gzip + **AES-256-GCM** (`.sql.gz.enc`) + checksum `.sha256` |
 | Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                  |

@@ -65,6 +65,12 @@ export const authApi = {
       body: { email, password },
     }),
 
+  upgradeOwner: (acceptedHealth: boolean) =>
+    apiRequest<{ user: PublicUser }>('/auth/upgrade-owner', {
+      method: 'POST',
+      body: { acceptedHealth },
+    }),
+
   register: (payload: RegisterPayload) =>
     apiRequest<{ ok: true }>('/auth/register', { method: 'POST', body: payload }),
 

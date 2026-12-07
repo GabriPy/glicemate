@@ -104,7 +104,14 @@ npm run build:web
 Il deploy del frontend sul Radxa usa lo script:
 
 ```powershell
-.\scripts\deploy-web.ps1 -RemoteHost gabserv -RemotePath /home/gabuser/glicemate/apps/web/dist
+.\scripts\deploy.ps1 -RemoteHost gabserv -RemoteProjectPath /home/gabuser/glicemate -RemotePath /home/gabuser/glicemate/apps/web/dist
+```
+
+Lo script compila la dist (con versione e commit), la copia via `scp` e riavvia lo stack con
+`docker compose down && docker compose up -d --build`. Per copiare soltanto i file:
+
+```powershell
+.\scripts\deploy.ps1 -SkipBuild -NoRestart
 ```
 
 Dopo il deploy, verifica l'API e le route caregiver:

@@ -91,6 +91,9 @@ const faqs = [
   { q: 'landing.faq1Q', a: 'landing.faq1A' },
   { q: 'landing.faq2Q', a: 'landing.faq2A' },
   { q: 'landing.faq4Q', a: 'landing.faq4A' },
+  { q: 'guide.faq5Q', a: 'guide.faq5A' },
+  { q: 'guide.faq6Q', a: 'guide.faq6A' },
+  { q: 'guide.faq7Q', a: 'guide.faq7A' },
 ];
 </script>
 

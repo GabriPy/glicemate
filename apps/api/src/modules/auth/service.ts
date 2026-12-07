@@ -296,8 +296,51 @@ export async function resendVerification(email: string): Promise<void> {
   await issueEmailVerification(user);
 }
 
-export async function updateDisplayName(
+/**
+ * Trasforma un account visualizzatore in proprietario, registrando il
+ * consenso esplicito ai dati sanitari. Il ruolo viene letto a ogni sessione,
+ * quindi ha effetto dal request successivo.
+ */
+export async function upgradeToOwner(
   userId: string,
+  acceptedHealth: boolean,
+  meta: RequestMeta,
+): Promise<void> {
+  if (!acceptedHealth) throw new AppError(ErrorCode.CONSENT_REQUIRED);
+
+  const rows = await db
+    .select({ role: users.role, email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+  if (user.role === 'owner') return;
+
+  const now = new Date();
+  await db.insert(consentRecords).values({
+    userId,
+    type: 'health',
+    version: HEALTH_CONSENT_VERSION,
+    acceptedAt: now,
+    ipAddress: meta.ipAddress ?? null,
+  });
+  await db
+    .update(users)
+    .set({ role: 'owner', updatedAt: now })
+    .where(eq(users.id, userId));
+
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.role_upgraded',
+    resource: 'user',
+    resourceId: userId,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+}
+
+export async function updateDisplayName(  userId: string,
   displayName: string | null,
   meta: RequestMeta,
 ): Promise<void> {

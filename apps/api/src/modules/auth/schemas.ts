@@ -32,6 +32,10 @@ export const changeEmailSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+export const upgradeOwnerSchema = z.object({
+  acceptedHealth: z.literal(true),
+});
+
 export const registerCaregiverSchema = z.object({
   token: z.string().min(10).max(200),
   email: z.string().email().max(255),

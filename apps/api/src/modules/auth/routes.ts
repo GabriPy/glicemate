@@ -11,6 +11,7 @@ import {
   resetPasswordSchema,
   totpCodeSchema,
   updateProfileSchema,
+  upgradeOwnerSchema,
   verifyEmailSchema,
 } from './schemas.js';
 import * as authService from './service.js';
@@ -123,6 +124,24 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       await authService.updateDisplayName(
         request.currentUser!.id,
         displayName,
+        getClientMeta(request),
+      );
+      const user = await loadPublicUser(request.currentUser!.id);
+      return { user: publicUser(user) };
+    },
+  );
+
+  app.post(
+    '/auth/upgrade-owner',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
+    async (request) => {
+      const body = upgradeOwnerSchema.parse(request.body);
+      await authService.upgradeToOwner(
+        request.currentUser!.id,
+        body.acceptedHealth,
         getClientMeta(request),
       );
       const user = await loadPublicUser(request.currentUser!.id);

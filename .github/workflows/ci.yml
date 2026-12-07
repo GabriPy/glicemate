@@ -38,4 +38,14 @@ jobs:
         run: npm run build:api
 
       - name: Build web
+        env:
+          APP_VERSION: "0.1.0"
+          GIT_COMMIT: ${{ github.sha }}
         run: npm run build:web
+
+      - name: Upload web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-dist
+          path: apps/web/dist
+          retention-days: 14

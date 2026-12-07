@@ -85,19 +85,14 @@ export const sharingApi = {
   view: (ownerId: string) =>
     apiRequest<{ overview: SharedOverview }>(`/sharing/view/${ownerId}`),
 
-  /** Scarica l'export completo dei dati come file JSON. */
-  exportData: async (): Promise<void> => {
-    const data = await apiRequest<unknown>('/export');
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
+  /** Scarica l'export completo lasciando che il browser gestisca lo stream. */
+  exportData: (): Promise<void> => {
     const link = document.createElement('a');
-    link.href = url;
-    link.download = 'glicemate-export.json';
+    link.href = '/api/export';
+    link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    return Promise.resolve();
   },
 };

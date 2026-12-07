@@ -6,6 +6,7 @@ import {
   KeyRound,
   Lock,
   Mail,
+  MonitorSmartphone,
   ServerCog,
   ShieldCheck,
   Users,
@@ -24,6 +25,11 @@ const measures = [
   { icon: Users, titleKey: 'security.m4Title', textKey: 'security.m4Text' },
   { icon: EyeOff, titleKey: 'security.m5Title', textKey: 'security.m5Text' },
   { icon: ServerCog, titleKey: 'security.m6Title', textKey: 'security.m6Text' },
+  {
+    icon: MonitorSmartphone,
+    titleKey: 'security.m7Title',
+    textKey: 'security.m7Text',
+  },
 ];
 
 const providers = [
@@ -33,7 +39,7 @@ const providers = [
   { nameKey: 'security.provider4Name', textKey: 'security.provider4Text' },
 ];
 
-const userTips = ['security.user1', 'security.user2', 'security.user3', 'security.user4'];
+const userTips = ['security.user1', 'security.user2', 'security.user3', 'security.user4', 'security.user5'];
 </script>
 
 <template>

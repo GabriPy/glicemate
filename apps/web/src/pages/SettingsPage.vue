@@ -115,6 +115,9 @@ const emailForm = reactive({ email: '', password: '' });
 const emailBusy = ref(false);
 const emailNotice = ref<string | null>(null);
 const emailError = ref<string | null>(null);
+const upgradeHealth = ref(false);
+const upgradeBusy = ref(false);
+const upgradeError = ref<string | null>(null);
 
 const sessions = ref<AuthSession[]>([]);
 const sessionsLoading = ref(false);
@@ -162,8 +165,22 @@ async function requestEmailChange(): Promise<void> {
   }
 }
 
-async function loadSessions(): Promise<void> {
-  sessionsLoading.value = true;
+async function upgradeToOwner(): Promise<void> {
+  if (!upgradeHealth.value) return;
+  upgradeBusy.value = true;
+  upgradeError.value = null;
+  try {
+    await authApi.upgradeOwner(true);
+    await auth.fetchMe();
+    await router.replace('/');
+  } catch (err) {
+    upgradeError.value = securityError(err);
+  } finally {
+    upgradeBusy.value = false;
+  }
+}
+
+async function loadSessions(): Promise<void> {  sessionsLoading.value = true;
   sessionsError.value = null;
   try {
     const result = await authApi.sessions();
@@ -902,6 +919,33 @@ const rangeTargetLabel = computed(
               </Button>
             </form>
           </div>
+        </Card>
+
+        <Card v-if="isCaregiver" id="upgrade" padding="lg" class="scroll-mt-24 space-y-4 border-primary/20 bg-primary/[0.03]">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+            >
+              <Users class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('profile.upgradeTitle') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('profile.upgradeText') }}</p>
+            </div>
+          </div>
+          <label class="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
+            <Checkbox v-model="upgradeHealth" class="mt-0.5" />
+            <span>{{ t('profile.upgradeConsent') }}</span>
+          </label>
+          <Alert v-if="upgradeError" variant="destructive">{{ upgradeError }}</Alert>
+          <Button
+            type="button"
+            :disabled="!upgradeHealth"
+            :loading="upgradeBusy"
+            @click="upgradeToOwner"
+          >
+            {{ t('profile.upgradeButton') }}
+          </Button>
         </Card>
 
         <!-- Sicurezza account -->

@@ -1,6 +1,7 @@
 import { and, eq, isNotNull, isNull, lt, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
+  alertLogs,
   auditLogs,
   caregiverShares,
   emailVerificationTokens,
@@ -21,6 +22,7 @@ export interface CleanupResult {
   resetTokens: number;
   unverifiedAccounts: number;
   auditLogs: number;
+  alertLogs: number;
   caregiverInvites: number;
 }
 
@@ -105,6 +107,18 @@ export async function deleteOldAuditLogs(
   return rows.length;
 }
 
+/** Elimina lo storico avvisi piu' vecchio della finestra di retention. */
+export async function deleteOldAlertLogs(
+  retentionDays: number = config.ALERT_LOG_RETENTION_DAYS,
+  now: Date = new Date(),
+): Promise<number> {
+  const rows = await db
+    .delete(alertLogs)
+    .where(lt(alertLogs.createdAt, cutoffDate(retentionDays, now)))
+    .returning({ id: alertLogs.id });
+  return rows.length;
+}
+
 /** Elimina gli inviti caregiver rimasti in attesa e ormai scaduti. */
 export async function deleteExpiredCaregiverInvites(now: Date = new Date()): Promise<number> {
   const rows = await db
@@ -128,6 +142,7 @@ export async function runCleanupOnce(
       now,
     ),
     auditLogs: await deleteOldAuditLogs(config.AUDIT_LOG_RETENTION_DAYS, now),
+    alertLogs: await deleteOldAlertLogs(config.ALERT_LOG_RETENTION_DAYS, now),
     caregiverInvites: await deleteExpiredCaregiverInvites(now),
   };
 
@@ -135,7 +150,8 @@ export async function runCleanupOnce(
   log?.(
     `[cleanup] sessioni=${result.sessions} token_email=${result.emailTokens} ` +
       `token_reset=${result.resetTokens} account_non_verificati=${result.unverifiedAccounts} ` +
-      `audit_log=${result.auditLogs} inviti_caregiver=${result.caregiverInvites}`,
+      `audit_log=${result.auditLogs} alert_log=${result.alertLogs} ` +
+      `inviti_caregiver=${result.caregiverInvites}`,
   );
 
   return result;

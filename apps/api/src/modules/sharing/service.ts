@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { auditLogs, caregiverShares, consentRecords, pushSubscriptions, sessions, userSettings, users } from '../../db/schema/index.js';
+import { alertLogs, auditLogs, caregiverShares, consentRecords, pushSubscriptions, sessions, userSettings, users } from '../../db/schema/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { generateToken, sha256 } from '../../lib/crypto.js';
 import { config } from '../../config/index.js';
@@ -9,7 +9,7 @@ import {
   renderCaregiverInvite,
   toOutgoingEmail,
 } from '../../services/email/index.js';
-import { getLatest, getRanges, getReadingsWindow } from '../glucose/service.js';
+import { getLatest, getRanges, getReadings, getReadingsWindow } from '../glucose/service.js';
 import { getConsentHistory } from '../consent/service.js';
 import { getTimeline } from '../events/service.js';
 import { listDevices } from '../devices/service.js';
@@ -415,8 +415,8 @@ export async function getSharedOverview(ownerId: string): Promise<SharedOverview
   };
 }
 
-/** Esporta tutti i dati personali dell'utente (portabilita', GDPR art. 20). */
-export async function exportUserData(userId: string) {
+/** Metadati e sezioni "piccole" dell'export (le letture sono paginate a parte). */
+async function buildExportMetadata(userId: string) {
   const userRows = await db
     .select({
       id: users.id,
@@ -443,19 +443,17 @@ export async function exportUserData(userId: string) {
     ranges,
     settingsRows,
     consents,
-    readings,
     timeline,
     devices,
     shares,
     sessionRows,
     pushRows,
     auditRows,
+    alertRows,
   ] = await Promise.all([
     getRanges(userId),
     db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1),
     getConsentHistory(userId),
-    // Nessun tetto di 10.000: pagina fino a 2M letture.
-    getReadingsWindow(userId, new Date(0), new Date(), 2016, 1000),
     getTimeline(userId, { limit: 100000 }),
     listDevices(userId, { limit: 1000 }),
     db
@@ -516,6 +514,17 @@ export async function exportUserData(userId: string) {
       )
       .orderBy(desc(auditLogs.createdAt))
       .limit(10000),
+    db
+      .select({
+        kind: alertLogs.kind,
+        pushSent: alertLogs.pushSent,
+        emailSent: alertLogs.emailSent,
+        createdAt: alertLogs.createdAt,
+      })
+      .from(alertLogs)
+      .where(eq(alertLogs.userId, userId))
+      .orderBy(desc(alertLogs.createdAt))
+      .limit(10000),
   ]);
 
   return {
@@ -525,12 +534,88 @@ export async function exportUserData(userId: string) {
     settings: settingsRows[0] ?? null,
     glucoseRanges: ranges,
     consents,
-    readings,
     events: timeline,
     devices,
     caregiverShares: shares,
     sessions: sessionRows,
     pushSubscriptions: pushRows,
     auditLogs: auditRows,
+    alertHistory: alertRows,
   };
+}
+
+/** Esporta tutti i dati personali dell'utente (portabilita', GDPR art. 20). */
+export async function exportUserData(userId: string) {
+  const metadata = await buildExportMetadata(userId);
+  const readings = await getReadingsWindow(
+    userId,
+    new Date(0),
+    new Date(),
+    2016,
+    1000,
+  );
+  return { ...metadata, readings };
+}
+
+/**
+ * Scrive l'export come JSON chunked: la risposta inizia subito e le letture
+ * vengono paginate, senza costruire un unico oggetto da 2M righe in memoria.
+ */
+export async function streamUserExport(
+  userId: string,
+  write: (chunk: string) => Promise<void>,
+): Promise<void> {
+  const metadata = await buildExportMetadata(userId);
+  const {
+    schemaVersion,
+    exportedAt,
+    account,
+    settings,
+    glucoseRanges,
+    consents,
+    events,
+    devices,
+    caregiverShares,
+    sessions: sessionRows,
+    pushSubscriptions,
+    auditLogs,
+    alertHistory,
+  } = metadata;
+
+  const fixed = {
+    schemaVersion,
+    exportedAt,
+    account,
+    settings,
+    glucoseRanges,
+    consents,
+  };
+  await write(`${JSON.stringify(fixed).slice(0, -1)},"readings":[`);
+
+  const pageLimit = 2016;
+  let cursor = new Date();
+  let first = true;
+  for (let page = 0; page < 1000; page += 1) {
+    const rows = await getReadings(userId, { to: cursor, limit: pageLimit });
+    for (const row of rows) {
+      await write(`${first ? '' : ','}${JSON.stringify(row)}`);
+      first = false;
+    }
+    if (rows.length < pageLimit) break;
+    const oldest = rows[rows.length - 1];
+    if (!oldest) break;
+    const next = new Date(oldest.measuredAt.getTime() - 1);
+    if (next >= cursor) break;
+    cursor = next;
+  }
+
+  await write(
+    `],"events":${JSON.stringify(events)}` +
+      `,"devices":${JSON.stringify(devices)}` +
+      `,"caregiverShares":${JSON.stringify(caregiverShares)}` +
+      `,"sessions":${JSON.stringify(sessionRows)}` +
+      `,"pushSubscriptions":${JSON.stringify(pushSubscriptions)}` +
+      `,"auditLogs":${JSON.stringify(auditLogs)}` +
+      `,"alertHistory":${JSON.stringify(alertHistory)}}`,
+  );
 }

@@ -57,6 +57,8 @@ const envSchema = z.object({
   CLEANUP_INTERVAL_MINUTES: z.coerce.number().int().positive().default(60),
   // Gli audit log piu' vecchi di N giorni vengono eliminati (default 12 mesi).
   AUDIT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
+  // Storico avvisi (solo esito tecnico): eliminato dopo N giorni.
+  ALERT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(90),
   // Account registrati ma mai verificati: eliminati dopo N giorni.
   UNVERIFIED_ACCOUNT_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
 });
