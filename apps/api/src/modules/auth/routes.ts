@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
+  changeEmailSchema,
   changePasswordSchema,
   deleteAccountSchema,
   disableTotpSchema,
@@ -9,6 +10,7 @@ import {
   registerSchema,
   resetPasswordSchema,
   totpCodeSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from './schemas.js';
 import * as authService from './service.js';
@@ -27,6 +29,7 @@ function publicUser(user: AuthenticatedUser) {
   return {
     id: user.id,
     email: user.email,
+    pendingEmail: user.pendingEmail,
     username: user.username,
     displayName: user.displayName,
     role: user.role,
@@ -108,6 +111,39 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         userAgent: request.headers['user-agent'] ?? null,
       });
       return { ok: true };
+    },
+  );
+
+  app.patch(
+    '/auth/profile',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const body = updateProfileSchema.parse(request.body);
+      const displayName = body.displayName?.trim() || null;
+      await authService.updateDisplayName(
+        request.currentUser!.id,
+        displayName,
+        getClientMeta(request),
+      );
+      const user = await loadPublicUser(request.currentUser!.id);
+      return { user: publicUser(user) };
+    },
+  );
+
+  app.post(
+    '/auth/change-email',
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
+    async (request) => {
+      const body = changeEmailSchema.parse(request.body);
+      return authService.requestEmailChange(
+        request.currentUser!.id,
+        body.email,
+        body.password,
+        getClientMeta(request),
+      );
     },
   );
 
@@ -308,6 +344,7 @@ async function loadPublicUser(userId: string): Promise<AuthenticatedUser> {
     .select({
       id: users.id,
       email: users.email,
+      pendingEmail: users.pendingEmail,
       username: users.username,
       displayName: users.displayName,
       role: users.role,

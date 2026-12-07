@@ -12,6 +12,7 @@ export interface SessionMeta {
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  pendingEmail: string | null;
   username: string;
   displayName: string | null;
   role: string;
@@ -66,6 +67,7 @@ export async function resolveSession(
       user: {
         id: users.id,
         email: users.email,
+        pendingEmail: users.pendingEmail,
         username: users.username,
         displayName: users.displayName,
         role: users.role,

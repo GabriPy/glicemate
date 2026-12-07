@@ -63,6 +63,7 @@ const SELECT_CLASS =
 
 const sections = [
   { id: 'preferences', labelKey: 'settings.navPreferences', icon: Palette },
+  { id: 'profile', labelKey: 'settings.navProfile', icon: UserRound },
   { id: 'security', labelKey: 'settings.navSecurity', icon: KeyRound },
   { id: 'ranges', labelKey: 'settings.navRanges', icon: Target },
   { id: 'notifications', labelKey: 'settings.navNotifications', icon: BellRing },
@@ -73,7 +74,9 @@ const sections = [
 
 const visibleSections = computed(() =>
   isCaregiver.value
-    ? sections.filter((section) => ['preferences', 'security', 'account'].includes(section.id))
+    ? sections.filter((section) =>
+        ['preferences', 'profile', 'security', 'account'].includes(section.id),
+      )
     : sections,
 );
 
@@ -104,6 +107,15 @@ const showDisable2fa = ref(false);
 const disable2faPassword = ref('');
 const copiedKey = ref<string | null>(null);
 
+const displayName = ref(auth.user?.displayName ?? '');
+const profileBusy = ref(false);
+const profileNotice = ref<string | null>(null);
+const profileError = ref<string | null>(null);
+const emailForm = reactive({ email: '', password: '' });
+const emailBusy = ref(false);
+const emailNotice = ref<string | null>(null);
+const emailError = ref<string | null>(null);
+
 const sessions = ref<AuthSession[]>([]);
 const sessionsLoading = ref(false);
 const sessionsNotice = ref<string | null>(null);
@@ -115,6 +127,39 @@ function securityError(err: unknown): string {
 
 function sessionDevice(session: AuthSession): string {
   return session.userAgent?.slice(0, 90) || t('accountSecurity.unknownDevice');
+}
+
+async function saveProfile(): Promise<void> {
+  profileBusy.value = true;
+  profileNotice.value = null;
+  profileError.value = null;
+  try {
+    await authApi.updateProfile(displayName.value.trim() || null);
+    await auth.fetchMe();
+    profileNotice.value = t('profile.nameSaved');
+  } catch (err) {
+    profileError.value = securityError(err);
+  } finally {
+    profileBusy.value = false;
+  }
+}
+
+async function requestEmailChange(): Promise<void> {
+  if (!emailForm.email || !emailForm.password) return;
+  emailBusy.value = true;
+  emailNotice.value = null;
+  emailError.value = null;
+  try {
+    const result = await authApi.changeEmail(emailForm.email, emailForm.password);
+    emailNotice.value = t('profile.emailSent', { email: result.pendingEmail });
+    emailForm.email = '';
+    emailForm.password = '';
+    await auth.fetchMe();
+  } catch (err) {
+    emailError.value = securityError(err);
+  } finally {
+    emailBusy.value = false;
+  }
 }
 
 async function loadSessions(): Promise<void> {
@@ -792,6 +837,70 @@ const rangeTargetLabel = computed(
                 <option value="dark">{{ t('settings.themeDark') }}</option>
               </select>
             </div>
+          </div>
+        </Card>
+
+        <!-- Profilo -->
+        <Card id="profile" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex items-start gap-3">
+            <span
+              class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+            >
+              <UserRound class="h-4 w-4" />
+            </span>
+            <div>
+              <h2 class="text-base font-semibold">{{ t('profile.title') }}</h2>
+              <p class="mt-0.5 text-xs text-muted-foreground">{{ t('profile.subtitle') }}</p>
+            </div>
+          </div>
+
+          <form class="space-y-3" @submit.prevent="saveProfile">
+            <div class="space-y-2">
+              <Label for="displayName">{{ t('profile.displayName') }}</Label>
+              <Input
+                id="displayName"
+                v-model="displayName"
+                maxlength="80"
+                :placeholder="auth.user?.username"
+              />
+              <p class="text-xs text-muted-foreground">{{ t('profile.displayNameHint') }}</p>
+            </div>
+            <Alert v-if="profileError" variant="destructive">{{ profileError }}</Alert>
+            <Alert v-if="profileNotice" variant="success">{{ profileNotice }}</Alert>
+            <Button type="submit" variant="outline" size="sm" :loading="profileBusy">
+              {{ t('profile.saveName') }}
+            </Button>
+          </form>
+
+          <div class="border-t border-border/70 pt-4">
+            <h3 class="text-sm font-semibold">{{ t('profile.emailTitle') }}</h3>
+            <p class="mt-0.5 text-xs text-muted-foreground">
+              {{ t('profile.emailHint', { email: auth.user?.email ?? '' }) }}
+            </p>
+            <Alert v-if="auth.user?.pendingEmail" variant="info" class="mt-3">
+              {{ t('profile.pendingEmail', { email: auth.user.pendingEmail }) }}
+            </Alert>
+            <form class="mt-3 space-y-3" @submit.prevent="requestEmailChange">
+              <div class="space-y-2">
+                <Label for="newEmail">{{ t('profile.newEmail') }}</Label>
+                <Input id="newEmail" v-model="emailForm.email" type="email" autocomplete="email" required />
+              </div>
+              <div class="space-y-2">
+                <Label for="emailPassword">{{ t('profile.currentPassword') }}</Label>
+                <Input
+                  id="emailPassword"
+                  v-model="emailForm.password"
+                  type="password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+              <Alert v-if="emailError" variant="destructive">{{ emailError }}</Alert>
+              <Alert v-if="emailNotice" variant="success">{{ emailNotice }}</Alert>
+              <Button type="submit" variant="outline" size="sm" :loading="emailBusy">
+                {{ t('profile.changeEmail') }}
+              </Button>
+            </form>
           </div>
         </Card>
 

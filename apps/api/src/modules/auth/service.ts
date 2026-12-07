@@ -296,6 +296,73 @@ export async function resendVerification(email: string): Promise<void> {
   await issueEmailVerification(user);
 }
 
+export async function updateDisplayName(
+  userId: string,
+  displayName: string | null,
+  meta: RequestMeta,
+): Promise<void> {
+  await db
+    .update(users)
+    .set({ displayName, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.display_name_updated',
+    resource: 'user',
+    resourceId: userId,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+}
+
+/**
+ * Richiede il cambio email: la nuova email resta "pending" finché l'utente
+ * non apre il link inviato al nuovo indirizzo.
+ */
+export async function requestEmailChange(
+  userId: string,
+  newEmail: string,
+  password: string,
+  meta: RequestMeta,
+): Promise<{ pendingEmail: string }> {
+  const rows = await db
+    .select({
+      id: users.id,
+      email: users.email,
+      passwordHash: users.passwordHash,
+      locale: users.locale,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
+  const email = normalizeEmail(newEmail);
+  if (email === user.email) throw new AppError(ErrorCode.VALIDATION_ERROR);
+  if (await findUserByEmail(email)) throw new AppError(ErrorCode.USER_EMAIL_TAKEN);
+
+  await db
+    .update(users)
+    .set({ pendingEmail: email, updatedAt: new Date() })
+    .where(eq(users.id, userId));
+  await issueEmailVerification({ id: user.id, email, locale: user.locale });
+
+  await logAudit({
+    actorUserId: userId,
+    action: 'auth.email_change_requested',
+    resource: 'user',
+    resourceId: userId,
+    ipAddress: meta.ipAddress,
+    userAgent: meta.userAgent,
+  });
+
+  return { pendingEmail: email };
+}
+
 export async function verifyEmail(token: string): Promise<void> {
   const rows = await db
     .select()
@@ -315,14 +382,40 @@ export async function verifyEmail(token: string): Promise<void> {
     .set({ consumedAt: new Date() })
     .where(eq(emailVerificationTokens.id, record.id));
 
-  await db
-    .update(users)
-    .set({ emailVerifiedAt: new Date(), updatedAt: new Date() })
-    .where(eq(users.id, record.userId));
+  const userRows = await db
+    .select({
+      email: users.email,
+      pendingEmail: users.pendingEmail,
+    })
+    .from(users)
+    .where(eq(users.id, record.userId))
+    .limit(1);
+  const user = userRows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+
+  if (user.pendingEmail) {
+    if (user.pendingEmail !== user.email && (await findUserByEmail(user.pendingEmail))) {
+      throw new AppError(ErrorCode.USER_EMAIL_TAKEN);
+    }
+    await db
+      .update(users)
+      .set({
+        email: user.pendingEmail,
+        pendingEmail: null,
+        emailVerifiedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, record.userId));
+  } else {
+    await db
+      .update(users)
+      .set({ emailVerifiedAt: new Date(), updatedAt: new Date() })
+      .where(eq(users.id, record.userId));
+  }
 
   await logAudit({
     actorUserId: record.userId,
-    action: 'auth.email_verified',
+    action: user.pendingEmail ? 'auth.email_changed' : 'auth.email_verified',
     resource: 'user',
     resourceId: record.userId,
   });

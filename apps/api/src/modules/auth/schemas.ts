@@ -23,6 +23,15 @@ export const loginSchema = z.object({
   totpCode: z.string().max(20).optional(),
 });
 
+export const updateProfileSchema = z.object({
+  displayName: z.string().max(80).nullable(),
+});
+
+export const changeEmailSchema = z.object({
+  email: z.string().email().max(255),
+  password: z.string().min(1).max(200),
+});
+
 export const registerCaregiverSchema = z.object({
   token: z.string().min(10).max(200),
   email: z.string().email().max(255),

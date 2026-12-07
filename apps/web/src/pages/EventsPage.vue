@@ -61,8 +61,30 @@ function currentLocalInput(): string {
   return new Date(now.getTime() - offset).toISOString().slice(0, 16);
 }
 
-function kindLabel(kind: InsulinKind): string {
+function kindLabel(kind: InsulinKind | string): string {
   return t(`events.kind_${kind}`);
+}
+
+const lastInsulin = computed(() =>
+  items.value.find((item) => item.type === 'insulin'),
+);
+const lastCarbs = computed(() => items.value.find((item) => item.type === 'carbs'));
+
+function repeatLastInsulin(): void {
+  const last = lastInsulin.value;
+  if (!last || last.type !== 'insulin') return;
+  insulinUnits.value = String(last.units);
+  insulinKind.value = (last.kind as InsulinKind) ?? 'bolus';
+  insulinNote.value = '';
+  takenAtLocal.value = currentLocalInput();
+}
+
+function repeatLastCarbs(): void {
+  const last = lastCarbs.value;
+  if (!last || last.type !== 'carbs') return;
+  carbGrams.value = String(last.grams);
+  carbNote.value = '';
+  takenAtLocal.value = currentLocalInput();
 }
 
 function handleError(err: unknown): void {
@@ -288,6 +310,33 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
             {{ t(entry.labelKey) }}
           </button>
         </div>
+
+        <button
+          v-if="tab === 'insulin' && lastInsulin && lastInsulin.type === 'insulin'"
+          type="button"
+          class="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/[0.05] px-3 py-2 text-left text-xs transition-colors hover:bg-primary/[0.09]"
+          @click="repeatLastInsulin"
+        >
+          <span class="inline-flex items-center gap-2 font-medium text-primary">
+            <Droplet class="h-3.5 w-3.5" />
+            {{ t('events.repeatLast') }}
+          </span>
+          <span class="text-muted-foreground">
+            {{ lastInsulin.units }} U · {{ kindLabel(lastInsulin.kind ?? 'bolus') }}
+          </span>
+        </button>
+        <button
+          v-else-if="tab === 'carbs' && lastCarbs && lastCarbs.type === 'carbs'"
+          type="button"
+          class="mt-4 flex w-full items-center justify-between gap-2 rounded-xl border border-accent/20 bg-accent/[0.05] px-3 py-2 text-left text-xs transition-colors hover:bg-accent/[0.09]"
+          @click="repeatLastCarbs"
+        >
+          <span class="inline-flex items-center gap-2 font-medium text-accent">
+            <Utensils class="h-3.5 w-3.5" />
+            {{ t('events.repeatLast') }}
+          </span>
+          <span class="text-muted-foreground">{{ lastCarbs.grams }} g</span>
+        </button>
 
         <form class="mt-5 space-y-4" @submit.prevent="submit">
           <template v-if="tab === 'insulin'">

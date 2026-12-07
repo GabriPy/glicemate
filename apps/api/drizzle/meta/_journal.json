@@ -64,6 +64,13 @@
       "when": 1796603597140,
       "tag": "0008_silky_klaw",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796603857359,
+      "tag": "0009_nebulous_stark_industries",
+      "breakpoints": true
     }
   ]
 }

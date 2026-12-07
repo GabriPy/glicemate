@@ -732,7 +732,14 @@ stimata) e in una barra a segmenti per la distribuzione.
   pubblico e applicativo.
 - **Sicurezza account (Impostazioni)**: cambio password con revoca delle altre sessioni e
   2FA TOTP (setup, conferma, codici di recupero, disattivazione con password), tramite
-  `/auth/change-password` e `/auth/2fa/*` (cfr. §4.1).
+  `/auth/change-password` e `/auth/2fa/*` (cfr. §4.1). La card **Sessioni attive** usa
+  `/auth/sessions` per elencare e revocare i dispositivi.
+- **Profilo**: nome visualizzato (`PATCH /auth/profile`) e cambio email in due passaggi
+  (`POST /auth/change-email` + link di verifica al nuovo indirizzo, `users.pending_email`).
+- **Primi passi**: card dismissibile in Dashboard con collegamenti a fasce, invito caregiver
+  e dispositivi; l'onboarding completo resta per gli account non ancora collegati.
+- **Registro rapido**: il composer può riprendere l'ultimo bolo/carboidrati con un tap
+  (“Ripeti ultimo”), senza creare modelli persistiti.
 
 ### A.9 Dati derivati, stampa e modifiche legali
 

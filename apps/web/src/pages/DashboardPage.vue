@@ -23,6 +23,7 @@ import {
   TrendingUp,
   Unlink,
   Utensils,
+  X,
 } from 'lucide-vue-next';
 import Card from '@/components/ui/Card.vue';
 import Button from '@/components/ui/Button.vue';
@@ -89,6 +90,15 @@ const notice = ref<string | null>(null);
 const unit = ref<GlucoseUnit>('mg_dl');
 const ranges = ref<GlucoseRanges>({ veryLow: 54, low: 70, high: 180, veryHigh: 250 });
 const status = ref<ConnectionStatus | null>(null);
+const setupDismissed = ref(
+  typeof localStorage !== 'undefined' &&
+    localStorage.getItem('glicemate.setup.dismissed') === '1',
+);
+
+function dismissSetup(): void {
+  setupDismissed.value = true;
+  localStorage.setItem('glicemate.setup.dismissed', '1');
+}
 const readings = ref<Reading[]>([]);
 const timeline = ref<TimelineItem[]>([]);
 const windowHours = ref<number>(24);
@@ -487,6 +497,51 @@ async function disconnect(): Promise<void> {
     <Alert v-if="resent" variant="info">{{ t('auth.resendDone') }}</Alert>
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
     <Alert v-if="notice" variant="success">{{ notice }}</Alert>
+
+    <Card v-if="!loading && isConnected && !setupDismissed" padding="lg" class="border-primary/15 bg-primary/[0.03]">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="eyebrow">{{ t('dashboard.setupEyebrow') }}</p>
+          <h2 class="mt-1 text-base font-semibold">{{ t('dashboard.setupTitle') }}</h2>
+          <p class="mt-1 text-xs text-muted-foreground">{{ t('dashboard.setupText') }}</p>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          :aria-label="t('dashboard.setupDismiss')"
+          @click="dismissSetup"
+        >
+          <X class="h-4 w-4" />
+        </Button>
+      </div>
+      <div class="mt-4 grid gap-2 sm:grid-cols-3">
+        <RouterLink
+          to="/settings#ranges"
+          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+        >
+          <Target class="h-4 w-4 text-primary" />
+          {{ t('dashboard.setupRanges') }}
+          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+        </RouterLink>
+        <RouterLink
+          to="/settings#sharing"
+          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+        >
+          <Link2 class="h-4 w-4 text-primary" />
+          {{ t('dashboard.setupCaregiver') }}
+          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+        </RouterLink>
+        <RouterLink
+          to="/devices"
+          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+        >
+          <NotebookPen class="h-4 w-4 text-primary" />
+          {{ t('dashboard.setupDevice') }}
+          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+        </RouterLink>
+      </div>
+    </Card>
 
     <!-- Caricamento -->
     <div v-if="loading" class="grid gap-5 lg:grid-cols-3">

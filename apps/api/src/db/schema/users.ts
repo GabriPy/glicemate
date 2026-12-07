@@ -24,6 +24,7 @@ export const users = pgTable(
     id: uuid('id').primaryKey().defaultRandom(),
 
     email: text('email').notNull(),
+    pendingEmail: text('pending_email'),
     username: text('username').notNull(),
     passwordHash: text('password_hash').notNull(),
     displayName: text('display_name'),

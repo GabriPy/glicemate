@@ -3,6 +3,7 @@ import { apiRequest } from '@/lib/api';
 export interface PublicUser {
   id: string;
   email: string;
+  pendingEmail: string | null;
   username: string;
   displayName: string | null;
   role: 'owner' | 'caregiver';
@@ -51,6 +52,18 @@ export interface AuthSession {
 
 export const authApi = {
   me: () => apiRequest<{ user: PublicUser | null }>('/auth/me'),
+
+  updateProfile: (displayName: string | null) =>
+    apiRequest<{ user: PublicUser }>('/auth/profile', {
+      method: 'PATCH',
+      body: { displayName },
+    }),
+
+  changeEmail: (email: string, password: string) =>
+    apiRequest<{ pendingEmail: string }>('/auth/change-email', {
+      method: 'POST',
+      body: { email, password },
+    }),
 
   register: (payload: RegisterPayload) =>
     apiRequest<{ ok: true }>('/auth/register', { method: 'POST', body: payload }),
