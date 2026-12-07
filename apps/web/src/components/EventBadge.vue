@@ -36,14 +36,19 @@ function visual(event: ChartEvent): Visual {
 
 const single = computed(() => (props.events.length === 1 ? props.events[0]! : null));
 const singleVisual = computed(() => (single.value ? visual(single.value) : null));
-const shown = computed(() => props.events.slice(0, 2));
-const extra = computed(() => Math.max(0, props.events.length - 2));
+const shown = computed(() => props.events.slice(0, 3));
+const extra = computed(() => Math.max(0, props.events.length - 3));
+const isTriple = computed(() => shown.value.length === 3);
 
 const boxClass = computed(() => (props.size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'));
 const singleIconClass = computed(() =>
   props.size === 'sm' ? 'h-3 w-3' : 'h-3.5 w-3.5',
 );
-const splitIconClass = computed(() => (props.size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2'));
+const splitIconClass = computed(() => {
+  if (isTriple.value) return props.size === 'sm' ? 'h-1 w-1' : 'h-1.5 w-1.5';
+  return props.size === 'sm' ? 'h-1.5 w-1.5' : 'h-2 w-2';
+});
+const sliceClass = computed(() => (isTriple.value ? 'w-1/3' : 'w-1/2'));
 </script>
 
 <template>
@@ -56,6 +61,17 @@ const splitIconClass = computed(() => (props.size === 'sm' ? 'h-1.5 w-1.5' : 'h-
   </span>
 
   <span
+    v-else-if="extra > 0"
+    class="inline-flex shrink-0 items-center justify-center rounded-full border-2 border-surface bg-foreground font-bold text-background shadow-sm"
+    :class="boxClass"
+    :title="`${events.length} eventi`"
+  >
+    <span :class="size === 'sm' ? 'text-[0.5rem]' : 'text-[0.6rem]'">
+      +{{ events.length }}
+    </span>
+  </span>
+
+  <span
     v-else-if="shown.length > 1"
     class="relative inline-flex shrink-0 overflow-hidden rounded-full border-2 border-surface shadow-sm"
     :class="boxClass"
@@ -63,16 +79,14 @@ const splitIconClass = computed(() => (props.size === 'sm' ? 'h-1.5 w-1.5' : 'h-
     <span
       v-for="(event, index) in shown"
       :key="index"
-      class="flex h-full w-1/2 items-center justify-center overflow-hidden"
-      :class="[visual(event).bg, index === 0 ? 'border-r border-surface/80' : '']"
+      class="flex h-full items-center justify-center overflow-hidden"
+      :class="[
+        sliceClass,
+        visual(event).bg,
+        index < shown.length - 1 ? 'border-r border-surface/80' : '',
+      ]"
     >
       <component :is="visual(event).icon" :class="[splitIconClass, visual(event).fg]" />
-    </span>
-    <span
-      v-if="extra"
-      class="absolute -right-1 -top-1 inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-surface bg-foreground px-0.5 text-[0.5rem] font-bold leading-none text-background"
-    >
-      +{{ extra }}
     </span>
   </span>
 </template>
