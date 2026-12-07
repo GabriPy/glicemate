@@ -139,7 +139,7 @@ const yDomain = computed<{ min: number; max: number }>(() => {
   const low = Math.min(dataMin, props.ranges.low) - 20;
   const high = Math.max(dataMax, props.ranges.high) + 20;
   let min = Math.max(0, Math.floor(low / 20) * 20);
-  let max = Math.min(450, Math.ceil(high / 20) * 20);
+  let max = Math.ceil(high / 20) * 20;
   if (max - min < 120) max = min + 120;
   return { min, max };
 });

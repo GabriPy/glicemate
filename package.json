@@ -1,6 +1,6 @@
 {
   "name": "glicemate",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Glicemate - web app multi-utente per il monitoraggio della glicemia (dati Gluroo), insulina, carboidrati e dispositivi.",
   "license": "UNLICENSED",
