@@ -19,6 +19,19 @@ export interface UserSettings {
   glucoseRanges: GlucoseRanges;
   sensorWearDaysDefault: number;
   penOpenShelfLifeDaysDefault: number;
+  setupDismissedAt: string | null;
+}
+
+export interface SetupState {
+  dismissedAt: string | null;
+  steps: {
+    ranges: boolean;
+    caregiver: boolean;
+    device: boolean;
+  };
+  completedCount: number;
+  total: number;
+  completed: boolean;
 }
 
 export interface UpdateSettingsPayload {
@@ -37,4 +50,12 @@ export const settingsApi = {
     apiRequest<{ settings: UserSettings }>('/settings', { method: 'PATCH', body: payload }),
   resetRanges: () =>
     apiRequest<{ settings: UserSettings }>('/settings/ranges/reset', { method: 'POST' }),
+
+  setup: () => apiRequest<SetupState>('/settings/setup'),
+
+  dismissSetup: () =>
+    apiRequest<SetupState>('/settings/setup/dismiss', { method: 'POST' }),
+
+  resetSetup: () =>
+    apiRequest<SetupState>('/settings/setup/reset', { method: 'POST' }),
 };

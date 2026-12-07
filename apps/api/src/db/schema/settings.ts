@@ -70,6 +70,8 @@ export const userSettings = pgTable('user_settings', {
   quietHoursEnd: text('quiet_hours_end'),
   lastAlertSentAt: timestamp('last_alert_sent_at', { withTimezone: true }),
   alertsSnoozedUntil: timestamp('alerts_snoozed_until', { withTimezone: true }),
+  // Card "Primi passi" chiusa dall'utente (persistita per account).
+  setupDismissedAt: timestamp('setup_dismissed_at', { withTimezone: true }),
 
   updatedAt: timestamp('updated_at', { withTimezone: true })
     .notNull()

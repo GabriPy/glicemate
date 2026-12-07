@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute, useRouter } from 'vue-router';
 import {
   Activity,
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  Check,
   ChevronRight,
   Droplet,
   Gauge,
@@ -37,7 +39,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import GlucoseChart from '@/components/GlucoseChart.vue';
 import { useAuthStore } from '@/stores/auth';
 import { authApi } from '@/api/auth';
-import { settingsApi, type GlucoseRanges } from '@/api/settings';
+import { settingsApi, type GlucoseRanges, type SetupState } from '@/api/settings';
 import {
   fetchReadingsWindow,
   glucoseApi,
@@ -90,15 +92,10 @@ const notice = ref<string | null>(null);
 const unit = ref<GlucoseUnit>('mg_dl');
 const ranges = ref<GlucoseRanges>({ veryLow: 54, low: 70, high: 180, veryHigh: 250 });
 const status = ref<ConnectionStatus | null>(null);
-const setupDismissed = ref(
-  typeof localStorage !== 'undefined' &&
-    localStorage.getItem('glicemate.setup.dismissed') === '1',
-);
+const setupState = ref<SetupState | null>(null);
+const route = useRoute();
+const router = useRouter();
 
-function dismissSetup(): void {
-  setupDismissed.value = true;
-  localStorage.setItem('glicemate.setup.dismissed', '1');
-}
 const readings = ref<Reading[]>([]);
 const timeline = ref<TimelineItem[]>([]);
 const windowHours = ref<number>(24);
@@ -123,6 +120,35 @@ const demoReadings = createDemoReadings(24, 15);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 const isConnected = computed(() => status.value?.connected === true);
+const forceSetup = computed(() => route.query.setup === '1');
+const setupVisible = computed(
+  () =>
+    !loading.value &&
+    isConnected.value &&
+    setupState.value !== null &&
+    (forceSetup.value ||
+      (!setupState.value.dismissedAt && !setupState.value.completed)),
+);
+
+async function loadSetup(): Promise<void> {
+  try {
+    setupState.value = await settingsApi.setup();
+  } catch {
+    setupState.value = null;
+  }
+}
+
+async function dismissSetup(): Promise<void> {
+  try {
+    setupState.value = await settingsApi.dismissSetup();
+    if (forceSetup.value) {
+      await router.replace({ path: route.path, query: {} });
+    }
+  } catch (err) {
+    error.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  }
+}
 
 const chronological = computed(() =>
   [...readings.value].sort(
@@ -360,6 +386,7 @@ async function loadData(): Promise<void> {
 onMounted(async () => {
   await loadData();
   loading.value = false;
+  void loadSetup();
   pollTimer = setInterval(() => {
     now.value = Date.now();
     if (isConnected.value && !connecting.value && !syncing.value) void loadData();
@@ -498,12 +525,27 @@ async function disconnect(): Promise<void> {
     <Alert v-if="error" variant="destructive">{{ error }}</Alert>
     <Alert v-if="notice" variant="success">{{ notice }}</Alert>
 
-    <Card v-if="!loading && isConnected && !setupDismissed" padding="lg" class="border-primary/15 bg-primary/[0.03]">
+    <Card
+      v-if="setupVisible && setupState"
+      padding="lg"
+      class="border-primary/15 bg-primary/[0.03]"
+    >
       <div class="flex items-start justify-between gap-3">
         <div>
-          <p class="eyebrow">{{ t('dashboard.setupEyebrow') }}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="eyebrow">{{ t('dashboard.setupEyebrow') }}</p>
+            <Badge variant="primary" size="sm">
+              {{ setupState.completedCount }}/{{ setupState.total }}
+            </Badge>
+          </div>
           <h2 class="mt-1 text-base font-semibold">{{ t('dashboard.setupTitle') }}</h2>
-          <p class="mt-1 text-xs text-muted-foreground">{{ t('dashboard.setupText') }}</p>
+          <p class="mt-1 text-xs text-muted-foreground">
+            {{
+              setupState.completed
+                ? t('dashboard.setupAllDone')
+                : t('dashboard.setupText')
+            }}
+          </p>
         </div>
         <Button
           type="button"
@@ -518,27 +560,63 @@ async function disconnect(): Promise<void> {
       <div class="mt-4 grid gap-2 sm:grid-cols-3">
         <RouterLink
           to="/settings#ranges"
-          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+          class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors"
+          :class="
+            setupState.steps.ranges
+              ? 'border-glucose-inRange/30 bg-glucose-inRange/[0.06]'
+              : 'border-border/70 bg-surface hover:border-primary/30'
+          "
         >
-          <Target class="h-4 w-4 text-primary" />
+          <Target
+            class="h-4 w-4"
+            :class="setupState.steps.ranges ? 'text-glucose-inRange' : 'text-primary'"
+          />
           {{ t('dashboard.setupRanges') }}
-          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+          <Check
+            v-if="setupState.steps.ranges"
+            class="ml-auto h-3.5 w-3.5 text-glucose-inRange"
+          />
+          <ChevronRight v-else class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
         </RouterLink>
         <RouterLink
           to="/settings#sharing"
-          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+          class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors"
+          :class="
+            setupState.steps.caregiver
+              ? 'border-glucose-inRange/30 bg-glucose-inRange/[0.06]'
+              : 'border-border/70 bg-surface hover:border-primary/30'
+          "
         >
-          <Link2 class="h-4 w-4 text-primary" />
+          <Link2
+            class="h-4 w-4"
+            :class="setupState.steps.caregiver ? 'text-glucose-inRange' : 'text-primary'"
+          />
           {{ t('dashboard.setupCaregiver') }}
-          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+          <Check
+            v-if="setupState.steps.caregiver"
+            class="ml-auto h-3.5 w-3.5 text-glucose-inRange"
+          />
+          <ChevronRight v-else class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
         </RouterLink>
         <RouterLink
           to="/devices"
-          class="flex items-center gap-2 rounded-xl border border-border/70 bg-surface px-3 py-2.5 text-xs font-medium transition-colors hover:border-primary/30"
+          class="flex items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors"
+          :class="
+            setupState.steps.device
+              ? 'border-glucose-inRange/30 bg-glucose-inRange/[0.06]'
+              : 'border-border/70 bg-surface hover:border-primary/30'
+          "
         >
-          <NotebookPen class="h-4 w-4 text-primary" />
+          <NotebookPen
+            class="h-4 w-4"
+            :class="setupState.steps.device ? 'text-glucose-inRange' : 'text-primary'"
+          />
           {{ t('dashboard.setupDevice') }}
-          <ChevronRight class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+          <Check
+            v-if="setupState.steps.device"
+            class="ml-auto h-3.5 w-3.5 text-glucose-inRange"
+          />
+          <ChevronRight v-else class="ml-auto h-3.5 w-3.5 text-muted-foreground" />
         </RouterLink>
       </div>
     </Card>

@@ -721,6 +721,16 @@ async function sendTest(): Promise<void> {
   }
 }
 
+async function reopenSetup(): Promise<void> {
+  try {
+    await settingsApi.resetSetup();
+    await router.push({ path: '/', query: { setup: '1' } });
+  } catch (err) {
+    error.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  }
+}
+
 async function resetRanges(): Promise<void> {
   const { settings } = await settingsApi.resetRanges();
   applySettings(settings);
@@ -853,6 +863,13 @@ const rangeTargetLabel = computed(
                 <option value="light">{{ t('settings.themeLight') }}</option>
                 <option value="dark">{{ t('settings.themeDark') }}</option>
               </select>
+            </div>
+            <div v-if="!isCaregiver" class="space-y-2 border-t border-border/70 pt-4">
+              <p class="text-sm font-medium">{{ t('settings.setupTitle') }}</p>
+              <p class="text-xs text-muted-foreground">{{ t('settings.setupHint') }}</p>
+              <Button type="button" variant="outline" size="sm" @click="reopenSetup">
+                {{ t('settings.setupReopen') }}
+              </Button>
             </div>
           </div>
         </Card>

@@ -737,8 +737,11 @@ stimata) e in una barra a segmenti per la distribuzione.
   `/auth/sessions` per elencare e revocare i dispositivi.
 - **Profilo**: nome visualizzato (`PATCH /auth/profile`) e cambio email in due passaggi
   (`POST /auth/change-email` + link di verifica al nuovo indirizzo, `users.pending_email`).
-- **Primi passi**: card dismissibile in Dashboard con collegamenti a fasce, invito caregiver
-  e dispositivi; l'onboarding completo resta per gli account non ancora collegati.
+- **Primi passi**: `GET /settings/setup` calcola i tre passaggi (fasce personalizzate,
+  caregiver invitato, dispositivo presente), il progresso e lo stato di chiusura persistito
+  in `user_settings.setup_dismissed_at`. La card si nasconde quando è chiusa o completa;
+  il pulsante in Impostazioni la riapre con `?setup=1`. L'onboarding completo resta per gli
+  account non ancora collegati.
 - **Registro rapido**: il composer può riprendere l'ultimo bolo/carboidrati con un tap
   (“Ripeti ultimo”), senza creare modelli persistiti.
 
