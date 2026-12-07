@@ -104,15 +104,32 @@ npm run build:web
 Il deploy del frontend sul Radxa usa lo script:
 
 ```powershell
-.\scripts\deploy.ps1 -RemoteHost gabserv -RemoteProjectPath /home/gabuser/glicemate -RemotePath /home/gabuser/glicemate/apps/web/dist
+$env:GLICEMATE_SSH_PASSWORD = "radxa"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
 ```
 
-Lo script compila la dist (con versione e commit), la copia via `scp` e riavvia lo stack con
-`docker compose down && docker compose up -d --build`. Per copiare soltanto i file:
+Lo script usa di default `radxa@192.168.1.147` e il progetto
+`/mnt/hdd/services.docker/glicemate.it`: compila la dist (con versione e commit), la copia
+via `pscp`/`scp`, aggiorna il checkout remoto con `git pull --ff-only` e riavvia lo stack
+con `docker compose down` + `docker compose up -d --build`.
 
 ```powershell
-.\scripts\deploy.ps1 -SkipBuild -NoRestart
+# verifica solo i comandi, senza copiare/riavviare
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -DryRun
+
+# copia solo i file già compilati, senza toccare i container
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 -SkipBuild -NoRestart
+
+# usa un host/percorso diverso
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 `
+  -RemoteHost 192.168.1.147 -RemoteUser radxa `
+  -RemoteProjectPath /mnt/hdd/services.docker/glicemate.it `
+  -RemotePath /mnt/hdd/services.docker/glicemate.it/apps/web/dist
 ```
+
+La password non è scritta nello script: viene letta da `GLICEMATE_SSH_PASSWORD` e passata a
+`plink`/`pscp`. È comunque consigliato installare una chiave SSH e togliere la password
+dall'ambiente; in quel caso lo script usa `ssh`/`scp` e chiede l'autenticazione.
 
 Dopo il deploy, verifica l'API e le route caregiver:
 
