@@ -176,7 +176,7 @@
     "addInsulin": "Insulina",
     "addCarbs": "Carboidrati",
     "addNote": "Nota",
-    "insightGood": "Nel target per il {percent} del tempo. Continua così.",
+    "insightGood": "Nel target per il {percent}% del tempo. Continua così.",
     "insightLow": "Il {percent}% del tempo sotto il target: tieni d'occhio le ipoglicemie.",
     "insightHigh": "Il {percent}% del tempo sopra il target: valuta con il tuo team.",
     "insightBalanced": "Il {low}% sotto e il {high}% sopra il target.",

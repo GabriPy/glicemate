@@ -176,7 +176,7 @@
     "addInsulin": "Insulin",
     "addCarbs": "Carbs",
     "addNote": "Note",
-    "insightGood": "You were in range {percent} of the time. Keep it up.",
+    "insightGood": "You were in range {percent}% of the time. Keep it up.",
     "insightLow": "{percent}% of the time below target: watch out for lows.",
     "insightHigh": "{percent}% of the time above target: review it with your team.",
     "insightBalanced": "{low}% below and {high}% above target.",
