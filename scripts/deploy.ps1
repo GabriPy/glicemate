@@ -14,6 +14,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+# Funziona anche lanciato da fuori repo:
+#   powershell ... -File .\glicemate\scripts\deploy.ps1
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+Set-Location $repoRoot
+
 # La password non viene salvata: se non passata con -Password viene chiesta
 # a runtime. Meglio ancora: configura una chiave SSH e lascia il prompt vuoto.
 #
