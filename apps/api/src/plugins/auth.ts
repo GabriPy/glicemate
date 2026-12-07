@@ -5,6 +5,7 @@ import {
   resolveSession,
   type AuthenticatedUser,
 } from '../modules/auth/session.js';
+import { hasAcceptedCurrentLegal } from '../modules/consent/service.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -29,6 +30,29 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     if (resolved) {
       request.currentUser = resolved.user;
       request.currentSessionId = resolved.sessionId;
+    }
+  });
+
+  /**
+   * Blocco server-side della riaccettazione legale. La UI mostra il modal, ma
+   * senza questo controllo un client potrebbe continuare a chiamare le API
+   * senza accettare le nuove versioni. Sono escluse solo le rotte necessarie
+   * a leggere lo stato e a registrare l'accettazione (oltre ad auth/health).
+   */
+  app.addHook('onRequest', async (request) => {
+    if (!request.currentUser) return;
+    const path = request.url.split('?')[0] ?? '';
+    const allowed =
+      path.startsWith('/api/auth/') ||
+      path === '/api/consent' ||
+      path === '/api/consent/legal' ||
+      path === '/health' ||
+      path === '/api/health' ||
+      path === '/api/version';
+    if (allowed) return;
+
+    if (!(await hasAcceptedCurrentLegal(request.currentUser.id))) {
+      throw new AppError(ErrorCode.LEGAL_ACCEPTANCE_REQUIRED);
     }
   });
 

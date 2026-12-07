@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { consentRecords, type ConsentType } from '../../db/schema/index.js';
 import {
@@ -113,6 +113,31 @@ async function getLegalConsentStatus(userId: string): Promise<LegalConsentStatus
     ),
     TERMS_VERSION,
     PRIVACY_VERSION,
+  );
+}
+
+/** True se l'utente ha accettato le versioni correnti di Termini e Privacy. */
+export async function hasAcceptedCurrentLegal(userId: string): Promise<boolean> {
+  const rows = await db
+    .select({
+      type: consentRecords.type,
+      version: consentRecords.version,
+    })
+    .from(consentRecords)
+    .where(
+      and(
+        eq(consentRecords.userId, userId),
+        inArray(consentRecords.type, ['terms', 'privacy']),
+        isNull(consentRecords.revokedAt),
+      ),
+    );
+
+  const latest = new Map<string, string>();
+  for (const row of rows) latest.set(row.type, row.version);
+
+  return (
+    latest.get('terms') === TERMS_VERSION &&
+    latest.get('privacy') === PRIVACY_VERSION
   );
 }
 

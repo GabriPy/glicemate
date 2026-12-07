@@ -799,6 +799,7 @@
     "USER_PASSWORD_TOO_WEAK": "La password non soddisfa i requisiti minimi.",
     "USER_MIN_AGE_REQUIRED": "Devi confermare l'età minima richiesta.",
     "USER_TERMS_NOT_ACCEPTED": "Devi accettare Termini e Informativa privacy.",
+    "LEGAL_ACCEPTANCE_REQUIRED": "Termini e Privacy sono cambiati: accetta le nuove versioni per continuare.",
     "CONSENT_REQUIRED": "Devi prestare il consenso al trattamento dei dati sanitari per usare questa funzione.",
     "TOKEN_INVALID": "Link non valido.",
     "TOKEN_EXPIRED": "Link scaduto. Richiedine uno nuovo.",

@@ -424,8 +424,11 @@ trattamento dei dati relativi alla salute, gestita dal modulo
 componente `LegalReacceptModal`, montato in `AppLayout`, blocca l'interfaccia finché
 l'utente non accetta con `POST /api/consent/legal`. L'accettazione crea nuove righe in
 `consent_records` (versioni correnti + IP), viene tracciata in audit e non richiede il
-consenso sanitario, che resta separato. Di conseguenza **ogni futura modifica di
-`TERMS_VERSION` o `PRIVACY_VERSION` attiva automaticamente la riaccettazione**.
+consenso sanitario, che resta separato. Il controllo è anche **server-side**: un hook
+`onRequest` blocca le altre API finché l'utente non ha accettato, con eccezione per
+`/api/auth/*`, `GET /api/consent`, `POST /api/consent/legal`, `/health` e `/api/version`.
+Di conseguenza **ogni futura modifica di `TERMS_VERSION` o `PRIVACY_VERSION` attiva
+automaticamente la riaccettazione**.
 
 > **Da verificare in sede legale.** La natura di servizio che tratta dati sanitari per sua
 > stessa finalità rende delicato il requisito di "consenso libero": va confermato con il
