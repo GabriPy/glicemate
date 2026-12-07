@@ -35,7 +35,9 @@ if ($LASTEXITCODE -ne 0) { throw "Trasferimento scp fallito" }
 
 if (-not $NoRestart) {
   Write-Host "Restarting Docker stack (down + up --build)..."
-  ssh $RemoteHost "cd '$RemoteProjectPath' && docker compose down && docker compose up -d --build"
+  ssh $RemoteHost "cd '$RemoteProjectPath' && docker compose down"
+  if ($LASTEXITCODE -ne 0) { throw "Arresto Docker fallito" }
+  ssh $RemoteHost "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose up -d --build"
   if ($LASTEXITCODE -ne 0) { throw "Riavvio Docker fallito" }
   ssh $RemoteHost "cd '$RemoteProjectPath' && docker compose ps"
 }
