@@ -111,8 +111,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
 Lo script chiede la password SSH a runtime, senza salvarla. Usa di default
 `radxa@192.168.1.147` e il progetto `/mnt/hdd/services.docker/glicemate.it`: compila la
 dist (con versione e commit), la copia via `pscp`/`scp`, aggiorna il checkout remoto con
-`git pull --ff-only` e riavvia lo stack con `docker compose down` +
-`docker compose up -d --build`.
+`git pull --ff-only`, compila le immagini con `GIT_COMMIT`/`APP_VERSION`, esegue
+`docker compose down` + `docker compose up -d --no-build` e verifica che
+`/api/version` esponga il commit e la versione attesi.
 
 ```powershell
 # verifica solo i comandi, senza copiare/riavviare

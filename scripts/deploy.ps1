@@ -119,9 +119,25 @@ if (-not $NoRestart) {
     }
   }
 
-  Write-Host "Restarting Docker stack (down + up --build)..."
+  Write-Host "Building images with version $Version / $Commit ..."
+  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose build"
+
+  Write-Host "Restarting Docker stack (down + up, no rebuild)..."
   Invoke-Remote "cd '$RemoteProjectPath' && docker compose down"
-  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose up -d --build"
+  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose up -d --no-build"
+
+  if (-not $DryRun) {
+    Start-Sleep -Seconds 8
+    $buildInfo = (
+      Invoke-Remote "cd '$RemoteProjectPath' && docker compose exec -T api curl -fsS http://127.0.0.1:3000/api/version" |
+        Select-Object -Last 1
+    ).Trim()
+    if ($buildInfo -notmatch [regex]::Escape($Commit) -or $buildInfo -notmatch [regex]::Escape($Version)) {
+      throw "L'API non espone la versione attesa. Build info: $buildInfo. Controlla i build args di docker compose."
+    }
+    Write-Host "API build info: $buildInfo"
+  }
+
   Invoke-Remote "cd '$RemoteProjectPath' && docker compose ps"
 }
 
