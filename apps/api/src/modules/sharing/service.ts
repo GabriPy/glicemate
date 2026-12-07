@@ -1,6 +1,6 @@
 import { and, desc, eq, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { caregiverShares, users } from '../../db/schema/index.js';
+import { auditLogs, caregiverShares, users } from '../../db/schema/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { generateToken, sha256 } from '../../lib/crypto.js';
 import { config } from '../../config/index.js';
@@ -34,6 +34,60 @@ export interface IncomingShare {
 
 function ownerDisplay(row: { displayName: string | null; username: string }): string {
   return row.displayName ?? row.username;
+}
+
+export interface AccessLogEntry {
+  id: string;
+  at: Date;
+  actor: { username: string; displayName: string | null } | null;
+}
+
+/** Ultimi accessi ai dati del proprietario da parte dei caregiver. */
+export async function listAccessLog(ownerId: string): Promise<AccessLogEntry[]> {
+  const rows = await db
+    .select({
+      id: auditLogs.id,
+      at: auditLogs.createdAt,
+      actorUsername: users.username,
+      actorDisplayName: users.displayName,
+    })
+    .from(auditLogs)
+    .leftJoin(users, eq(users.id, auditLogs.actorUserId))
+    .where(
+      and(
+        eq(auditLogs.action, 'sharing.view'),
+        eq(auditLogs.targetUserId, ownerId),
+      ),
+    )
+    .orderBy(desc(auditLogs.createdAt))
+    .limit(20);
+
+  return rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    actor: row.actorUsername
+      ? { username: row.actorUsername, displayName: row.actorDisplayName }
+      : null,
+  }));
+}
+
+/** Il caregiver rinuncia volontariamente a una condivisione. */
+export async function leaveShare(
+  caregiverId: string,
+  shareId: string,
+): Promise<void> {
+  const rows = await db
+    .update(caregiverShares)
+    .set({ status: 'revoked', caregiverUserId: null })
+    .where(
+      and(
+        eq(caregiverShares.id, shareId),
+        eq(caregiverShares.caregiverUserId, caregiverId),
+        eq(caregiverShares.status, 'accepted'),
+      ),
+    )
+    .returning({ id: caregiverShares.id });
+  if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
 }
 
 /** Condivisioni create dall'utente (verso i caregiver). */

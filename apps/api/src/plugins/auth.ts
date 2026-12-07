@@ -13,6 +13,7 @@ declare module 'fastify' {
   }
   interface FastifyInstance {
     requireAuth: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    requireOwner: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
@@ -39,6 +40,19 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
       }
       if (!request.currentUser.emailVerifiedAt) {
         throw new AppError(ErrorCode.AUTH_EMAIL_NOT_VERIFIED);
+      }
+    },
+  );
+
+  app.decorate(
+    'requireOwner',
+    async function requireOwner(
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ): Promise<void> {
+      await app.requireAuth(request, reply);
+      if (request.currentUser?.role !== 'owner') {
+        throw new AppError(ErrorCode.FORBIDDEN);
       }
     },
   );

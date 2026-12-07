@@ -9,7 +9,9 @@ import {
   getSharedOverview,
   hasCaregiverAccess,
   inviteCaregiver,
+  listAccessLog,
   listIncoming,
+  leaveShare,
   listOutgoing,
   revokeShare,
 } from './service.js';
@@ -44,7 +46,7 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
   app.post(
     '/sharing/invite',
     {
-      preHandler: app.requireAuth,
+      preHandler: app.requireOwner,
       config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
     },
     async (request) => {
@@ -64,7 +66,7 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
   );
 
   // Revoca una condivisione.
-  app.delete('/sharing/outgoing/:id', auth, async (request) => {
+  app.delete('/sharing/outgoing/:id', { preHandler: app.requireOwner }, async (request) => {
     const userId = request.currentUser!.id;
     const { id } = request.params as { id: string };
     await revokeShare(userId, id);
@@ -95,12 +97,42 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
     return { ownerUserId };
   });
 
+  // Il caregiver rinuncia a una condivisione ricevuta.
+  app.delete('/sharing/incoming/:id', auth, async (request) => {
+    const caregiverId = request.currentUser!.id;
+    const { id } = request.params as { id: string };
+    await leaveShare(caregiverId, id);
+    await logAudit({
+      actorUserId: caregiverId,
+      action: 'sharing.leave',
+      resource: 'caregiver_share',
+      resourceId: id,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
+    return { ok: true };
+  });
+
+  // Ultimi accessi ai propri dati da parte dei caregiver.
+  app.get('/sharing/access-log', { preHandler: app.requireOwner }, async (request) => {
+    return { entries: await listAccessLog(request.currentUser!.id) };
+  });
+
   // Anteprima in sola lettura dei dati del proprietario.
   app.get('/sharing/view/:ownerId', auth, async (request) => {
     const caregiverId = request.currentUser!.id;
     const { ownerId } = request.params as { ownerId: string };
     const allowed = await hasCaregiverAccess(caregiverId, ownerId);
     if (!allowed) throw new AppError(ErrorCode.FORBIDDEN);
+    await logAudit({
+      actorUserId: caregiverId,
+      targetUserId: ownerId,
+      action: 'sharing.view',
+      resource: 'user',
+      resourceId: ownerId,
+      ipAddress: request.ip,
+      userAgent: request.headers['user-agent'] ?? null,
+    });
     const overview = await getSharedOverview(ownerId);
     return { overview };
   });

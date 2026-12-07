@@ -39,6 +39,16 @@ export interface LoginPayload {
   totpCode?: string;
 }
 
+export interface AuthSession {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
 export const authApi = {
   me: () => apiRequest<{ user: PublicUser | null }>('/auth/me'),
 
@@ -55,6 +65,16 @@ export const authApi = {
     apiRequest<{ user: PublicUser }>('/auth/login', { method: 'POST', body: payload }),
 
   logout: () => apiRequest<{ ok: true }>('/auth/logout', { method: 'POST' }),
+
+  sessions: () => apiRequest<{ sessions: AuthSession[] }>('/auth/sessions'),
+
+  revokeSession: (id: string) =>
+    apiRequest<{ ok: true; current: boolean }>(`/auth/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  revokeOtherSessions: () =>
+    apiRequest<{ ok: true }>('/auth/sessions', { method: 'DELETE' }),
 
   verifyEmail: (token: string) =>
     apiRequest<{ ok: true }>('/auth/verify-email', {

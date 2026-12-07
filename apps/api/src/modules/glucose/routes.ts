@@ -12,6 +12,8 @@ import {
 import { getConnection, getLatest, getReadings } from './service.js';
 
 export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
+  // Connessione al provider e letture grezze sono riservate all'owner.
+  app.addHook('preHandler', app.requireOwner);
   const auth = { preHandler: app.requireAuth };
 
   // Stato della connessione al provider glicemico.

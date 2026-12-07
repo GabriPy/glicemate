@@ -14,6 +14,8 @@ import {
 } from './service.js';
 
 export async function devicesRoutes(app: FastifyInstance): Promise<void> {
+  // Dispositivi e dati correlati appartengono al proprietario.
+  app.addHook('preHandler', app.requireOwner);
   const auth = { preHandler: app.requireAuth };
 
   // Elenco dispositivi (con stato derivato) + durate di default dell'utente.

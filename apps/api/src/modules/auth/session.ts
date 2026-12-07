@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { sessions, users } from '../../db/schema/index.js';
 import { config } from '../../config/index.js';
@@ -108,6 +108,60 @@ export async function revokeSession(sessionId: string): Promise<void> {
     .update(sessions)
     .set({ revokedAt: new Date() })
     .where(eq(sessions.id, sessionId));
+}
+
+export interface UserSessionInfo {
+  id: string;
+  userAgent: string | null;
+  ipAddress: string | null;
+  createdAt: Date;
+  lastUsedAt: Date;
+  expiresAt: Date;
+}
+
+/** Sessioni attive dell'utente (non revocate, non scadute, non idle). */
+export async function listUserSessions(userId: string): Promise<UserSessionInfo[]> {
+  const idleThreshold = new Date(
+    Date.now() - config.SESSION_IDLE_HOURS * 60 * 60 * 1000,
+  );
+  return db
+    .select({
+      id: sessions.id,
+      userAgent: sessions.userAgent,
+      ipAddress: sessions.ipAddress,
+      createdAt: sessions.createdAt,
+      lastUsedAt: sessions.lastUsedAt,
+      expiresAt: sessions.expiresAt,
+    })
+    .from(sessions)
+    .where(
+      and(
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+        gt(sessions.expiresAt, new Date()),
+        gt(sessions.lastUsedAt, idleThreshold),
+      ),
+    )
+    .orderBy(desc(sessions.lastUsedAt));
+}
+
+/** Revoca una sessione solo se appartiene all'utente. */
+export async function revokeUserSession(
+  userId: string,
+  sessionId: string,
+): Promise<boolean> {
+  const revoked = await db
+    .update(sessions)
+    .set({ revokedAt: new Date() })
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+      ),
+    )
+    .returning({ id: sessions.id });
+  return revoked.length > 0;
 }
 
 export async function revokeAllUserSessions(

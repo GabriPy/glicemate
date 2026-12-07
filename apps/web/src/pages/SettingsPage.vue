@@ -12,6 +12,7 @@ import {
   HeartPulse,
   KeyRound,
   Loader2,
+  MonitorSmartphone,
   Palette,
   RotateCcw,
   Send,
@@ -34,9 +35,9 @@ import Checkbox from '@/components/ui/Checkbox.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
-import { authApi } from '@/api/auth';
+import { authApi, type AuthSession } from '@/api/auth';
 import { notificationsApi, type NotificationPreferences } from '@/api/notifications';
-import { sharingApi, type OutgoingShare, type IncomingShare } from '@/api/sharing';
+import { sharingApi, type AccessLogEntry, type OutgoingShare, type IncomingShare } from '@/api/sharing';
 import { consentApi, type ConsentStatus } from '@/api/consent';
 import { isPushSupported, subscribeToPush, unsubscribeFromPush } from '@/lib/push';
 import { ApiError } from '@/lib/api';
@@ -44,8 +45,9 @@ import { translateError, setLocale, SUPPORTED_LOCALES, type SupportedLocale } fr
 import { useTheme, type Theme } from '@/composables/useTheme';
 import { useAuthStore } from '@/stores/auth';
 import { formatGlucose, fromMgdl, toMgdl } from '@/lib/glucose';
+import { formatRelative } from '@/lib/format';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { setTheme } = useTheme();
 const auth = useAuthStore();
 const router = useRouter();
@@ -102,8 +104,60 @@ const showDisable2fa = ref(false);
 const disable2faPassword = ref('');
 const copiedKey = ref<string | null>(null);
 
+const sessions = ref<AuthSession[]>([]);
+const sessionsLoading = ref(false);
+const sessionsNotice = ref<string | null>(null);
+const sessionsError = ref<string | null>(null);
+
 function securityError(err: unknown): string {
   return err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+}
+
+function sessionDevice(session: AuthSession): string {
+  return session.userAgent?.slice(0, 90) || t('accountSecurity.unknownDevice');
+}
+
+async function loadSessions(): Promise<void> {
+  sessionsLoading.value = true;
+  sessionsError.value = null;
+  try {
+    const result = await authApi.sessions();
+    sessions.value = result.sessions;
+  } catch (err) {
+    // La pagina impostazioni resta utilizzabile anche se la lista sessioni
+    // non è disponibile (es. API non ancora aggiornata).
+    sessionsError.value = securityError(err);
+  } finally {
+    sessionsLoading.value = false;
+  }
+}
+
+async function revokeSession(session: AuthSession): Promise<void> {
+  sessionsNotice.value = null;
+  sessionsError.value = null;
+  try {
+    const result = await authApi.revokeSession(session.id);
+    if (result.current) {
+      await router.push('/login');
+      return;
+    }
+    sessionsNotice.value = t('accountSecurity.sessionRevoked');
+    await loadSessions();
+  } catch (err) {
+    sessionsError.value = securityError(err);
+  }
+}
+
+async function revokeOtherSessions(): Promise<void> {
+  sessionsNotice.value = null;
+  sessionsError.value = null;
+  try {
+    await authApi.revokeOtherSessions();
+    sessionsNotice.value = t('accountSecurity.sessionsRevoked');
+    await loadSessions();
+  } catch (err) {
+    sessionsError.value = securityError(err);
+  }
 }
 
 function resetPasswordForm(): void {
@@ -299,6 +353,8 @@ const inviteEmail = ref('');
 const inviting = ref(false);
 const outgoing = ref<OutgoingShare[]>([]);
 const incoming = ref<IncomingShare[]>([]);
+const accessLog = ref<AccessLogEntry[]>([]);
+const accessLogError = ref<string | null>(null);
 const sharingError = ref<string | null>(null);
 const sharingNotice = ref<string | null>(null);
 const exporting = ref(false);
@@ -314,6 +370,15 @@ async function loadSharing(): Promise<void> {
   ]);
   outgoing.value = out.shares;
   incoming.value = inc.shares;
+}
+
+async function loadAccessLog(): Promise<void> {
+  try {
+    const result = await sharingApi.accessLog();
+    accessLog.value = result.entries;
+  } catch (err) {
+    accessLogError.value = sharingErrorFrom(err);
+  }
 }
 
 async function invite(): Promise<void> {
@@ -458,6 +523,8 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
+  void loadSessions();
+  if (!isCaregiver.value) void loadAccessLog();
 });
 
 async function save(): Promise<void> {
@@ -795,6 +862,78 @@ const rangeTargetLabel = computed(
                 </Button>
               </div>
             </form>
+          </div>
+
+          <!-- Sessioni attive -->
+          <div class="rounded-xl border border-border/70 p-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <span
+                  class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-muted-foreground"
+                >
+                  <MonitorSmartphone class="h-4 w-4" />
+                </span>
+                <div>
+                  <p class="text-sm font-semibold">{{ t('accountSecurity.sessionsTitle') }}</p>
+                  <p class="mt-0.5 max-w-lg text-xs leading-relaxed text-muted-foreground">
+                    {{ t('accountSecurity.sessionsHint') }}
+                  </p>
+                </div>
+              </div>
+              <Button
+                v-if="sessions.length > 1"
+                type="button"
+                variant="outline"
+                size="sm"
+                @click="revokeOtherSessions"
+              >
+                {{ t('accountSecurity.revokeOthers') }}
+              </Button>
+            </div>
+
+            <div v-if="sessionsLoading" class="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
+              <Loader2 class="h-3.5 w-3.5 animate-spin" />
+              {{ t('common.loading') }}
+            </div>
+            <Alert v-else-if="sessionsError" variant="destructive" class="mt-4">
+              {{ sessionsError }}
+            </Alert>
+            <Alert v-else-if="sessionsNotice" variant="success" class="mt-4">
+              {{ sessionsNotice }}
+            </Alert>
+            <p v-else-if="!sessions.length" class="mt-4 text-xs text-muted-foreground">
+              {{ t('accountSecurity.sessionsEmpty') }}
+            </p>
+            <ul v-else class="mt-3 divide-y divide-border/70">
+              <li
+                v-for="session in sessions"
+                :key="session.id"
+                class="flex items-start justify-between gap-3 py-3"
+              >
+                <div class="min-w-0">
+                  <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    <span class="truncate">{{ sessionDevice(session) }}</span>
+                    <Badge v-if="session.current" size="sm" variant="primary">
+                      {{ t('accountSecurity.currentSession') }}
+                    </Badge>
+                  </p>
+                  <p class="mt-0.5 text-xs text-muted-foreground">
+                    {{ t('accountSecurity.lastUsed') }}
+                    {{ formatRelative(session.lastUsedAt, locale) }}
+                    <span v-if="session.ipAddress"> · {{ session.ipAddress }}</span>
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  class="shrink-0 text-destructive hover:text-destructive"
+                  @click="revokeSession(session)"
+                >
+                  {{ session.current ? t('accountSecurity.logout') : t('accountSecurity.revoke') }}
+                </Button>
+              </li>
+            </ul>
           </div>
 
           <!-- 2FA -->
@@ -1246,6 +1385,31 @@ const rangeTargetLabel = computed(
                 </Button>
               </li>
             </ul>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-sm font-medium">{{ t('sharing.accessLogTitle') }}</p>
+            <p class="text-xs text-muted-foreground">{{ t('sharing.accessLogHint') }}</p>
+            <ul
+              v-if="accessLog.length"
+              class="divide-y divide-border/70 rounded-xl border border-border/70"
+            >
+              <li
+                v-for="entry in accessLog"
+                :key="entry.id"
+                class="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
+              >
+                <span class="truncate">
+                  {{ entry.actor ? entry.actor.displayName || entry.actor.username : t('sharing.accessLogUnknown') }}
+                </span>
+                <span class="text-xs text-muted-foreground">
+                  {{ formatRelative(entry.at, locale) }}
+                </span>
+              </li>
+            </ul>
+            <p v-else class="text-xs text-muted-foreground">
+              {{ t('sharing.accessLogEmpty') }}
+            </p>
           </div>
 
           <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-4">

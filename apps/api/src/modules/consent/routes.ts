@@ -10,13 +10,13 @@ export async function consentRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // Nuova concessione esplicita del consenso sanitario (dopo una revoca).
-  app.post('/consent/health', auth, async (request) => {
+  app.post('/consent/health', { preHandler: app.requireOwner }, async (request) => {
     const health = await grantHealthConsent(request.currentUser!.id, request.ip);
     return { health };
   });
 
   // Revoca del consenso sanitario (lo storico viene conservato).
-  app.delete('/consent/health', auth, async (request) => {
+  app.delete('/consent/health', { preHandler: app.requireOwner }, async (request) => {
     const health = await revokeHealthConsent(request.currentUser!.id, request.ip);
     return { health };
   });

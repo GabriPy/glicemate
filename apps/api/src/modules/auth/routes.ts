@@ -12,7 +12,7 @@ import {
   verifyEmailSchema,
 } from './schemas.js';
 import * as authService from './service.js';
-import { createSession, revokeSession } from './session.js';
+import { createSession, listUserSessions, revokeAllUserSessions, revokeSession, revokeUserSession } from './session.js';
 import {
   getClientMeta,
   sessionCookieOptions,
@@ -53,6 +53,63 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get('/auth/me', async (request, reply) => meHandler(request, reply));
+
+  app.get(
+    '/auth/sessions',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const sessions = await listUserSessions(request.currentUser!.id);
+      return {
+        sessions: sessions.map((session) => ({
+          ...session,
+          current: session.id === request.currentSessionId,
+        })),
+      };
+    },
+  );
+
+  app.delete(
+    '/auth/sessions/:id',
+    { preHandler: app.requireAuth },
+    async (request, reply) => {
+      const userId = request.currentUser!.id;
+      const { id } = request.params as { id: string };
+      const revoked = await revokeUserSession(userId, id);
+      if (!revoked) throw new AppError(ErrorCode.NOT_FOUND);
+
+      const current = id === request.currentSessionId;
+      if (current) {
+        reply.clearCookie(COOKIE_NAMES.session, sessionCookieOptions());
+      }
+      await logAudit({
+        actorUserId: userId,
+        action: 'auth.session_revoke',
+        resource: 'session',
+        resourceId: id,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+      return { ok: true, current };
+    },
+  );
+
+  app.delete(
+    '/auth/sessions',
+    { preHandler: app.requireAuth },
+    async (request) => {
+      const userId = request.currentUser!.id;
+      await revokeAllUserSessions(userId, request.currentSessionId ?? undefined);
+      await logAudit({
+        actorUserId: userId,
+        action: 'auth.sessions_revoke_others',
+        resource: 'user',
+        resourceId: userId,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+      });
+      return { ok: true };
+    },
+  );
 
   app.post(
     '/auth/register',

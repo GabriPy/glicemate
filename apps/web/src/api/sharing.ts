@@ -43,6 +43,12 @@ export interface InvitePreview {
   existingUser: boolean;
 }
 
+export interface AccessLogEntry {
+  id: string;
+  at: string;
+  actor: CaregiverRef | null;
+}
+
 export const sharingApi = {
   /** Dettagli pubblici dell'invito (token come segreto). */
   invitePreview: (token: string) =>
@@ -53,6 +59,13 @@ export const sharingApi = {
   listOutgoing: () => apiRequest<{ shares: OutgoingShare[] }>('/sharing/outgoing'),
 
   listIncoming: () => apiRequest<{ shares: IncomingShare[] }>('/sharing/incoming'),
+
+  accessLog: () => apiRequest<{ entries: AccessLogEntry[] }>('/sharing/access-log'),
+
+  leave: (id: string) =>
+    apiRequest<{ ok: true }>(`/sharing/incoming/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   invite: (email: string) =>
     apiRequest<{ share: OutgoingShare }>('/sharing/invite', {

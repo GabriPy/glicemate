@@ -217,11 +217,19 @@ essere scritti nel database, con una **busta versionata** gestita da
 ### 4.4 Autorizzazione
 
 - Ogni rotta sui dati personali richiede autenticazione e filtra sempre per `user_id`.
+- **Ruolo owner applicato lato server** (`requireOwner`) su letture grezze, eventi,
+  dispositivi, consenso sanitario, inviti e revoche: il caregiver non può usare queste API
+  nemmeno chiamandole direttamente. Il frontend aggiunge il redirect `ownerOnly` solo come
+  ulteriore livello UX.
 - La condivisione caregiver è **in sola lettura**: `GET /api/sharing/view/:ownerId`
   verifica un record `caregiver_shares` accettato e non revocato/scaduto. La **revoca ha
-  effetto immediato** (lo stato `revoked` è verificato a ogni richiesta).
+  effetto immediato** (lo stato `revoked` è verificato a ogni richiesta). Il caregiver può
+  anche **lasciare** una condivisione.
+- **Sessioni attive**: `GET /api/auth/sessions` elenca dispositivo, IP e ultimo utilizzo;
+  l'utente può revocare una singola sessione o tutte le altre.
 - **Audit log** traccia le azioni sensibili (login, accessi condivisi, esportazioni,
-  cancellazione account) senza mai registrare dati sanitari.
+  cancellazione account) senza mai registrare dati sanitari. Il proprietario vede gli
+  ultimi accessi caregiver in Impostazioni (`GET /api/sharing/access-log`).
 - **Le autorizzazioni sono verificate nel backend**, non solo nel frontend: l'isolamento
   tra utenti, l'accesso caregiver e la cancellazione a cascata sono coperti da test di
   integrazione su PostgreSQL reale

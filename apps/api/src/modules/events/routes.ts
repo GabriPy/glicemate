@@ -40,6 +40,9 @@ function toRange(query: {
 }
 
 export async function eventsRoutes(app: FastifyInstance): Promise<void> {
+  // Gli eventi sanitari sono scrivibili e leggibili solo da un account owner:
+  // il caregiver accede esclusivamente a /sharing/view.
+  app.addHook('preHandler', app.requireOwner);
   const auth = { preHandler: app.requireAuth };
 
   // --- Insulina -------------------------------------------------------------
