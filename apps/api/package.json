@@ -1,6 +1,6 @@
 {
   "name": "@glicemate/api",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "private": true,
   "type": "module",
   "main": "dist/index.js",
@@ -37,6 +37,6 @@
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^3.0.0"
+    "vitest": "^5.1.2"
   }
 }
