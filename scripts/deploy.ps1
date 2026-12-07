@@ -3,7 +3,7 @@ param(
   [string]$RemoteUser = "radxa",
   [string]$RemoteProjectPath = "/mnt/hdd/services.docker/glicemate.it",
   [string]$RemotePath = "/mnt/hdd/services.docker/glicemate.it/apps/web/dist",
-  [string]$Version = "0.1.0",
+  [string]$Version = "",
   [string]$Commit = "",
   [string]$Password = "",
   [string]$HostKey = "SHA256:h4NxINC/3m9oORdl0tgShx3NmorCss7WBZ9nkLMVGSo",
@@ -23,6 +23,14 @@ if (-not $Commit) {
   $Commit = (git rev-parse --short HEAD)
 }
 if (-not $Commit) { throw "Impossibile determinare il commit git" }
+
+if (-not $Version) {
+  $packagePath = Join-Path $PSScriptRoot "..\package.json"
+  if (Test-Path $packagePath) {
+    $Version = (Get-Content $packagePath -Raw | ConvertFrom-Json).version
+  }
+}
+if (-not $Version) { $Version = "0.1.0" }
 
 $target = "$RemoteUser@$RemoteHost"
 $plink = (Get-Command plink.exe -ErrorAction SilentlyContinue).Source
