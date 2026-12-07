@@ -5,7 +5,7 @@ param(
   [string]$RemotePath = "/mnt/hdd/services.docker/glicemate.it/apps/web/dist",
   [string]$Version = "0.1.0",
   [string]$Commit = "",
-  [string]$Password = $env:GLICEMATE_SSH_PASSWORD,
+  [string]$Password = "",
   [string]$HostKey = "SHA256:h4NxINC/3m9oORdl0tgShx3NmorCss7WBZ9nkLMVGSo",
   [switch]$SkipBuild,
   [switch]$NoRestart,
@@ -14,9 +14,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# La password non va salvata nel repository: passala da ambiente, ad esempio
-#   $env:GLICEMATE_SSH_PASSWORD = "radxa"
-# Meglio ancora: configura una chiave SSH e lascia Password vuota.
+# La password non viene salvata: se non passata con -Password viene chiesta
+# a runtime. Meglio ancora: configura una chiave SSH e lascia il prompt vuoto.
 #
 # L'host key e' quella attuale del Radxa. Se cambia, aggiorna -HostKey.
 
@@ -28,7 +27,16 @@ if (-not $Commit) { throw "Impossibile determinare il commit git" }
 $target = "$RemoteUser@$RemoteHost"
 $plink = (Get-Command plink.exe -ErrorAction SilentlyContinue).Source
 $pscp = (Get-Command pscp.exe -ErrorAction SilentlyContinue).Source
-$usePuTTY = [bool]($Password -and $plink -and $pscp)
+$canUsePuTTY = [bool]($plink -and $pscp)
+
+if (-not $Password -and $canUsePuTTY -and -not $DryRun) {
+  Write-Host "Password SSH per $target (non verra' salvata):"
+  $securePassword = Read-Host -AsSecureString
+  $credential = [System.Net.NetworkCredential]::new('', $securePassword)
+  $Password = $credential.Password
+}
+
+$usePuTTY = [bool]($Password -and $canUsePuTTY)
 
 function Invoke-Remote([string]$RemoteCommand) {
   if ($DryRun) {
@@ -72,7 +80,14 @@ if ($DryRun) {
   Write-Host "Target: ${target}"
   Write-Host "Project: $RemoteProjectPath"
   Write-Host "Dist: $RemotePath"
-  Write-Host "Transport: $(if ($usePuTTY) { 'plink/pscp' } else { 'ssh/scp (password prompt)' })"
+  $transport = if ($usePuTTY) {
+    'plink/pscp'
+  } elseif ($canUsePuTTY) {
+    'plink/pscp (password prompt)'
+  } else {
+    'ssh/scp (password prompt)'
+  }
+  Write-Host "Transport: $transport"
 }
 
 Write-Host "Preparing remote directories..."

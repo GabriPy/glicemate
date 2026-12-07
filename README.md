@@ -104,14 +104,14 @@ npm run build:web
 Il deploy del frontend sul Radxa usa lo script:
 
 ```powershell
-$env:GLICEMATE_SSH_PASSWORD = "radxa"
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1
 ```
 
-Lo script usa di default `radxa@192.168.1.147` e il progetto
-`/mnt/hdd/services.docker/glicemate.it`: compila la dist (con versione e commit), la copia
-via `pscp`/`scp`, aggiorna il checkout remoto con `git pull --ff-only` e riavvia lo stack
-con `docker compose down` + `docker compose up -d --build`.
+Lo script chiede la password SSH a runtime, senza salvarla. Usa di default
+`radxa@192.168.1.147` e il progetto `/mnt/hdd/services.docker/glicemate.it`: compila la
+dist (con versione e commit), la copia via `pscp`/`scp`, aggiorna il checkout remoto con
+`git pull --ff-only` e riavvia lo stack con `docker compose down` +
+`docker compose up -d --build`.
 
 ```powershell
 # verifica solo i comandi, senza copiare/riavviare
@@ -127,9 +127,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\deploy.ps1 `
   -RemotePath /mnt/hdd/services.docker/glicemate.it/apps/web/dist
 ```
 
-La password non è scritta nello script: viene letta da `GLICEMATE_SSH_PASSWORD` e passata a
-`plink`/`pscp`. È comunque consigliato installare una chiave SSH e togliere la password
-dall'ambiente; in quel caso lo script usa `ssh`/`scp` e chiede l'autenticazione.
+Se hai configurato una chiave SSH e non vuoi il prompt, usa `-Password` solo per
+automazioni fidate. La password passata a `plink`/`pscp` è visibile temporaneamente nei
+processi locali: una chiave SSH è preferibile.
 
 Dopo il deploy, verifica l'API e le route caregiver:
 
