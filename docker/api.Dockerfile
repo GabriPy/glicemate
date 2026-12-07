@@ -26,7 +26,13 @@ CMD ["npm", "run", "dev", "--workspace", "@glicemate/api"]
 
 # --- Stage di runtime: solo dipendenze di produzione + dist ----------------
 FROM node:22-slim AS runtime
-ENV NODE_ENV=production
+ARG APP_VERSION=0.1.0
+ARG GIT_COMMIT=dev
+ARG BUILD_TIME=
+ENV NODE_ENV=production \
+    APP_VERSION=${APP_VERSION} \
+    GIT_COMMIT=${GIT_COMMIT} \
+    BUILD_TIME=${BUILD_TIME}
 WORKDIR /app
 
 RUN apt-get update \

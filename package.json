@@ -26,7 +26,9 @@
     "compose:up": "docker compose up -d --build",
     "compose:dev": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build",
     "compose:down": "docker compose down",
-    "compose:logs": "docker compose logs -f"
+    "compose:logs": "docker compose logs -f",
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "overrides": {
     "vite": "^6.0.7"

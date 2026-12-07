@@ -27,6 +27,10 @@ services:
       context: .
       dockerfile: docker/api.Dockerfile
       target: runtime
+      args:
+        APP_VERSION: ${APP_VERSION:-0.1.0}
+        GIT_COMMIT: ${GIT_COMMIT:-dev}
+        BUILD_TIME: ${BUILD_TIME:-}
     restart: unless-stopped
     env_file: [.env]
     environment:

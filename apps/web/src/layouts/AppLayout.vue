@@ -20,6 +20,7 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { useAuthStore } from '@/stores/auth';
 import { APP_NAME } from '@/lib/branding';
+import { APP_VERSION, GIT_COMMIT } from '@/lib/version';
 
 interface NavItem {
   name: string;
@@ -186,7 +187,10 @@ function isActive(name: string): boolean {
         <div
           class="flex flex-col gap-3 border-t border-border/70 pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between"
         >
-          <p>© {{ new Date().getFullYear() }} {{ APP_NAME }}</p>
+          <p :title="`commit ${GIT_COMMIT}`">
+            © {{ new Date().getFullYear() }} {{ APP_NAME }}
+            <span class="ml-1 text-muted-foreground/70">v{{ APP_VERSION }}</span>
+          </p>
           <nav class="flex flex-wrap items-center gap-4">
             <RouterLink to="/guide" class="transition-colors hover:text-foreground">
               {{ t('nav.guide') }}

@@ -14,7 +14,7 @@ import { sharingRoutes } from './modules/sharing/routes.js';
 import { consentRoutes } from './modules/consent/routes.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
-import { APP_NAME } from './constants.js';
+import { buildInfo } from './lib/version.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -81,8 +81,15 @@ export async function buildApp(): Promise<FastifyInstance> {
     } catch {
       dbOk = false;
     }
-    return { status: dbOk ? 'ok' : 'degraded', app: APP_NAME, db: dbOk };
+    return {
+      status: dbOk ? 'ok' : 'degraded',
+      db: dbOk,
+      ...buildInfo(),
+    };
   });
+
+  // Versione/build info: usata dallo smoke test e dalla UI.
+  app.get('/api/version', async () => buildInfo());
 
   // API versionata sotto /api.
   await app.register(

@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -9,6 +10,11 @@ import { VitePWA } from 'vite-plugin-pwa';
  */
 const APP_NAME = process.env.APP_NAME ?? 'Glicemate';
 const APP_MIN_AGE = process.env.APP_MIN_AGE ?? '16';
+const webPackage = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version?: string };
+const APP_VERSION = process.env.APP_VERSION ?? webPackage.version ?? '0.1.0';
+const GIT_COMMIT = process.env.GIT_COMMIT ?? 'dev';
 
 export default defineConfig({
   plugins: [
@@ -62,6 +68,8 @@ export default defineConfig({
     // Espone il brand al client senza hardcodarlo nelle stringhe.
     'import.meta.env.VITE_APP_NAME': JSON.stringify(APP_NAME),
     'import.meta.env.VITE_APP_MIN_AGE': JSON.stringify(APP_MIN_AGE),
+    'import.meta.env.VITE_APP_VERSION': JSON.stringify(APP_VERSION),
+    'import.meta.env.VITE_GIT_COMMIT': JSON.stringify(GIT_COMMIT),
   },
   server: {
     port: Number(process.env.WEB_DEV_PORT ?? 5173),

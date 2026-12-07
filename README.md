@@ -87,6 +87,34 @@ npm run compose:dev
 | `npm run compose:up`  | Avvia lo stack di produzione                       |
 | `npm run compose:dev` | Avvia lo stack di sviluppo con hot reload          |
 | `npm run compose:down`| Ferma lo stack                                     |
+| `npm run check:i18n`  | Verifica la parità delle chiavi IT/EN              |
+| `npm run smoke`       | Smoke test di un'API deployata                     |
+
+### Versione e deploy web
+
+`/api/version` espone `version`, `commit`, `builtAt` e `environment`; la versione è
+mostrata anche nel footer dell'app. Per una build tracciabile:
+
+```powershell
+$env:APP_VERSION = "0.1.0"
+$env:GIT_COMMIT = (git rev-parse --short HEAD)
+npm run build:web
+```
+
+Il deploy del frontend sul Radxa usa lo script:
+
+```powershell
+.\scripts\deploy-web.ps1 -RemoteHost gabserv -RemotePath /home/gabuser/glicemate/apps/web/dist
+```
+
+Dopo il deploy, verifica l'API e le route caregiver:
+
+```powershell
+npm run smoke -- https://glicemate.it
+```
+
+La CI GitHub Actions esegue typecheck, test unitari API, parità i18n, build API e build web
+su ogni push e pull request.
 
 ---
 
