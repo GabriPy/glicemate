@@ -382,7 +382,7 @@ l'utente cancellato e **tutti i suoi dati tornano presenti** nel database. Di co
 
 | Diritto GDPR                     | Implementazione                                                    |
 | -------------------------------- | ----------------------------------------------------------------- |
-| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON schema v2** con account, impostazioni, consensi, letture paginate senza tetto di 10.000, eventi, dispositivi, condivisioni, sessioni, push e audit. Il **Report** consente inoltre l'export CSV delle letture e la stampa/PDF del report derivato (generati nel browser) |
+| Accesso / portabilità (art. 15,20) | `GET /api/export` scarica un **JSON schema v2** con account, impostazioni, consensi, letture paginate senza tetto di 10.000, eventi, dispositivi, condivisioni, sessioni, push, audit e storico avvisi (`alertHistory`). Il **Report** consente inoltre l'export CSV delle letture e la stampa/PDF del report derivato (generati nel browser) |
 | Rettifica (art. 16)              | modifica di impostazioni, eventi, dispositivi dal frontend         |
 | Cancellazione / oblio (art. 17)  | `DELETE /api/auth/account` con conferma password e cascata         |
 | Limitazione / opposizione        | disattivazione notifiche, revoca delle condivisioni caregiver      |
