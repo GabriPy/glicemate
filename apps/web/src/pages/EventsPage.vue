@@ -10,6 +10,7 @@ import {
   NotebookPen,
   Plus,
   ShieldCheck,
+  Syringe,
   Trash2,
   Utensils,
 } from 'lucide-vue-next';
@@ -218,8 +219,21 @@ const todayItems = computed(() =>
   items.value.filter((item) => dayKey(item.at) === todayKey.value),
 );
 
-const todayInsulin = computed(() =>
-  todayItems.value.reduce((sum, item) => sum + (item.type === 'insulin' ? (item.units ?? 0) : 0), 0),
+const todayBolus = computed(() =>
+  todayItems.value.reduce(
+    (sum, item) =>
+      sum +
+      (item.type === 'insulin' && item.kind !== 'basal' ? (item.units ?? 0) : 0),
+    0,
+  ),
+);
+const todayBasal = computed(() =>
+  todayItems.value.reduce(
+    (sum, item) =>
+      sum +
+      (item.type === 'insulin' && item.kind === 'basal' ? (item.units ?? 0) : 0),
+    0,
+  ),
 );
 
 const todayCarbs = computed(() =>
@@ -433,14 +447,26 @@ const tabs: { value: ComposerTab; labelKey: string; icon: typeof Droplet }[] = [
 
       <div class="min-w-0 space-y-5">
         <!-- Riepilogo di oggi -->
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="card-surface min-w-0 p-4">
             <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <Droplet class="h-3.5 w-3.5 text-primary" />
-              {{ t('events.summaryInsulin') }}
+              {{ t('events.summaryBolus') }}
             </div>
             <p class="num mt-2 text-2xl font-semibold tracking-tight">
-              {{ todayInsulin }}
+              {{ todayBolus }}
+              <span class="text-sm font-medium text-muted-foreground">
+                {{ t('events.unitsShort') }}
+              </span>
+            </p>
+          </div>
+          <div class="card-surface min-w-0 p-4">
+            <div class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <Syringe class="h-3.5 w-3.5 text-primary" />
+              {{ t('events.summaryBasal') }}
+            </div>
+            <p class="num mt-2 text-2xl font-semibold tracking-tight">
+              {{ todayBasal }}
               <span class="text-sm font-medium text-muted-foreground">
                 {{ t('events.unitsShort') }}
               </span>

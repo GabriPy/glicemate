@@ -120,9 +120,19 @@ const hasCarbs = computed(() => chartEvents.value.some((event) => event.type ===
 const chartReadings = computed(() => downsampleReadings(dayReadings.value, 600));
 
 const stats = computed(() => computeGlucoseStats(dayReadings.value, ranges.value));
-const insulinTotal = computed(() =>
+const insulinBolusTotal = computed(() =>
   dayEvents.value.reduce(
-    (sum, item) => sum + (item.type === 'insulin' ? (item.units ?? 0) : 0),
+    (sum, item) =>
+      sum +
+      (item.type === 'insulin' && item.kind !== 'basal' ? (item.units ?? 0) : 0),
+    0,
+  ),
+);
+const insulinBasalTotal = computed(() =>
+  dayEvents.value.reduce(
+    (sum, item) =>
+      sum +
+      (item.type === 'insulin' && item.kind === 'basal' ? (item.units ?? 0) : 0),
     0,
   ),
 );
@@ -327,7 +337,7 @@ async function syncNow(): Promise<void> {
     </template>
 
     <template v-else>
-      <section :aria-label="t('day.summary')" class="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
+      <section :aria-label="t('day.summary')" class="grid grid-cols-2 gap-3 xl:grid-cols-5 xl:gap-4">
         <StatCard
           :label="t('stats.timeInRange')"
           :value="stats.count ? `${Math.round(stats.timeInRange)}%` : '—'"
@@ -344,10 +354,16 @@ async function syncNow(): Promise<void> {
           :icon="Activity"
         />
         <StatCard
-          :label="t('day.insulinTotal')"
-          :value="insulinTotal.toFixed(1).replace('.0', '')"
+          :label="t('day.insulinBolus')"
+          :value="insulinBolusTotal.toFixed(1).replace('.0', '')"
           :unit="t('events.unitsShort')"
           :icon="Droplet"
+        />
+        <StatCard
+          :label="t('day.insulinBasal')"
+          :value="insulinBasalTotal.toFixed(1).replace('.0', '')"
+          :unit="t('events.unitsShort')"
+          :icon="Syringe"
         />
         <StatCard
           :label="t('day.carbsTotal')"
