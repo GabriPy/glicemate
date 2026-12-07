@@ -669,9 +669,10 @@ stimata) e in una barra a segmenti per la distribuzione.
 
 ### A.5 Dati, polling e anteprime
 
-- La dashboard carica: impostazioni, stato connessione, ultime **288 letture** (~24h a
-  5 minuti, `GET /api/glucose/readings?limit=288`) e la timeline eventi (limite 100).
-  Il polling è di **60 secondi** e avviene solo a provider connesso.
+- La dashboard carica: impostazioni, stato connessione, fino a **2016 letture** (coprono
+  24 h anche con cadenza ~1 minuto, `GET /api/glucose/readings?limit=2016`) e la timeline
+  eventi (limite 100). Anche la vista caregiver usa lo stesso limite per non troncare il
+  grafico a 24 h. Il polling è di **60 secondi** e avviene solo a provider connesso.
 - Le anteprime di landing, login e onboarding usano
   [demo.ts](file:///c:/Users/02/Desktop/glicemate/apps/web/src/lib/demo.ts), dati
   deterministici **etichettati "Esempio"**: non provengono dal sensore e non transitano

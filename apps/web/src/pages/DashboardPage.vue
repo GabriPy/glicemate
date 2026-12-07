@@ -328,7 +328,7 @@ async function loadData(): Promise<void> {
 
     if (connRes.connection.connected) {
       const [readingsRes, timelineRes] = await Promise.all([
-        glucoseApi.readings({ limit: 288 }),
+        glucoseApi.readings({ limit: 2016 }),
         eventsApi.timeline({ limit: 100 }),
       ]);
       readings.value = readingsRes.readings;

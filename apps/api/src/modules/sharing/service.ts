@@ -345,7 +345,8 @@ export async function getSharedOverview(ownerId: string): Promise<SharedOverview
   const [ranges, latest, readings, timeline, devices] = await Promise.all([
     getRanges(ownerId),
     getLatest(ownerId),
-    getReadings(ownerId, { limit: 288 }),
+    // 2016 = limite massimo API: copre 24 h anche con letture ogni ~40 s.
+    getReadings(ownerId, { limit: 2016 }),
     getTimeline(ownerId, { limit: 100 }),
     listDevices(ownerId, { limit: 50 }),
   ]);
