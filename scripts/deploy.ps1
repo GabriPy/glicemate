@@ -84,6 +84,12 @@ Copy-WebDist
 if (-not $NoRestart) {
   Write-Host "Updating server source (git pull --ff-only)..."
   Invoke-Remote "cd '$RemoteProjectPath' && git pull --ff-only"
+  if (-not $DryRun) {
+    $remoteHead = (Invoke-Remote "cd '$RemoteProjectPath' && git rev-parse --short HEAD" | Select-Object -Last 1).Trim()
+    if ($remoteHead -ne $Commit) {
+      throw "Il server e' a $remoteHead, ma stai deployando $Commit. Fai prima 'git push origin main'."
+    }
+  }
 
   Write-Host "Restarting Docker stack (down + up --build)..."
   Invoke-Remote "cd '$RemoteProjectPath' && docker compose down"
