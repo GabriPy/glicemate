@@ -9,7 +9,7 @@ import {
   renderCaregiverInvite,
   toOutgoingEmail,
 } from '../../services/email/index.js';
-import { getLatest, getRanges, getReadings } from '../glucose/service.js';
+import { getLatest, getRanges, getReadings, getReadingsWindow } from '../glucose/service.js';
 import { getTimeline } from '../events/service.js';
 import { listDevices } from '../devices/service.js';
 
@@ -345,8 +345,7 @@ export async function getSharedOverview(ownerId: string): Promise<SharedOverview
   const [ranges, latest, readings, timeline, devices] = await Promise.all([
     getRanges(ownerId),
     getLatest(ownerId),
-    // 2016 = limite massimo API: copre 24 h anche con letture ogni ~40 s.
-    getReadings(ownerId, { limit: 2016 }),
+    getReadingsWindow(ownerId, new Date(Date.now() - 24 * 3_600_000), new Date()),
     getTimeline(ownerId, { limit: 100 }),
     listDevices(ownerId, { limit: 50 }),
   ]);

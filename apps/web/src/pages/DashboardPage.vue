@@ -38,6 +38,7 @@ import { useAuthStore } from '@/stores/auth';
 import { authApi } from '@/api/auth';
 import { settingsApi, type GlucoseRanges } from '@/api/settings';
 import {
+  fetchReadingsWindow,
   glucoseApi,
   type ConnectionStatus,
   type GlucoseBand,
@@ -47,6 +48,7 @@ import { eventsApi, type TimelineItem } from '@/api/events';
 import { ApiError } from '@/lib/api';
 import { translateError } from '@/i18n';
 import { APP_NAME } from '@/lib/branding';
+import { downsampleReadings } from '@/lib/downsample';
 import {
   bandBadgeVariant,
   bandLabelKey,
@@ -155,11 +157,12 @@ const windowReadings = computed(() => {
   });
 });
 
+const chartReadings = computed(() => downsampleReadings(chronological.value, 600));
+
 const sparkReadings = computed(() => {
   const end = now.value;
   const start = end - 3 * 3_600_000;
-  return chronological.value.filter((reading) => {
-    const time = new Date(reading.measuredAt).getTime();
+  return chronological.value.filter((reading) => {    const time = new Date(reading.measuredAt).getTime();
     return time >= start && time <= end;
   });
 });
@@ -327,11 +330,13 @@ async function loadData(): Promise<void> {
     status.value = connRes.connection;
 
     if (connRes.connection.connected) {
-      const [readingsRes, timelineRes] = await Promise.all([
-        glucoseApi.readings({ limit: 2016 }),
+      const windowEnd = new Date();
+      const windowStart = new Date(windowEnd.getTime() - 24 * 3_600_000);
+      const [readingsData, timelineRes] = await Promise.all([
+        fetchReadingsWindow(windowStart.toISOString(), windowEnd.toISOString()),
         eventsApi.timeline({ limit: 100 }),
       ]);
-      readings.value = readingsRes.readings;
+      readings.value = readingsData;
       timeline.value = timelineRes.items;
     } else {
       readings.value = [];
@@ -724,6 +729,13 @@ async function disconnect(): Promise<void> {
                 </dd>
               </div>
             </dl>
+            <p
+              v-if="status?.lastSyncError"
+              class="mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive"
+            >
+              {{ t('glucose.syncErrorShort') }}:
+              <span class="break-words">{{ status.lastSyncError }}</span>
+            </p>
           </template>
 
           <EmptyState
@@ -790,7 +802,7 @@ async function disconnect(): Promise<void> {
 
           <div class="mt-4">
             <GlucoseChart
-              :readings="chronological"
+              :readings="chartReadings"
               :ranges="ranges"
               :unit="unit"
               :window-hours="windowHours"

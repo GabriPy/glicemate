@@ -31,8 +31,7 @@ export interface ConnectionPayload {
   password?: string;
 }
 
-export const glucoseApi = {
-  getConnection: () =>
+export const glucoseApi = {  getConnection: () =>
     apiRequest<{ connection: ConnectionStatus }>('/glucose/connection'),
 
   saveConnection: (payload: ConnectionPayload) =>
@@ -62,3 +61,40 @@ export const glucoseApi = {
       '/glucose/latest',
     ),
 };
+
+const READINGS_PAGE_LIMIT = 2016;
+
+/**
+ * Scarica tutte le letture in una finestra, paginando con `to`.
+ * L'API restituisce al massimo 2016 righe per richiesta: senza paginazione
+ * una finestra di 24h ad alta frequenza verrebbe troncata.
+ */
+export async function fetchReadingsWindow(
+  fromIso: string,
+  toIso: string,
+): Promise<Reading[]> {
+  const fromTime = new Date(fromIso).getTime();
+  let cursor = new Date(toIso);
+  const byId = new Map<string, Reading>();
+
+  for (let page = 0; page < 20; page += 1) {
+    const result = await glucoseApi.readings({
+      from: fromIso,
+      to: cursor.toISOString(),
+      limit: READINGS_PAGE_LIMIT,
+    });
+    for (const reading of result.readings) byId.set(reading.id, reading);
+
+    if (result.readings.length < READINGS_PAGE_LIMIT) break;
+    const oldest = result.readings[result.readings.length - 1];
+    if (!oldest) break;
+
+    const next = new Date(new Date(oldest.measuredAt).getTime() - 1);
+    if (next.getTime() <= fromTime || next >= cursor) break;
+    cursor = next;
+  }
+
+  return [...byId.values()].sort(
+    (a, b) => new Date(b.measuredAt).getTime() - new Date(a.measuredAt).getTime(),
+  );
+}

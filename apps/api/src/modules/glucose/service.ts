@@ -76,6 +76,37 @@ export async function getReadings(
     .limit(opts.limit);
 }
 
+/**
+ * Tutte le letture in una finestra, paginando lato DB.
+ * Serve per 24h ad alta frequenza ed export: `getReadings` da solo si ferma
+ * al limite della singola query.
+ */
+export async function getReadingsWindow(
+  userId: string,
+  from: Date,
+  to: Date,
+  pageLimit = 2016,
+): Promise<ReadingRow[]> {
+  const byId = new Map<string, ReadingRow>();
+  let cursor = to;
+
+  for (let page = 0; page < 20; page += 1) {
+    const rows = await getReadings(userId, { from, to: cursor, limit: pageLimit });
+    for (const row of rows) byId.set(row.id, row);
+
+    if (rows.length < pageLimit) break;
+    const oldest = rows[rows.length - 1];
+    if (!oldest) break;
+    const next = new Date(oldest.measuredAt.getTime() - 1);
+    if (next.getTime() <= from.getTime() || next >= cursor) break;
+    cursor = next;
+  }
+
+  return [...byId.values()].sort(
+    (a, b) => b.measuredAt.getTime() - a.measuredAt.getTime(),
+  );
+}
+
 /** Fasce glicemiche dell'utente (o i default clinici). */
 export async function getRanges(userId: string): Promise<GlucoseRanges> {
   const rows = await db

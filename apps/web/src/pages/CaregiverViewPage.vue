@@ -21,6 +21,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import GlucoseChart from '@/components/GlucoseChart.vue';
 import { sharingApi, type SharedOverview } from '@/api/sharing';
 import { settingsApi } from '@/api/settings';
+import { downsampleReadings } from '@/lib/downsample';
 import { ApiError } from '@/lib/api';
 import { translateError } from '@/i18n';
 import {
@@ -89,6 +90,8 @@ const hasBasal = computed(() =>
   chartEvents.value.some((event) => event.type === 'insulin' && event.kind === 'basal'),
 );
 const hasCarbs = computed(() => chartEvents.value.some((event) => event.type === 'carbs'));
+
+const chartReadings = computed(() => downsampleReadings(chronological.value, 600));
 
 const latestRelative = computed(() =>
   latest.value ? formatRelative(latest.value.reading.measuredAt, locale.value) : '',
@@ -217,7 +220,7 @@ onMounted(async () => {
           </div>
           <div class="mt-4">
             <GlucoseChart
-              :readings="chronological"
+              :readings="chartReadings"
               :ranges="overview.ranges"
               :unit="unit"
               :window-hours="24"

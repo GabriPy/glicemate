@@ -30,6 +30,7 @@ import { eventsApi, type TimelineItem } from '@/api/events';
 import { devicesApi, type Device } from '@/api/devices';
 import { settingsApi, type GlucoseRanges } from '@/api/settings';
 import { ApiError } from '@/lib/api';
+import { downsampleReadings } from '@/lib/downsample';
 import { translateError } from '@/i18n';
 import { computeGlucoseStats } from '@/lib/glucoseStats';
 import {
@@ -115,6 +116,8 @@ const hasBasal = computed(() =>
   chartEvents.value.some((event) => event.type === 'insulin' && event.kind === 'basal'),
 );
 const hasCarbs = computed(() => chartEvents.value.some((event) => event.type === 'carbs'));
+
+const chartReadings = computed(() => downsampleReadings(dayReadings.value, 600));
 
 const stats = computed(() => computeGlucoseStats(dayReadings.value, ranges.value));
 const insulinTotal = computed(() =>
@@ -364,7 +367,7 @@ async function syncNow(): Promise<void> {
         </div>
         <div class="mt-4">
           <GlucoseChart
-            :readings="dayReadings"
+            :readings="chartReadings"
             :ranges="ranges"
             :unit="unit"
             :window-hours="null"
