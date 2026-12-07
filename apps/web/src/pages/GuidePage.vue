@@ -6,9 +6,12 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
+  ExternalLink,
   Gauge,
   Info,
+  KeyRound,
   LineChart,
+  Link2,
   Mail,
   ShieldCheck,
   Target,
@@ -20,6 +23,7 @@ import { useRouter } from 'vue-router';
 import Card from '@/components/ui/Card.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Button from '@/components/ui/Button.vue';
+import Alert from '@/components/ui/Alert.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import GlucoseChart from '@/components/GlucoseChart.vue';
 import { createDemoReadings, DEMO_RANGES } from '@/lib/demo';
@@ -94,6 +98,13 @@ const faqs = [
   { q: 'guide.faq5Q', a: 'guide.faq5A' },
   { q: 'guide.faq6Q', a: 'guide.faq6A' },
   { q: 'guide.faq7Q', a: 'guide.faq7A' },
+];
+
+const libreSteps = [
+  { titleKey: 'guide.libreStep1Title', textKey: 'guide.libreStep1Text' },
+  { titleKey: 'guide.libreStep2Title', textKey: 'guide.libreStep2Text' },
+  { titleKey: 'guide.libreStep3Title', textKey: 'guide.libreStep3Text' },
+  { titleKey: 'guide.libreStep4Title', textKey: 'guide.libreStep4Text' },
 ];
 </script>
 
@@ -184,6 +195,81 @@ const faqs = [
         </li>
       </ul>
     </Card>
+
+    <section id="libre" class="scroll-mt-24">
+      <Card padding="lg" class="space-y-5">
+        <div class="flex items-start gap-3">
+          <span
+            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+          >
+            <Link2 class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-base font-semibold">{{ t('guide.libreTitle') }}</h2>
+            <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {{ t('guide.libreSubtitle') }}
+            </p>
+          </div>
+        </div>
+
+        <Alert variant="warning" :title="t('guide.libreWarningTitle')">
+          {{ t('guide.libreWarning') }}
+        </Alert>
+
+        <ol class="space-y-4">
+          <li v-for="(step, index) in libreSteps" :key="step.titleKey" class="flex gap-3">
+            <span
+              class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
+            >
+              {{ index + 1 }}
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold">{{ t(step.titleKey) }}</h3>
+              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {{ t(step.textKey) }}
+              </p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-4">
+          <div class="flex items-start gap-2.5">
+            <KeyRound class="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div>
+              <h3 class="text-sm font-semibold">{{ t('guide.libreSecurityTitle') }}</h3>
+              <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {{ t('guide.libreSecurityText') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-sm leading-relaxed text-muted-foreground">
+          {{ t('guide.libreNotMedical') }}
+        </p>
+
+        <div class="flex flex-wrap gap-3 border-t border-border/70 pt-4">
+          <a
+            href="https://gluroo.com/support/libre-cgm-troubleshooting/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            {{ t('guide.libreDocs') }}
+            <ExternalLink class="h-3.5 w-3.5" />
+          </a>
+          <a
+            href="https://gluroo.com/support/gluroo-global-connect-ggc-nightscout-compatible-api/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          >
+            {{ t('guide.libreGgcDocs') }}
+            <ExternalLink class="h-3.5 w-3.5" />
+          </a>
+        </div>
+      </Card>
+    </section>
 
     <section>
       <div>

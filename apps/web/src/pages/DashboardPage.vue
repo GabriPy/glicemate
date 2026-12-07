@@ -8,6 +8,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  BookOpen,
   Check,
   ChevronRight,
   Droplet,
@@ -679,6 +680,14 @@ async function disconnect(): Promise<void> {
               <p class="text-xs text-muted-foreground">{{ t('glucose.connectSubtitle') }}</p>
             </div>
           </div>
+
+          <RouterLink
+            to="/guide#libre"
+            class="mt-4 inline-flex items-start gap-1.5 text-xs font-medium text-primary hover:underline"
+          >
+            <BookOpen class="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            {{ t('glucose.libreGuide') }}
+          </RouterLink>
 
           <form class="mt-6 space-y-4" @submit.prevent="connect">
             <div class="space-y-2">

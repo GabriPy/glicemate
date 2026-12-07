@@ -24,6 +24,14 @@ sanitari, credenziali, token o dump del database nella segnalazione.
 - Gli upgrade major vengono fatti in commit dedicati, con typecheck, test, build e smoke
   test prima del deploy.
 
+## Credenziali di terze parti
+
+Glicemate non chiede mai la password Abbott/LibreView o LibreLinkUp. Per FreeStyle Libre
+l'utente configura solo l'URL e l'**API Secret Header (SHA-1)** di Gluroo Global Connect.
+GGC non offre token di sola lettura: il segreto può leggere e scrivere nell'intero gruppo
+Gluroo. Va trattato come una password, conservato cifrato e revocato ricreando la
+connessione GGC in caso di esposizione.
+
 ## Advisory residui
 
 Alla data della versione 0.4.x:

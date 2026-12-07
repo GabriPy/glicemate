@@ -264,6 +264,7 @@ Glicemate gira sulla propria infrastruttura. I flussi verso l'esterno sono:
 | Destinatario                | Dati inviati                                                   | Natura del rapporto |
 | --------------------------- | ------------------------------------------------------------- | ------------------- |
 | **Provider glicemico Gluroo** | credenziali del provider (in uscita, per leggere le glicemie) | **Servizio dell'utente**, non un responsabile del trattamento di Glicemate |
+| **Abbott / LibreLinkUp** | dati glicemici letti da Gluroo su autorizzazione dell'utente | **Servizi terzi dell'utente**; Glicemate non vi accede direttamente e non riceve le credenziali Abbott |
 | **Server SMTP** (scelto dall'operatore) | email transazionali (conferma, reset, inviti, avvisi) | Responsabile del trattamento (art. 28) |
 | **Servizio Web Push del browser** | payload della notifica cifrato end-to-end per il dispositivo + endpoint | **Infrastruttura del produttore del browser**, non scelta dall'operatore |
 
@@ -287,12 +288,19 @@ autenticato. Di conseguenza **non transitano dati sanitari** su SMTP né sui ser
 browser, e nulla di clinico appare sul blocco schermo. Gli **oggetti e i corpi delle email**
 e i **log del provider email** non riportano valori clinici.
 
-**Gluroo — non affiliazione.** Gluroo è un servizio di terze parti **scelto dall'utente**,
-a cui l'utente autorizza Glicemate ad accedere tramite le proprie credenziali. Glicemate
-**non è affiliata a Gluroo**, non è responsabile della sua disponibilità né dei suoi dati.
-L'informativa deve includere una frase di non affiliazione e avvisare che il **token/credenziali
-concesse potrebbero avere più permessi della sola lettura**, raccomandando credenziali a
-privilegi minimi dove il provider le supporti.
+**Gluroo — non affiliazione e catena Libre.** Gluroo è un servizio di terze parti **scelto dall'utente**, a cui l'utente autorizza Glicemate ad accedere tramite le proprie credenziali. Glicemate **non è affiliata a Gluroo**, non è responsabile della sua disponibilità né dei suoi dati. L'informativa deve includere una frase di non affiliazione e avvisare che il **token/credenziali concesse potrebbero avere più permessi della sola lettura**, raccomandando credenziali a privilegi minimi dove il provider le supporti.
+
+Per **FreeStyle Libre** la catena è: app Libre → condivisione verso **LibreLinkUp** (app follower Abbott)
+→ Gluroo legge da LibreLinkUp → **Gluroo Global Connect (GGC)** espone un endpoint
+Nightscout-compatible → Glicemate legge da GGC. Glicemate **non contatta Abbott/LibreView** e
+non raccoglie le credenziali Abbott/LibreLinkUp. GGC è documentato da Gluroo come
+**sperimentale**, senza SLA e **non per uso medico**; il suo API secret è **read/write e
+all-or-nothing** (non esistono token di sola lettura), va conservato cifrato e revocato
+ricreando la connessione se esposto. Glicemate esegue solo `GET` verso GGC; il limite GGC è
+di 5.000 richieste/giorno per account e la finestra recente è di circa 24 h (fino a 730
+letture), quindi il sync ogni 2 minuti resta entro il budget ma non va moltiplicato con
+client inutili. La guida utente e privacy/termini devono riportare questi limiti e la
+non affiliazione con Abbott/FreeStyle/LibreLinkUp.
 
 Non sono integrati tracker pubblicitari, CDN o font esterni.
 

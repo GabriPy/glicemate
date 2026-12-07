@@ -169,7 +169,8 @@ runtime, build API e build web su ogni push e pull request.
   variabilità e GMI stimata.
 - **Giornata** unificata con navigazione per data, eventi, dispositivi e qualità del dato;
   **Report** con profilo medio (AGP) 7/14/30 giorni, export CSV e stampa/PDF; **Guida**
-  educativa su grafico, metriche e limiti.
+  educativa su grafico, metriche e limiti, con il collegamento FreeStyle Libre tramite
+  LibreLinkUp e Gluroo Global Connect.
 - **Sicurezza account** con cambio password e 2FA TOTP (codici di recupero), più pagine
   pubbliche su sicurezza e accessibilità.
 - **Account visualizzatore (caregiver)**: dal link d'invito si crea un account con email

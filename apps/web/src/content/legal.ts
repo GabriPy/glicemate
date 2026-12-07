@@ -30,7 +30,7 @@ export interface LegalContent {
 const it: LegalContent = {
   privacy: {
     title: 'Informativa sul trattamento dei dati personali',
-    updated: 'Ultimo aggiornamento: 7 dicembre 2026',
+    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 2)',
     sections: [
       {
         title: '1. Titolare del trattamento',
@@ -50,11 +50,11 @@ const it: LegalContent = {
       },
       {
         title: '5. Destinatari e terze parti',
-        body: `Glicemate opera su infrastruttura propria. I dati possono essere comunicati ai seguenti soggetti, nella misura necessaria:\n\n• Provider glicemico scelto dall'utente (es. Gluroo/Nightscout): è un servizio di terze parti a cui l'utente autorizza l'accesso tramite le proprie credenziali. Glicemate non è affiliata a Gluroo e non è responsabile dei dati in esso contenuti né della sua disponibilità.\n• Fornitore del servizio di posta elettronica (email transazionali: conferma account, reimpostazione password, inviti, avvisi): attualmente Brevo, con server nell'Unione Europea, nominato responsabile del trattamento ex art. 28 GDPR. Le email non contengono dati sanitari.\n• Servizio di Web Push del produttore del browser (Google, Apple, Mozilla): utilizzato per recapitare le notifiche push. Il contenuto delle notifiche è generico e non include valori clinici.\n• Fornitore di rete e sicurezza per l'esposizione del sito (es. Cloudflare): può trattare dati tecnici di connessione (indirizzo IP) come responsabile del trattamento.\n\nNon avviene alcuna cessione dei dati a terzi per finalità di marketing. Le statistiche di utilizzo sono raccolte con Umami, software di analisi self-hosted sull'infrastruttura del Titolare (analytics.ghibiri.it): non si tratta di un servizio di terze parti e i dati non vengono comunicati a soggetti esterni. Non sono impiegati tracker pubblicitari né font esterni.`,
+        body: `Glicemate opera su infrastruttura propria. I dati possono essere comunicati ai seguenti soggetti, nella misura necessaria:\n\n• Provider glicemico scelto dall'utente (es. Gluroo/Nightscout): è un servizio di terze parti a cui l'utente autorizza l'accesso tramite le proprie credenziali. Se l'utente usa FreeStyle Libre, Gluroo può leggere i dati da LibreLinkUp/Abbott: Abbott, LibreLinkUp e Gluroo sono servizi terzi autonomi, non affiliati a Glicemate; Glicemate non riceve le credenziali Abbott o LibreLinkUp e si limita a leggere dall'endpoint Gluroo Global Connect configurato dall'utente. Glicemate non è affiliata a Gluroo e non è responsabile dei dati in esso contenuti né della sua disponibilità.\n• Fornitore del servizio di posta elettronica (email transazionali: conferma account, reimpostazione password, inviti, avvisi): attualmente Brevo, con server nell'Unione Europea, nominato responsabile del trattamento ex art. 28 GDPR. Le email non contengono dati sanitari.\n• Servizio di Web Push del produttore del browser (Google, Apple, Mozilla): utilizzato per recapitare le notifiche push. Il contenuto delle notifiche è generico e non include valori clinici.\n• Fornitore di rete e sicurezza per l'esposizione del sito (es. Cloudflare): può trattare dati tecnici di connessione (indirizzo IP) come responsabile del trattamento.\n\nNon avviene alcuna cessione dei dati a terzi per finalità di marketing. Le statistiche di utilizzo sono raccolte con Umami, software di analisi self-hosted sull'infrastruttura del Titolare (analytics.ghibiri.it): non si tratta di un servizio di terze parti e i dati non vengono comunicati a soggetti esterni. Non sono impiegati tracker pubblicitari né font esterni.`,
       },
       {
         title: '6. Trasferimenti verso Paesi terzi',
-        body: `L'infrastruttura principale, il servizio di statistica self-hosted e il fornitore di posta elettronica risiedono nell'Unione Europea.\n\nI servizi di Web Push sono erogati dall'infrastruttura del produttore del browser dell'utente (es. Google, Apple): in quanto tali possono comportare trasferimenti di dati tecnici verso Paesi extra-UE, sulla base delle garanzie adottate da tali fornitori (es. clausole contrattuali standard). Il Titolare non sceglie né controlla tali fornitori.`,
+        body: `L'infrastruttura principale, il servizio di statistica self-hosted e il fornitore di posta elettronica risiedono nell'Unione Europea.\n\nSe l'utente collega LibreLinkUp/Gluroo, Abbott e Gluroo possono trattare dati anche fuori dall'UE secondo le rispettive informative e garanzie; Glicemate non controlla tali fornitori e riceve solo la copia necessaria alla sincronizzazione.\n\nI servizi di Web Push sono erogati dall'infrastruttura del produttore del browser dell'utente (es. Google, Apple): in quanto tali possono comportare trasferimenti di dati tecnici verso Paesi extra-UE, sulla base delle garanzie adottate da tali fornitori (es. clausole contrattuali standard). Il Titolare non sceglie né controlla tali fornitori.`,
       },
       {
         title: '7. Periodo di conservazione',
@@ -90,7 +90,7 @@ const it: LegalContent = {
   },
   terms: {
     title: 'Termini e condizioni di servizio',
-    updated: 'Ultimo aggiornamento: 7 dicembre 2026',
+    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 2)',
     sections: [
       {
         title: '1. Oggetto e accettazione',
@@ -102,7 +102,7 @@ const it: LegalContent = {
       },
       {
         title: '3. Account e responsabilita\u2019 dell\u2019utente',
-        body: `L'utente si impegna a fornire dati veri, a custodire le proprie credenziali e a non condividerle, ed è responsabile delle attività svolte tramite il proprio account. Le credenziali relative al provider glicemico sono conservate cifrate; ove possibile l'utente è invitato a utilizzare credenziali con privilegi minimi (sola lettura). L'utente può cambiare la password e attivare la 2FA; il cambio password revoca le altre sessioni attive. Può inoltre modificare il nome visualizzato, richiedere il cambio email con verifica del nuovo indirizzo, vedere e revocare le sessioni attive e consultare gli ultimi accessi caregiver.`,
+        body: `L'utente si impegna a fornire dati veri, a custodire le proprie credenziali e a non condividerle, ed è responsabile delle attività svolte tramite il proprio account. Le credenziali relative al provider glicemico sono conservate cifrate; ove possibile l'utente è invitato a utilizzare credenziali con privilegi minimi (sola lettura). Se usa Gluroo Global Connect, il token/API secret può avere permessi di lettura e scrittura sull'intero gruppo Gluroo: va trattato come una password, non condiviso e revocato ricreando la connessione in caso di esposizione. L'utente può cambiare la password e attivare la 2FA; il cambio password revoca le altre sessioni attive. Può inoltre modificare il nome visualizzato, richiedere il cambio email con verifica del nuovo indirizzo, vedere e revocare le sessioni attive e consultare gli ultimi accessi caregiver.`,
       },
       {
         title: '4. Natura del servizio e avvertenze mediche',
@@ -110,7 +110,7 @@ const it: LegalContent = {
       },
       {
         title: '5. Non affiliazione',
-        body: `Glicemate non è affiliata, associata o sponsorizzata da Gluroo, Nightscout o da altri fornitori di servizi glicemici. I relativi nomi e marchi appartengono ai rispettivi titolari.`,
+        body: `Glicemate non è affiliata, associata o sponsorizzata da Gluroo, Nightscout, Abbott, FreeStyle, LibreLinkUp o da altri fornitori di servizi glicemici. I relativi nomi e marchi appartengono ai rispettivi titolari. Gluroo Global Connect è un'interfaccia sperimentale, senza garanzie di disponibilità o accuratezza.`,
       },
       {
         title: '6. Uso accettabile',
@@ -155,7 +155,7 @@ const it: LegalContent = {
 const en: LegalContent = {
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Last updated: 7 December 2026',
+    updated: 'Last updated: 7 December 2026 (rev. 2)',
     sections: [
       {
         title: '1. Data controller',
@@ -175,11 +175,11 @@ const en: LegalContent = {
       },
       {
         title: '5. Recipients and third parties',
-        body: `Glicemate runs on its own infrastructure. Data may be disclosed to the following parties, to the extent necessary:\n\n• The glucose provider chosen by the user (e.g. Gluroo/Nightscout): a third-party service the user authorises Glicemate to access with their credentials. Glicemate is not affiliated with Gluroo and is not responsible for the data it holds or for its availability.\n• The email service provider (transactional emails: account confirmation, password reset, invitations, alerts): currently Brevo, with servers in the European Union, appointed as a processor under Art. 28 GDPR. Emails contain no health data.\n• The browser vendor's Web Push service (Google, Apple, Mozilla): used to deliver push notifications. Notification content is generic and contains no clinical values.\n• The network and security provider used to expose the site (e.g. Cloudflare): it may process technical connection data (IP address) as a processor.\n\nNo data is sold or transferred to third parties for marketing. Usage statistics are collected with Umami, a self-hosted analytics software on the controller's own infrastructure (analytics.ghibiri.it): it is not a third-party service and no data is disclosed to external parties. No advertising trackers or external fonts are used.`,
+        body: `Glicemate runs on its own infrastructure. Data may be disclosed to the following parties, to the extent necessary:\n\n• The glucose provider chosen by the user (e.g. Gluroo/Nightscout): a third-party service the user authorises Glicemate to access with their credentials. If the user uses FreeStyle Libre, Gluroo may read data from LibreLinkUp/Abbott: Abbott, LibreLinkUp and Gluroo are independent third parties, not affiliated with Glicemate; Glicemate never receives Abbott or LibreLinkUp credentials and only reads from the Gluroo Global Connect endpoint configured by the user. Glicemate is not affiliated with Gluroo and is not responsible for the data it holds or for its availability.\n• The email service provider (transactional emails: account confirmation, password reset, invitations, alerts): currently Brevo, with servers in the European Union, appointed as a processor under Art. 28 GDPR. Emails contain no health data.\n• The browser vendor's Web Push service (Google, Apple, Mozilla): used to deliver push notifications. Notification content is generic and contains no clinical values.\n• The network and security provider used to expose the site (e.g. Cloudflare): it may process technical connection data (IP address) as a processor.\n\nNo data is sold or transferred to third parties for marketing. Usage statistics are collected with Umami, a self-hosted analytics software on the controller's own infrastructure (analytics.ghibiri.it): it is not a third-party service and no data is disclosed to external parties. No advertising trackers or external fonts are used.`,
       },
       {
         title: '6. Transfers outside the EU',
-        body: `The main infrastructure, the self-hosted analytics service and the email provider are located in the European Union.\n\nWeb Push services are provided by the user's browser vendor infrastructure (e.g. Google, Apple): as such they may involve transfers of technical data outside the EU, based on the safeguards adopted by those providers (e.g. standard contractual clauses). The controller neither chooses nor controls those providers.`,
+        body: `The main infrastructure, the self-hosted analytics service and the email provider are located in the European Union.\n\nIf the user connects LibreLinkUp/Gluroo, Abbott and Gluroo may process data outside the EU under their own policies and safeguards; Glicemate does not control those providers and only receives the copy needed for synchronisation.\n\nWeb Push services are provided by the user's browser vendor infrastructure (e.g. Google, Apple): as such they may involve transfers of technical data outside the EU, based on the safeguards adopted by those providers (e.g. standard contractual clauses). The controller neither chooses nor controls those providers.`,
       },
       {
         title: '7. Retention',
@@ -215,7 +215,7 @@ const en: LegalContent = {
   },
   terms: {
     title: 'Terms of Service',
-    updated: 'Last updated: 7 December 2026',
+    updated: 'Last updated: 7 December 2026 (rev. 2)',
     sections: [
       {
         title: '1. Subject and acceptance',
@@ -227,7 +227,7 @@ const en: LegalContent = {
       },
       {
         title: '3. Account and user responsibilities',
-        body: `You agree to provide accurate information, to keep your credentials safe and not to share them, and you are responsible for activity carried out through your account. Provider credentials are stored encrypted; where possible you are encouraged to use minimum-privilege (read-only) credentials. You can change your password and enable 2FA; changing the password revokes your other active sessions. You can also edit your display name, request an email change with verification of the new address, view and revoke active sessions, and review recent caregiver access.`,
+        body: `You agree to provide accurate information, to keep your credentials safe and not to share them, and you are responsible for activity carried out through your account. Provider credentials are stored encrypted; where possible you are encouraged to use minimum-privilege (read-only) credentials. If you use Gluroo Global Connect, the token/API secret may have read and write permission on the entire Gluroo group: treat it as a password, do not share it, and revoke it by recreating the connection if exposed. You can change your password and enable 2FA; changing the password revokes your other active sessions. You can also edit your display name, request an email change with verification of the new address, view and revoke active sessions, and review recent caregiver access.`,
       },
       {
         title: '4. Nature of the service and medical warnings',
@@ -235,7 +235,7 @@ const en: LegalContent = {
       },
       {
         title: '5. Non-affiliation',
-        body: `Glicemate is not affiliated with, associated with or sponsored by Gluroo, Nightscout or other glucose service providers. Their names and trademarks belong to their respective owners.`,
+        body: `Glicemate is not affiliated with, associated with or sponsored by Gluroo, Nightscout, Abbott, FreeStyle, LibreLinkUp or other glucose service providers. Their names and trademarks belong to their respective owners. Gluroo Global Connect is an experimental interface with no guarantee of availability or accuracy.`,
       },
       {
         title: '6. Acceptable use',
