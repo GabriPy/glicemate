@@ -162,6 +162,8 @@ runtime, build API e build web su ogni push e pull request.
   nell'interfaccia sia lato API.
 - **Segnalazioni di sicurezza**: form pubblico su <https://glicemate.it/security/report>
   (salvataggio nel database, retention 12 mesi, rate limit).
+- **Collegamento Gluroo modificabile** da Impostazioni, con credenziali mai mostrate e
+  mantenute se i campi restano vuoti.
 
 ---
 

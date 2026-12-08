@@ -11,6 +11,7 @@ import {
   Eye,
   HeartPulse,
   KeyRound,
+  Link2,
   Loader2,
   MonitorSmartphone,
   Palette,
@@ -35,6 +36,7 @@ import Checkbox from '@/components/ui/Checkbox.vue';
 import Badge from '@/components/ui/Badge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
+import { glucoseApi, type ConnectionStatus } from '@/api/glucose';
 import { authApi, type AuthSession } from '@/api/auth';
 import { notificationsApi, type AlertHistoryItem, type NotificationPreferences } from '@/api/notifications';
 import { sharingApi, type AccessLogEntry, type OutgoingShare, type IncomingShare } from '@/api/sharing';
@@ -64,6 +66,7 @@ const SELECT_CLASS =
 const sections = [
   { id: 'preferences', labelKey: 'settings.navPreferences', icon: Palette },
   { id: 'profile', labelKey: 'settings.navProfile', icon: UserRound },
+  { id: 'gluroo', labelKey: 'settings.navGluroo', icon: Link2 },
   { id: 'security', labelKey: 'settings.navSecurity', icon: KeyRound },
   { id: 'ranges', labelKey: 'settings.navRanges', icon: Target },
   { id: 'notifications', labelKey: 'settings.navNotifications', icon: BellRing },
@@ -526,6 +529,13 @@ async function deleteAccount(): Promise<void> {
 
 // Consenso esplicito ai dati sanitari (art. 9 GDPR)
 const consent = ref<ConsentStatus | null>(null);
+const gluroo = ref<ConnectionStatus | null>(null);
+const glurooBaseUrl = ref('');
+const glurooApiSecret = ref('');
+const glurooToken = ref('');
+const glurooBusy = ref(false);
+const glurooError = ref<string | null>(null);
+const glurooNotice = ref<string | null>(null);
 const consentBusy = ref(false);
 const consentError = ref<string | null>(null);
 const consentNotice = ref<string | null>(null);
@@ -615,6 +625,75 @@ async function clearSnooze(): Promise<void> {
   }
 }
 
+async function loadGluroo(): Promise<void> {
+  if (isCaregiver.value) return;
+  try {
+    const result = await glucoseApi.getConnection();
+    gluroo.value = result.connection;
+    glurooBaseUrl.value = result.connection.baseUrl ?? '';
+  } catch {
+    gluroo.value = null;
+  }
+}
+
+async function saveGluroo(): Promise<void> {
+  glurooBusy.value = true;
+  glurooError.value = null;
+  glurooNotice.value = null;
+  try {
+    const result = await glucoseApi.saveConnection({
+      baseUrl: glurooBaseUrl.value.trim(),
+      apiSecretHeader: glurooApiSecret.value || undefined,
+      token: glurooToken.value || undefined,
+    });
+    gluroo.value = result.connection;
+    glurooApiSecret.value = '';
+    glurooToken.value = '';
+    glurooNotice.value = t('settings.glurooSaved');
+    if (!result.sync.ok) glurooError.value = t('dashboard.syncErrorShort');
+  } catch (err) {
+    glurooError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    glurooBusy.value = false;
+  }
+}
+
+async function syncGluroo(): Promise<void> {
+  glurooBusy.value = true;
+  glurooError.value = null;
+  glurooNotice.value = null;
+  try {
+    await glucoseApi.sync();
+    await loadGluroo();
+    glurooNotice.value = t('settings.glurooSynced');
+  } catch (err) {
+    glurooError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    glurooBusy.value = false;
+  }
+}
+
+async function disconnectGluroo(): Promise<void> {
+  if (!window.confirm(t('settings.glurooDisconnectConfirm'))) return;
+  glurooBusy.value = true;
+  glurooError.value = null;
+  try {
+    await glucoseApi.deleteConnection();
+    gluroo.value = null;
+    glurooBaseUrl.value = '';
+    glurooApiSecret.value = '';
+    glurooToken.value = '';
+    glurooNotice.value = t('settings.glurooDisconnectedNotice');
+  } catch (err) {
+    glurooError.value =
+      err instanceof ApiError ? translateError(err.code) : translateError('NETWORK_ERROR');
+  } finally {
+    glurooBusy.value = false;
+  }
+}
+
 onMounted(async () => {
   try {
     const [{ settings }] = await Promise.all([
@@ -622,6 +701,7 @@ onMounted(async () => {
       loadNotifications(),
       loadSharing(),
       loadConsent(),
+      loadGluroo(),
     ]);
     applySettings(settings);
   } catch (err) {
@@ -941,6 +1021,104 @@ const rangeTargetLabel = computed(
               </Button>
             </form>
           </div>
+        </Card>
+
+        <Card v-if="!isCaregiver" id="gluroo" padding="lg" class="scroll-mt-24 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <span
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+              >
+                <Link2 class="h-4 w-4" />
+              </span>
+              <div>
+                <h2 class="text-base font-semibold">{{ t('settings.glurooTitle') }}</h2>
+                <p class="mt-0.5 text-xs text-muted-foreground">
+                  {{ t('settings.glurooText') }}
+                </p>
+              </div>
+            </div>
+            <Badge :variant="gluroo?.connected ? 'success' : 'neutral'" dot>
+              {{ gluroo?.connected ? t('settings.glurooConnected') : t('settings.glurooDisconnected') }}
+            </Badge>
+          </div>
+
+          <div class="rounded-xl border border-border/70 bg-surface-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+            {{ t('settings.glurooHint') }}
+          </div>
+
+          <form class="space-y-4" @submit.prevent="saveGluroo">
+            <div class="space-y-2">
+              <Label for="glurooBaseUrl">{{ t('settings.glurooUrl') }}</Label>
+              <Input
+                id="glurooBaseUrl"
+                v-model="glurooBaseUrl"
+                type="url"
+                required
+                placeholder="https://xxxx.ns.gluroo.com"
+              />
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div class="space-y-2">
+                <Label for="glurooApiSecret">{{ t('settings.glurooApiSecret') }}</Label>
+                <Input
+                  id="glurooApiSecret"
+                  v-model="glurooApiSecret"
+                  type="password"
+                  autocomplete="off"
+                  :placeholder="t('settings.glurooKeepPlaceholder')"
+                />
+              </div>
+              <div class="space-y-2">
+                <Label for="glurooToken">{{ t('settings.glurooToken') }}</Label>
+                <Input
+                  id="glurooToken"
+                  v-model="glurooToken"
+                  type="password"
+                  autocomplete="off"
+                  :placeholder="t('settings.glurooKeepPlaceholder')"
+                />
+              </div>
+            </div>
+            <p class="text-xs text-muted-foreground">{{ t('settings.glurooCredentialHint') }}</p>
+
+            <Alert v-if="glurooError" variant="destructive">{{ glurooError }}</Alert>
+            <Alert v-if="glurooNotice" variant="success">{{ glurooNotice }}</Alert>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <Button type="submit" size="sm" :loading="glurooBusy">
+                {{ gluroo?.connected ? t('settings.glurooUpdate') : t('settings.glurooConnect') }}
+              </Button>
+              <Button
+                v-if="gluroo?.connected"
+                type="button"
+                variant="outline"
+                size="sm"
+                :loading="glurooBusy"
+                @click="syncGluroo"
+              >
+                {{ t('settings.glurooSync') }}
+              </Button>
+              <Button
+                v-if="gluroo?.connected"
+                type="button"
+                variant="ghost"
+                size="sm"
+                class="text-destructive"
+                :loading="glurooBusy"
+                @click="disconnectGluroo"
+              >
+                {{ t('settings.glurooDisconnect') }}
+              </Button>
+            </div>
+          </form>
+
+          <RouterLink
+            to="/guide#libre"
+            class="inline-flex text-xs font-medium text-primary hover:underline"
+          >
+            {{ t('settings.glurooGuide') }}
+          </RouterLink>
         </Card>
 
         <Card v-if="isCaregiver" id="upgrade" padding="lg" class="scroll-mt-24 space-y-4 border-primary/20 bg-primary/[0.03]">

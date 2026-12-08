@@ -262,6 +262,11 @@ essere scritti nel database, con una **busta versionata** gestita da
   localhost/IP privati/link-local/ULA, risoluzione DNS controllata e `redirect: 'error'`).
   I provider self-hosted su rete locale non sono raggiungibili dal server: è un trade-off
   esplicito di sicurezza.
+- **Modifica del collegamento**: l'owner può aggiornare URL e credenziali da
+  `Impostazioni → Collegamento Gluroo` o dalla Dashboard. I segreti non vengono mai
+  restituiti al client; se i campi sono vuoti il backend conserva quelli esistenti. Se
+  cambia l'host, le vecchie credenziali non vengono inviate al nuovo host: l'utente deve
+  inserirne di nuove (`GLUROO_CREDENTIALS_REQUIRED`).
 - **2FA**: setup richiede la password; se è già attivo viene rifiutato; il confirm revoca
   le altre sessioni; i codici TOTP errati incrementano il lockout; la disattivazione
   richiede password + TOTP/recovery.

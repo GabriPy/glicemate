@@ -4,7 +4,7 @@ import { db } from '../../db/index.js';
 import { glurooAccounts } from '../../db/schema/index.js';
 import { logAudit } from '../../lib/audit.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
-import { encryptCredentials, syncAccount } from '../../services/gluroo/sync.js';
+import { encryptCredentials, decryptCredentials, syncAccount } from '../../services/gluroo/sync.js';
 import type { GlurooCredentials } from '../../services/gluroo/client.js';
 import { assertPublicProviderUrl } from '../../lib/ssrf.js';
 import {
@@ -44,14 +44,57 @@ export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
         throw new AppError(ErrorCode.GLUROO_URL_NOT_ALLOWED);
       }
 
-      const creds: GlurooCredentials = {
-        ...(body.token ? { token: body.token } : {}),
-        ...(body.apiSecretHeader
-          ? { apiSecretHeader: body.apiSecretHeader }
-          : {}),
-        ...(body.username ? { username: body.username } : {}),
-        ...(body.password ? { password: body.password } : {}),
-      };
+      const existingRows = await db
+        .select({
+          baseUrl: glurooAccounts.baseUrl,
+          credentialsEncrypted: glurooAccounts.credentialsEncrypted,
+        })
+        .from(glurooAccounts)
+        .where(eq(glurooAccounts.userId, userId))
+        .limit(1);
+      const existing = existingRows[0];
+      let existingCreds: GlurooCredentials = {};
+      if (existing) {
+        try {
+          existingCreds = decryptCredentials(existing.credentialsEncrypted);
+        } catch {
+          existingCreds = {};
+        }
+      }
+
+      const sameHost =
+        !existing ||
+        existing.baseUrl.replace(/\/+$/, '') === body.baseUrl.replace(/\/+$/, '');
+      const hasNewCredentials = Boolean(
+        body.token || body.apiSecretHeader || body.username || body.password,
+      );
+      if (!sameHost && !hasNewCredentials) {
+        throw new AppError(ErrorCode.GLUROO_CREDENTIALS_REQUIRED);
+      }
+
+      const merged: GlurooCredentials = sameHost
+        ? {
+            ...(body.token || existingCreds.token
+              ? { token: body.token || existingCreds.token }
+              : {}),
+            ...(body.apiSecretHeader || existingCreds.apiSecretHeader
+              ? { apiSecretHeader: body.apiSecretHeader || existingCreds.apiSecretHeader }
+              : {}),
+            ...(body.username || existingCreds.username
+              ? { username: body.username || existingCreds.username }
+              : {}),
+            ...(body.password || existingCreds.password
+              ? { password: body.password || existingCreds.password }
+              : {}),
+          }
+        : {
+            ...(body.token ? { token: body.token } : {}),
+            ...(body.apiSecretHeader ? { apiSecretHeader: body.apiSecretHeader } : {}),
+            ...(body.username ? { username: body.username } : {}),
+            ...(body.password ? { password: body.password } : {}),
+          };
+
+      const creds: GlurooCredentials = merged;
       const encrypted = encryptCredentials(creds);
       const now = new Date();
 
