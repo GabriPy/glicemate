@@ -34,6 +34,7 @@ import Button from '@/components/ui/Button.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Checkbox from '@/components/ui/Checkbox.vue';
 import Badge from '@/components/ui/Badge.vue';
+import Select from '@/components/ui/Select.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { settingsApi, type UserSettings, type GlucoseUnit } from '@/api/settings';
 import { glucoseApi, type ConnectionStatus } from '@/api/glucose';
@@ -60,8 +61,22 @@ const saving = ref(false);
 const saved = ref(false);
 const error = ref<string | null>(null);
 
-const SELECT_CLASS =
-  'h-11 w-full rounded-xl border border-input bg-surface px-3 text-sm shadow-sm transition-colors focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/10';
+const localeOptions = computed(() =>
+  SUPPORTED_LOCALES.map((value) => ({
+    value,
+    label: value === 'it' ? 'Italiano' : 'English',
+    flag: value,
+  })),
+);
+const unitOptions = computed(() => [
+  { value: 'mg_dl', label: t('settings.unitMgdl') },
+  { value: 'mmol_l', label: t('settings.unitMmol') },
+]);
+const themeOptions = computed(() => [
+  { value: 'system', label: t('settings.themeSystem') },
+  { value: 'light', label: t('settings.themeLight') },
+  { value: 'dark', label: t('settings.themeDark') },
+]);
 
 const sections = [
   { id: 'preferences', labelKey: 'settings.navPreferences', icon: Palette },
@@ -134,7 +149,34 @@ function securityError(err: unknown): string {
 }
 
 function sessionDevice(session: AuthSession): string {
-  return session.userAgent?.slice(0, 90) || t('accountSecurity.unknownDevice');
+  const ua = session.userAgent ?? '';
+  const browser =
+    /\bEdg\//.test(ua) ? 'Edge'
+    : /\bOPR\//.test(ua) ? 'Opera'
+    : /\bSamsungBrowser\//.test(ua) ? 'Samsung Internet'
+    : /\bFirefox\//.test(ua) ? 'Firefox'
+    : /\bChrome\//.test(ua) ? 'Chrome'
+    : /\bSafari\//.test(ua) ? 'Safari'
+    : null;
+  const os =
+    /iPhone|iPad|iPod/.test(ua) ? 'iPhone/iPad'
+    : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X|Macintosh/.test(ua) ? 'macOS'
+    : /Linux/.test(ua) ? 'Linux'
+    : null;
+  const label = [browser, os].filter(Boolean).join(' · ');
+  return label || t('accountSecurity.unknownDevice');
+}
+
+function maskedIp(ip: string | null): string {
+  if (!ip) return '';
+  if (ip.includes(':')) {
+    const groups = ip.split(':').filter(Boolean);
+    return `${groups.slice(0, 4).join(':')}:…`;
+  }
+  const parts = ip.split('.');
+  return parts.length === 4 ? `${parts.slice(0, 3).join('.')}.x` : '…';
 }
 
 async function saveProfile(): Promise<void> {
@@ -340,6 +382,8 @@ const timezones = ((): string[] => {
   return ['Europe/Rome', 'Europe/London', 'UTC', 'America/New_York'];
 })();
 
+const timezoneOptions = timezones.map((zone) => ({ value: zone, label: zone }));
+
 const form = reactive({
   locale: 'it' as SupportedLocale,
   timezone: 'Europe/Rome',
@@ -347,6 +391,17 @@ const form = reactive({
   theme: 'system' as Theme,
   ranges: { veryLow: 54, low: 70, high: 180, veryHigh: 250 },
 });
+
+function setLocaleForm(value: string): void {
+  form.locale = value as SupportedLocale;
+}
+function setUnit(value: string): void {
+  form.glucoseUnit = value as GlucoseUnit;
+  syncRangeInputs();
+}
+function setThemeForm(value: string): void {
+  form.theme = value as Theme;
+}
 
 const unitLabel = computed(() => (form.glucoseUnit === 'mmol_l' ? 'mmol/L' : 'mg/dL'));
 
@@ -914,40 +969,42 @@ const rangeTargetLabel = computed(
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="space-y-2">
               <Label for="locale">{{ t('settings.language') }}</Label>
-              <select id="locale" v-model="form.locale" :class="SELECT_CLASS">
-                <option v-for="l in SUPPORTED_LOCALES" :key="l" :value="l">
-                  {{ l === 'it' ? 'Italiano' : 'English' }}
-                </option>
-              </select>
+              <Select
+                id="locale"
+                :model-value="form.locale"
+                :options="localeOptions"
+                @update:model-value="setLocaleForm"
+              />
             </div>
 
             <div class="space-y-2">
               <Label for="timezone">{{ t('settings.timezone') }}</Label>
-              <select id="timezone" v-model="form.timezone" :class="SELECT_CLASS">
-                <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
-              </select>
+              <Select
+                id="timezone"
+                :model-value="form.timezone"
+                :options="timezoneOptions"
+                @update:model-value="form.timezone = $event"
+              />
             </div>
 
             <div class="space-y-2">
               <Label for="unit">{{ t('settings.glucoseUnit') }}</Label>
-              <select
+              <Select
                 id="unit"
-                v-model="form.glucoseUnit"
-                :class="SELECT_CLASS"
-                @change="syncRangeInputs"
-              >
-                <option value="mg_dl">{{ t('settings.unitMgdl') }}</option>
-                <option value="mmol_l">{{ t('settings.unitMmol') }}</option>
-              </select>
+                :model-value="form.glucoseUnit"
+                :options="unitOptions"
+                @update:model-value="setUnit"
+              />
             </div>
 
             <div class="space-y-2">
               <Label for="theme">{{ t('settings.theme') }}</Label>
-              <select id="theme" v-model="form.theme" :class="SELECT_CLASS">
-                <option value="system">{{ t('settings.themeSystem') }}</option>
-                <option value="light">{{ t('settings.themeLight') }}</option>
-                <option value="dark">{{ t('settings.themeDark') }}</option>
-              </select>
+              <Select
+                id="theme"
+                :model-value="form.theme"
+                :options="themeOptions"
+                @update:model-value="setThemeForm"
+              />
             </div>
             <div v-if="!isCaregiver" class="space-y-2 border-t border-border/70 pt-4">
               <p class="text-sm font-medium">{{ t('settings.setupTitle') }}</p>
@@ -980,6 +1037,7 @@ const rangeTargetLabel = computed(
                 id="displayName"
                 v-model="displayName"
                 maxlength="80"
+                class="max-w-sm"
                 :placeholder="auth.user?.username"
               />
               <p class="text-xs text-muted-foreground">{{ t('profile.displayNameHint') }}</p>
@@ -1313,7 +1371,7 @@ const rangeTargetLabel = computed(
                   <p class="mt-0.5 text-xs text-muted-foreground">
                     {{ t('accountSecurity.lastUsed') }}
                     {{ formatRelative(session.lastUsedAt, locale) }}
-                    <span v-if="session.ipAddress"> · {{ session.ipAddress }}</span>
+                    <span v-if="session.ipAddress"> · {{ maskedIp(session.ipAddress) }}</span>
                   </p>
                 </div>
                 <Button
