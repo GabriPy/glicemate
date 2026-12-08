@@ -550,6 +550,19 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 
 ---
 
+### 9.2 Dashboard admin separata
+
+L’admin è un container Caddy separato (`admin`, porta `ADMIN_HTTP_PORT`, default 8449) con
+static files in `apps/admin`. Non è nella sidebar dell’app e va esposto su un dominio
+dedicato protetto da **Cloudflare Access** (Zero Trust). Caddy admin inoltra
+`/api/admin/*` all’API aggiungendo `X-Admin-Token`; il token non viene mai servito al
+browser. L’API espone `GET /api/admin/users` solo con token valido, con ricerca, filtro
+ruolo e paginazione. Non restituisce password, segreti TOTP, credenziali Gluroo, token di
+sessione, IP o valori glicemici: solo dati account, stato, attività, conteggi e
+condivisioni. Se `ADMIN_API_TOKEN` manca o non corrisponde, la risposta è `404`.
+
+---
+
 ## 10. Punti da rifinire per l'informativa
 
 ### 10.1 Dati del titolare e infrastruttura (da fornire)

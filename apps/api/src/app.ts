@@ -13,6 +13,7 @@ import { notificationsRoutes } from './modules/notifications/routes.js';
 import { sharingRoutes } from './modules/sharing/routes.js';
 import { consentRoutes } from './modules/consent/routes.js';
 import { securityRoutes } from './modules/security/routes.js';
+import { adminRoutes } from './modules/admin/routes.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
 import { buildInfo, publicVersionInfo } from './lib/version.js';
@@ -22,7 +23,11 @@ export async function buildApp(): Promise<FastifyInstance> {
     logger: {
       level: config.isDevelopment ? 'info' : 'warn',
       // Mai loggare header sensibili.
-      redact: ['req.headers.cookie', 'req.headers.authorization'],
+      redact: [
+        'req.headers.cookie',
+        'req.headers.authorization',
+        'req.headers["x-admin-token"]',
+      ],
     },
     // In produzione c'è un solo reverse proxy fidato (Caddy): non fidarsi di
     // una catena arbitraria di X-Forwarded-For, altrimenti si può falsificare
@@ -108,6 +113,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await api.register(sharingRoutes);
       await api.register(consentRoutes);
       await api.register(securityRoutes);
+      await api.register(adminRoutes);
     },
     { prefix: '/api' },
   );

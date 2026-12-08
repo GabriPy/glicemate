@@ -1,0 +1,29 @@
+# Admin separato: Cloudflare Access autentica il dominio; Caddy inietta il
+# token interno verso l'API. Il token non viene mai servito al browser.
+:80 {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; upgrade-insecure-requests"
+		-Server
+	}
+
+	header /api/* Cache-Control "no-store"
+
+	handle /api/* {
+		reverse_proxy api:3000 {
+			header_up X-Admin-Token {env.ADMIN_API_TOKEN}
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

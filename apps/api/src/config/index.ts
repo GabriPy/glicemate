@@ -52,6 +52,16 @@ const envSchema = z.object({
     .transform((value) => value?.trim() || undefined),
   SECURITY_REPORT_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
 
+  // Token interno per la dashboard admin. Non viene mai esposto al browser:
+  // lo inietta il reverse proxy admin come header X-Admin-Token.
+  ADMIN_API_TOKEN: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .refine((value) => !value || value.length >= 32, {
+      message: 'ADMIN_API_TOKEN deve essere lungo almeno 32 caratteri',
+    }),
+
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),

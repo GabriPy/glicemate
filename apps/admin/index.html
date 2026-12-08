@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="color-scheme" content="light" />
+    <title>Glicemate · Admin</title>
+    <link rel="icon" href="/logo.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <div>
+          <strong>Glicemate</strong>
+          <span>Admin</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="protected">Protetto da Cloudflare Access</span>
+        <a href="https://glicemate.it" class="link">Apri il sito</a>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Amministrazione</p>
+          <h1>Utenti registrati</h1>
+          <p class="muted">
+            Elenco account owner e caregiver. Nessun valore glicemico, segreto o
+            token viene mostrato in questa pagina.
+          </p>
+        </div>
+        <button id="refresh" class="button secondary" type="button">Aggiorna</button>
+      </div>
+
+      <section class="panel filters" aria-label="Filtri">
+        <form id="filters" class="filters-form">
+          <label class="field">
+            <span>Cerca</span>
+            <input id="search" type="search" placeholder="Email, username o nome" maxlength="100" />
+          </label>
+          <label class="field">
+            <span>Ruolo</span>
+            <select id="role">
+              <option value="all">Tutti</option>
+              <option value="owner">Proprietari</option>
+              <option value="caregiver">Caregiver</option>
+            </select>
+          </label>
+          <button class="button" type="submit">Filtra</button>
+        </form>
+        <p id="summary" class="muted summary">Caricamento…</p>
+      </section>
+
+      <section class="panel">
+        <div id="error" class="alert" hidden></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Utente</th>
+                <th>Ruolo</th>
+                <th>Stato</th>
+                <th>Ultimo accesso</th>
+                <th>Dati</th>
+                <th>Condivisioni</th>
+                <th>Sessioni</th>
+              </tr>
+            </thead>
+            <tbody id="rows">
+              <tr><td colspan="7" class="empty">Caricamento…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button id="prev" class="button secondary" type="button">Precedente</button>
+          <span id="page-label" class="muted"></span>
+          <button id="next" class="button secondary" type="button">Successiva</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

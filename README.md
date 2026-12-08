@@ -145,6 +145,23 @@ runtime, build API e build web su ogni push e pull request.
 
 ---
 
+## Dashboard admin
+
+L’admin è un container separato con dominio dedicato, protetto da **Cloudflare Access**
+(Zero Trust). Serve un token interno di almeno 32 caratteri:
+
+```env
+ADMIN_API_TOKEN=<openssl rand -hex 32>
+ADMIN_HTTP_PORT=8449
+```
+
+`admin` serve `apps/admin` e inoltra `/api/admin/*` all’API aggiungendo l’header
+`X-Admin-Token`; il token non arriva mai al browser. La pagina mostra solo dati account,
+ruolo, stato, attività, conteggi e condivisioni: niente password, token, IP o valori
+glicemici. Il dominio admin va protetto da Cloudflare Access e il token va tenuto segreto.
+
+---
+
 ## Sicurezza e privacy
 
 - Sessioni **server-side** (solo l'hash del token e' salvato nel database).
