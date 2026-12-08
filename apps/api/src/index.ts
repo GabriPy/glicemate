@@ -24,8 +24,10 @@ async function main(): Promise<void> {
   );
 
   // Job periodico di pulizia (sessioni, token, account non verificati, audit).
+  // Log a livello warn: in produzione il logger info è disattivato e i conteggi
+  // di retention (soprattutto le cancellazioni) devono restare visibili.
   const stopCleanupScheduler = startCleanupScheduler((message) =>
-    app.log.info(message),
+    app.log.warn(message),
   );
 
   const shutdown = async (signal: string) => {
