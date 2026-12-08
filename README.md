@@ -166,7 +166,8 @@ runtime, build API e build web su ogni push e pull request.
   mantenute se i campi restano vuoti.
 - **Account inattivi**: dopo 90 giorni vengono sospese sync e notifiche; a 18 mesi parte
   l’avviso e a 24 mesi l’account viene cancellato. La policy è disabilitata di default
-  finché privacy/termini non sono approvati.
+  finché privacy/termini non sono approvati; la migrazione `0013` imposta una baseline
+  `last_seen_at` per gli account esistenti.
 
 ---
 

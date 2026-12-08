@@ -283,7 +283,9 @@ essere scritti nel database, con una **busta versionata** gestita da
   determinano l’attività; l’accesso del caregiver conta per l’owner. A 90 giorni sync e
   notifiche si fermano, a 18 mesi parte il primo avviso, a 24 mesi l’account viene
   cancellato. La policy è **disabilitata di default** (`INACTIVE_ACCOUNT_RETENTION_ENABLED`)
-  finché privacy/termini non sono approvati.
+  finché privacy/termini non sono approvati. La migrazione `0013` imposta una baseline
+  `last_seen_at=now()` per gli account esistenti, evitando cancellazioni immediate quando
+  la policy verrà attivata.
 
 ---
 
