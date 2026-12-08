@@ -4,6 +4,8 @@
 	encode zstd gzip
 
 	header {
+		Cache-Control "no-store, max-age=0"
+		Pragma "no-cache"
 		X-Content-Type-Options "nosniff"
 		X-Frame-Options "DENY"
 		Referrer-Policy "no-referrer"

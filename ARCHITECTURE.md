@@ -568,6 +568,11 @@ con `admin.user.suspended`, `admin.user.restored` o `admin.user.deleted`; l’id
 Cloudflare Access, se presente, è salvata nei metadata. Non ci sono dati sanitari né
 valori glicemici nella dashboard.
 
+La CSP admin è `script-src 'self'`: eventuali script inline iniettati da Cloudflare
+(Rocket Loader, Email Address Obfuscation, Web Analytics) vanno disattivati sul dominio
+admin, altrimenti vengono bloccati. Gli asset hanno `?v=` e `Cache-Control: no-store` per
+evitare mismatch tra HTML e JS dopo un deploy.
+
 ---
 
 ## 10. Punti da rifinire per l'informativa

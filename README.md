@@ -162,6 +162,12 @@ glicemici. Il dominio admin va protetto da Cloudflare Access e il token va tenut
 Dall’admin si può sospendere un account (con motivo, revocando le sessioni) o eliminarlo
 dopo aver confermato l’email esatta; le azioni sono in `audit_logs`.
 
+L’admin usa una CSP stretta (`script-src 'self'`). Se Cloudflare inietta script inline
+(Rocket Loader, Email Address Obfuscation, Web Analytics), vanno disattivati per il
+dominio admin: altrimenti il browser li blocca. Dopo un aggiornamento dell’admin fai un
+hard refresh o invalida la cache Cloudflare; gli asset hanno un parametro `?v=` e
+`Cache-Control: no-store`.
+
 ---
 
 ## Sicurezza e privacy
