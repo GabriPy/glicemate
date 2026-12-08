@@ -52,11 +52,14 @@ export function isOlderThan(
 async function send(
   to: string,
   email: Omit<ReturnType<typeof renderInactivityEmail>, 'to'>,
-): Promise<void> {
+): Promise<boolean> {
   try {
     await getEmailProvider().send({ to, ...email });
+    return true;
   } catch {
-    // Il job non deve fallire per un errore SMTP.
+    // Il job non deve fallire per un errore SMTP; il chiamante decide se
+    // riprovare senza segnare l'avviso come inviato.
+    return false;
   }
 }
 
@@ -74,6 +77,9 @@ export async function runInactivityRetention(
     deleted: 0,
   };
   if (!config.INACTIVE_ACCOUNT_RETENTION_ENABLED) return result;
+  // Senza un provider email reale gli avvisi non sarebbero recapitati:
+  // meglio non sospendere/cancellare nulla finché SMTP non è configurato.
+  if (config.EMAIL_PROVIDER !== 'smtp') return result;
 
   const candidates = await db
     .select({
@@ -91,8 +97,34 @@ export async function runInactivityRetention(
     .where(and(isNotNull(users.emailVerifiedAt), isNull(users.deletedAt)));
 
   for (const user of candidates) {
-    // La cancellazione ha priorità: se il termine è passato non serve altro.
-    if (isOlderThan(user, config.INACTIVE_ACCOUNT_DELETION_DAYS, now)) {
+    const deletionDue = isOlderThan(
+      user,
+      config.INACTIVE_ACCOUNT_DELETION_DAYS,
+      now,
+    );
+
+    if (deletionDue) {
+      // Non cancellare mai senza aver inviato l'ultimo avviso. Se l'invio
+      // fallisce, riproviamo al prossimo giro e rimandiamo la cancellazione.
+      if (!user.inactivityFinalWarnedAt) {
+        const deletionDate = new Date(
+          lastActivityAt(user).getTime() +
+            config.INACTIVE_ACCOUNT_DELETION_DAYS * DAY_MS,
+        );
+        const sent = await send(
+          user.email,
+          renderInactivityEmail('final', user.locale, deletionDate),
+        );
+        if (sent) {
+          await db
+            .update(users)
+            .set({ inactivityFinalWarnedAt: now, updatedAt: now })
+            .where(eq(users.id, user.id));
+          result.finalWarned += 1;
+        }
+        continue;
+      }
+
       const caregivers = await db
         .select({ email: users.email, locale: users.locale })
         .from(caregiverShares)
@@ -125,38 +157,42 @@ export async function runInactivityRetention(
       )
     ) {
       if (!user.inactivityFinalWarnedAt) {
-        await db
-          .update(users)
-          .set({ inactivityFinalWarnedAt: now, updatedAt: now })
-          .where(eq(users.id, user.id));
         const deletionDate = new Date(
           lastActivityAt(user).getTime() +
             config.INACTIVE_ACCOUNT_DELETION_DAYS * DAY_MS,
         );
-        await send(
+        const sent = await send(
           user.email,
           renderInactivityEmail('final', user.locale, deletionDate),
         );
-        result.finalWarned += 1;
+        if (sent) {
+          await db
+            .update(users)
+            .set({ inactivityFinalWarnedAt: now, updatedAt: now })
+            .where(eq(users.id, user.id));
+          result.finalWarned += 1;
+        }
       }
       continue;
     }
 
     if (isOlderThan(user, config.INACTIVE_ACCOUNT_WARNING_DAYS, now)) {
       if (!user.inactivityWarnedAt) {
-        await db
-          .update(users)
-          .set({ inactivityWarnedAt: now, updatedAt: now })
-          .where(eq(users.id, user.id));
         const deletionDate = new Date(
           lastActivityAt(user).getTime() +
             config.INACTIVE_ACCOUNT_DELETION_DAYS * DAY_MS,
         );
-        await send(
+        const sent = await send(
           user.email,
           renderInactivityEmail('warning', user.locale, deletionDate),
         );
-        result.warned += 1;
+        if (sent) {
+          await db
+            .update(users)
+            .set({ inactivityWarnedAt: now, updatedAt: now })
+            .where(eq(users.id, user.id));
+          result.warned += 1;
+        }
       }
       continue;
     }
