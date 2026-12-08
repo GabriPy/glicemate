@@ -27,3 +27,11 @@ export function buildInfo() {
     environment: NODE_ENV,
   };
 }
+
+/** Informazioni minime esposte pubblicamente: niente commit/build. */
+export function publicVersionInfo() {
+  return {
+    app: APP_NAME,
+    version: APP_VERSION,
+  };
+}

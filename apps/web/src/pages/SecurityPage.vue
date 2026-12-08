@@ -129,13 +129,13 @@ const userTips = ['security.user1', 'security.user2', 'security.user3', 'securit
             <p class="mt-1 text-sm leading-relaxed text-muted-foreground">
               {{ t('security.disclosureText') }}
             </p>
-            <a
-              href="mailto:ghibiri@gmail.com?subject=Security%20report%20Glicemate"
+            <RouterLink
+              to="/security/report"
               class="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-[0.8125rem] font-medium transition-colors hover:border-primary/40 hover:bg-primary/5"
             >
               <Mail class="h-4 w-4" />
               {{ t('security.disclosureButton') }}
-            </a>
+            </RouterLink>
           </div>
         </div>
       </Card>

@@ -9,3 +9,4 @@ export * from './notifications.js';
 export * from './sharing.js';
 export * from './consent.js';
 export * from './audit.js';
+export * from './security.js';

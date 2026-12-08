@@ -255,6 +255,26 @@ essere scritti nel database, con una **busta versionata** gestita da
   e non espongono rotte applicative. Sono tracciati in [SECURITY.md](./SECURITY.md).
 - Gli upgrade major sono commit dedicati con typecheck, test, build e smoke test.
 
+### 4.6 Superfici esterne e segnalazioni
+
+- **SSRF**: `baseUrl` del provider glicemico è validato in produzione con
+  `assertPublicProviderUrl` (solo HTTPS, niente credenziali nell’URL, blocco di
+  localhost/IP privati/link-local/ULA, risoluzione DNS controllata e `redirect: 'error'`).
+  I provider self-hosted su rete locale non sono raggiungibili dal server: è un trade-off
+  esplicito di sicurezza.
+- **2FA**: setup richiede la password; se è già attivo viene rifiutato; il confirm revoca
+  le altre sessioni; i codici TOTP errati incrementano il lockout; la disattivazione
+  richiede password + TOTP/recovery.
+- **Fingerprinting**: `/api/version` espone solo app e versione; commit/build restano in
+  `/health` per il monitoraggio interno. Il deploy inietta `BUILD_TIME`.
+- **Segnalazioni di sicurezza**: form pubblico `/security/report` → `POST /api/security/report`
+  (rate limit 3/ora), salvato in `security_reports` con retention 12 mesi e notifica
+  opzionale a `SECURITY_REPORT_EMAIL`. `/security` e `/.well-known/security.txt` puntano al
+  form, non a GitHub.
+- **Header**: Caddy applica CSP, HSTS, X-Frame-Options, Referrer-Policy e Permissions-Policy
+  al frontend; Helmet li applica all’API. Il tema pre-paint è in `public/theme-init.js` per
+  evitare `unsafe-inline` negli script.
+
 ---
 
 ## 5. Terze parti e trasferimenti
@@ -348,6 +368,7 @@ con `emailVerifiedAt IS NULL`; **nessun account verificato** viene mai eliminato
 | Account mai verificati              | **7 giorni** (`UNVERIFIED_ACCOUNT_RETENTION_DAYS`, default)           |
 | Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` + gzip + **AES-256-GCM** (`.sql.gz.enc`) + checksum `.sha256` |
 | Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                  |
+| Segnalazioni di sicurezza           | **12 mesi** (`SECURITY_REPORT_RETENTION_DAYS`); solo dati del reporter, nessun dato sanitario |
 
 **Cancellazione = hard delete.** `DELETE /api/auth/account` (con conferma password) revoca
 tutte le sessioni e rimuove **fisicamente** l'utente; il `CASCADE` elimina letture, eventi,

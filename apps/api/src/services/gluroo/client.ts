@@ -1,3 +1,5 @@
+import { assertPublicProviderUrl } from '../../lib/ssrf.js';
+
 /**
  * Client verso il provider glicemico (Gluroo/Nightscout).
  *
@@ -25,7 +27,7 @@ export interface GlurooEntry {
   measuredAt: Date;
 }
 
-export type GlurooErrorKind = 'network' | 'auth' | 'server' | 'parse';
+export type GlurooErrorKind = 'network' | 'auth' | 'server' | 'parse' | 'url';
 
 export class GlurooError extends Error {
   readonly kind: GlurooErrorKind;
@@ -89,7 +91,16 @@ async function requestJson(
   path: string,
   creds: GlurooCredentials,
 ): Promise<unknown> {
-  const url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`);
+  let url: URL;
+  try {
+    if (process.env.NODE_ENV === 'production') {
+      await assertPublicProviderUrl(baseUrl);
+    }
+    url = new URL(`${baseUrl.replace(/\/+$/, '')}${path}`);
+  } catch {
+    throw new GlurooError('url', 'URL del provider non ammesso');
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -98,6 +109,8 @@ async function requestJson(
     response = await fetch(url, {
       headers: buildHeaders(creds),
       signal: controller.signal,
+      // I redirect sono un classico bypass delle allowlist SSRF.
+      redirect: 'error',
     });
   } catch (err) {
     throw new GlurooError(

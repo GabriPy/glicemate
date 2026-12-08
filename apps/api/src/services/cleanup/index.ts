@@ -6,6 +6,7 @@ import {
   caregiverShares,
   emailVerificationTokens,
   passwordResetTokens,
+  securityReports,
   sessions,
   users,
 } from '../../db/schema/index.js';
@@ -24,6 +25,7 @@ export interface CleanupResult {
   auditLogs: number;
   alertLogs: number;
   caregiverInvites: number;
+  securityReports: number;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -119,6 +121,18 @@ export async function deleteOldAlertLogs(
   return rows.length;
 }
 
+/** Elimina le segnalazioni di sicurezza più vecchie della retention. */
+export async function deleteOldSecurityReports(
+  retentionDays: number = config.SECURITY_REPORT_RETENTION_DAYS,
+  now: Date = new Date(),
+): Promise<number> {
+  const rows = await db
+    .delete(securityReports)
+    .where(lt(securityReports.createdAt, cutoffDate(retentionDays, now)))
+    .returning({ id: securityReports.id });
+  return rows.length;
+}
+
 /** Elimina gli inviti caregiver rimasti in attesa e ormai scaduti. */
 export async function deleteExpiredCaregiverInvites(now: Date = new Date()): Promise<number> {
   const rows = await db
@@ -144,6 +158,10 @@ export async function runCleanupOnce(
     auditLogs: await deleteOldAuditLogs(config.AUDIT_LOG_RETENTION_DAYS, now),
     alertLogs: await deleteOldAlertLogs(config.ALERT_LOG_RETENTION_DAYS, now),
     caregiverInvites: await deleteExpiredCaregiverInvites(now),
+    securityReports: await deleteOldSecurityReports(
+      config.SECURITY_REPORT_RETENTION_DAYS,
+      now,
+    ),
   };
 
   // Solo conteggi: nessun dato sanitario, nessun segreto, nessuna email.
@@ -151,7 +169,7 @@ export async function runCleanupOnce(
     `[cleanup] sessioni=${result.sessions} token_email=${result.emailTokens} ` +
       `token_reset=${result.resetTokens} account_non_verificati=${result.unverifiedAccounts} ` +
       `audit_log=${result.auditLogs} alert_log=${result.alertLogs} ` +
-      `inviti_caregiver=${result.caregiverInvites}`,
+      `inviti_caregiver=${result.caregiverInvites} security_report=${result.securityReports}`,
   );
 
   return result;

@@ -1,0 +1,5 @@
+Contact: https://glicemate.it/security/report
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: it, en
+Canonical: https://glicemate.it/.well-known/security.txt
+Policy: https://glicemate.it/security

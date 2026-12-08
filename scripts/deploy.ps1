@@ -28,6 +28,7 @@ if (-not $Commit) {
   $Commit = (git rev-parse --short HEAD)
 }
 if (-not $Commit) { throw "Impossibile determinare il commit git" }
+$BuildTime = (Get-Date).ToUniversalTime().ToString("o")
 
 if (-not $Version) {
   $packagePath = Join-Path $PSScriptRoot "..\package.json"
@@ -120,16 +121,16 @@ if (-not $NoRestart) {
   }
 
   Write-Host "Building images with version $Version / $Commit ..."
-  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose build"
+  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' BUILD_TIME='$BuildTime' docker compose build"
 
   Write-Host "Restarting Docker stack (down + up, no rebuild)..."
   Invoke-Remote "cd '$RemoteProjectPath' && docker compose down"
-  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' docker compose up -d --no-build"
+  Invoke-Remote "cd '$RemoteProjectPath' && GIT_COMMIT='$Commit' APP_VERSION='$Version' BUILD_TIME='$BuildTime' docker compose up -d --no-build"
 
   if (-not $DryRun) {
     Start-Sleep -Seconds 8
     $buildInfo = (
-      Invoke-Remote "cd '$RemoteProjectPath' && docker compose exec -T api curl -fsS http://127.0.0.1:3000/api/version" |
+      Invoke-Remote "cd '$RemoteProjectPath' && docker compose exec -T api curl -fsS http://127.0.0.1:3000/health" |
         Select-Object -Last 1
     ).Trim()
     if ($buildInfo -notmatch [regex]::Escape($Commit) -or $buildInfo -notmatch [regex]::Escape($Version)) {

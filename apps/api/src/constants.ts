@@ -2,7 +2,7 @@ import { config } from './config/index.js';
 
 /** Versione corrente di Termini e Privacy (per il versioning dei consensi). */
 export const TERMS_VERSION = '2026-12-07.3';
-export const PRIVACY_VERSION = '2026-12-07.3';
+export const PRIVACY_VERSION = '2026-12-08';
 
 /**
  * Versione corrente dell'informativa sul consenso ESPLICITO al trattamento dei

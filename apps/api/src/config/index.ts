@@ -45,6 +45,13 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default('no-reply@glicemate.local'),
   MAIL_FROM_NAME: z.string().default('Glicemate'),
 
+  // Casella che riceve le segnalazioni di sicurezza (opzionale).
+  SECURITY_REPORT_EMAIL: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined),
+  SECURITY_REPORT_RETENTION_DAYS: z.coerce.number().int().positive().default(365),
+
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
   VAPID_SUBJECT: z.string().optional(),

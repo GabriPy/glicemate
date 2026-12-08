@@ -1,0 +1,15 @@
+User-agent: *
+Disallow: /api/
+Disallow: /caregiver/
+Disallow: /settings
+Disallow: /events
+Disallow: /devices
+Disallow: /day
+Disallow: /report
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+Allow: /
+
+Sitemap: https://glicemate.it/sitemap.xml

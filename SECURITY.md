@@ -7,9 +7,7 @@ distribuita su `https://glicemate.it`.
 
 ## Segnalare una vulnerabilità
 
-Usa il **private vulnerability reporting** di GitHub:
-
-<https://github.com/GabriPy/glicemate/security/advisories/new>
+Usa il modulo privato su <https://glicemate.it/security/report>.
 
 Non aprire una issue pubblica per vulnerabilità non ancora corrette e non inserire dati
 sanitari, credenziali, token o dump del database nella segnalazione.
@@ -31,6 +29,19 @@ l'utente configura solo l'URL e l'**API Secret Header (SHA-1)** di Gluroo Global
 GGC non offre token di sola lettura: il segreto può leggere e scrivere nell'intero gruppo
 Gluroo. Va trattato come una password, conservato cifrato e revocato ricreando la
 connessione GGC in caso di esposizione.
+
+## Segnalazioni di sicurezza
+
+Le segnalazioni si inviano dal form pubblico <https://glicemate.it/security/report>.
+Il modulo non richiede autenticazione, è rate-limited e salva la segnalazione nel database
+per 12 mesi. Non inserire dati sanitari, password, token o dati di pazienti.
+
+## Superfici esterne
+
+- I provider glicemici configurati dall'utente devono essere URL HTTPS pubblici; IP privati,
+  localhost e redirect sono bloccati.
+- `/api/version` espone solo app e versione; il commit resta in `/health` per il monitoraggio.
+- Il frontend applica CSP, HSTS e gli altri header tramite Caddy; l'API tramite Helmet.
 
 ## Advisory residui
 

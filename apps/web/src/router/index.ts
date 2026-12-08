@@ -38,7 +38,13 @@ const routes: RouteRecordRaw[] = [
     path: '/security',
     name: 'security',
     component: () => import('@/pages/SecurityPage.vue'),
-    meta: { titleKey: 'security.title' },
+    meta: { publicLayout: true, titleKey: 'security.title' },
+  },
+  {
+    path: '/security/report',
+    name: 'security-report',
+    component: () => import('@/pages/SecurityReportPage.vue'),
+    meta: { publicLayout: true, titleKey: 'securityReport.title' },
   },
   {
     path: '/accessibility',
@@ -130,7 +136,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/TermsPage.vue'),
     meta: { titleKey: 'terms.title' },
   },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/pages/NotFoundPage.vue'),
+    meta: { publicLayout: true, titleKey: 'notFound.title' },
+  },
 ];
 
 export const router = createRouter({

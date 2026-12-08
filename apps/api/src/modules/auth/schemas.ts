@@ -67,8 +67,13 @@ export const totpCodeSchema = z.object({
   code: z.string().min(6).max(20),
 });
 
+export const setupTotpSchema = z.object({
+  password: z.string().min(1).max(200),
+});
+
 export const disableTotpSchema = z.object({
   password: z.string().min(1).max(200),
+  code: z.string().min(6).max(20),
 });
 
 export const deleteAccountSchema = z.object({

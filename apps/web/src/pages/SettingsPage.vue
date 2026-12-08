@@ -99,12 +99,14 @@ const canChangePassword = computed(
 const twoFactorEnabled = computed(() => auth.user?.totpEnabled === true);
 const twoFaSetup = ref<{ secret: string; otpauthUrl: string } | null>(null);
 const twoFaCode = ref('');
+const twoFaPassword = ref('');
 const twoFaBusy = ref(false);
 const twoFaError = ref<string | null>(null);
 const twoFaNotice = ref<string | null>(null);
 const recoveryCodes = ref<string[]>([]);
 const showDisable2fa = ref(false);
 const disable2faPassword = ref('');
+const disable2faCode = ref('');
 const copiedKey = ref<string | null>(null);
 
 const displayName = ref(auth.user?.displayName ?? '');
@@ -246,12 +248,14 @@ async function changePassword(): Promise<void> {
 }
 
 async function start2fa(): Promise<void> {
+  if (!twoFaPassword.value) return;
   twoFaBusy.value = true;
   twoFaError.value = null;
   twoFaNotice.value = null;
   try {
-    twoFaSetup.value = await authApi.setup2fa();
+    twoFaSetup.value = await authApi.setup2fa(twoFaPassword.value);
     twoFaCode.value = '';
+    twoFaPassword.value = '';
   } catch (err) {
     twoFaError.value = securityError(err);
   } finally {
@@ -283,13 +287,14 @@ function cancel2faSetup(): void {
 }
 
 async function disable2fa(): Promise<void> {
-  if (!disable2faPassword.value) return;
+  if (!disable2faPassword.value || !disable2faCode.value.trim()) return;
   twoFaBusy.value = true;
   twoFaError.value = null;
   try {
-    await authApi.disable2fa(disable2faPassword.value);
+    await authApi.disable2fa(disable2faPassword.value, disable2faCode.value.trim());
     showDisable2fa.value = false;
     disable2faPassword.value = '';
+    disable2faCode.value = '';
     recoveryCodes.value = [];
     await auth.fetchMe();
     twoFaNotice.value = t('accountSecurity.disabledNotice');
@@ -1162,7 +1167,19 @@ const rangeTargetLabel = computed(
                   </p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div v-if="!twoFactorEnabled && !twoFaSetup" class="mt-4 space-y-2">
+                <Label for="twoFaPassword">{{ t('common.password') }}</Label>
+                <Input
+                  id="twoFaPassword"
+                  v-model="twoFaPassword"
+                  type="password"
+                  autocomplete="current-password"
+                />
+                <p class="text-xs text-muted-foreground">
+                  {{ t('accountSecurity.enablePasswordHint') }}
+                </p>
+              </div>
+              <div class="mt-3 flex items-center gap-2">
                 <Badge :variant="twoFactorEnabled ? 'success' : 'neutral'" dot>
                   {{ twoFactorEnabled ? t('accountSecurity.enabled') : t('accountSecurity.disabled') }}
                 </Badge>
@@ -1172,6 +1189,7 @@ const rangeTargetLabel = computed(
                   variant="outline"
                   size="sm"
                   :loading="twoFaBusy"
+                  :disabled="!twoFaPassword"
                   @click="start2fa"
                 >
                   {{ t('accountSecurity.enable') }}
@@ -1297,13 +1315,24 @@ const rangeTargetLabel = computed(
                   required
                 />
               </div>
+              <div class="space-y-2">
+                <Label for="disable2faCode">{{ t('accountSecurity.codeOrRecovery') }}</Label>
+                <Input
+                  id="disable2faCode"
+                  v-model="disable2faCode"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  :placeholder="t('accountSecurity.codePlaceholder')"
+                  required
+                />
+              </div>
               <div class="flex flex-wrap gap-2">
                 <Button
                   type="submit"
                   variant="destructive"
                   size="sm"
                   :loading="twoFaBusy"
-                  :disabled="!disable2faPassword"
+                  :disabled="!disable2faPassword || !disable2faCode.trim()"
                 >
                   {{ t('accountSecurity.disableConfirm') }}
                 </Button>
@@ -1311,7 +1340,7 @@ const rangeTargetLabel = computed(
                   type="button"
                   variant="outline"
                   size="sm"
-                  @click="showDisable2fa = false; disable2faPassword = ''"
+                  @click="showDisable2fa = false; disable2faPassword = ''; disable2faCode = ''"
                 >
                   {{ t('common.cancel') }}
                 </Button>

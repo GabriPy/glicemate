@@ -93,8 +93,9 @@ npm run compose:dev
 
 ### Versione e deploy web
 
-`/api/version` espone `version`, `commit`, `builtAt` e `environment`; la versione è
-mostrata anche nel footer dell'app. Per una build tracciabile:
+`/api/version` espone pubblicamente solo `app` e `version`; commit, `builtAt` ed
+`environment` restano in `/health` per il monitoraggio interno. La versione è mostrata
+anche nel footer dell'app. Per una build tracciabile:
 
 ```powershell
 $env:APP_VERSION = "0.1.0"
@@ -159,6 +160,8 @@ runtime, build API e build web su ogni push e pull request.
 - **Riaccettazione legale**: quando cambiano `TERMS_VERSION` o `PRIVACY_VERSION`, l'utente
   deve accettare le nuove versioni prima di continuare; il blocco è applicato sia
   nell'interfaccia sia lato API.
+- **Segnalazioni di sicurezza**: form pubblico su <https://glicemate.it/security/report>
+  (salvataggio nel database, retention 12 mesi, rate limit).
 
 ---
 

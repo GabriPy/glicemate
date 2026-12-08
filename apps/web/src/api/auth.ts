@@ -125,9 +125,10 @@ export const authApi = {
       body: { currentPassword, newPassword },
     }),
 
-  setup2fa: () =>
+  setup2fa: (password: string) =>
     apiRequest<{ secret: string; otpauthUrl: string }>('/auth/2fa/setup', {
       method: 'POST',
+      body: { password },
     }),
 
   confirm2fa: (code: string) =>
@@ -136,10 +137,10 @@ export const authApi = {
       body: { code },
     }),
 
-  disable2fa: (password: string) =>
+  disable2fa: (password: string, code: string) =>
     apiRequest<{ ok: true }>('/auth/2fa/disable', {
       method: 'POST',
-      body: { password },
+      body: { password, code },
     }),
 
   deleteAccount: (password: string) =>

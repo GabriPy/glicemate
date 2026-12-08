@@ -9,6 +9,7 @@ import {
   registerCaregiverSchema,
   registerSchema,
   resetPasswordSchema,
+  setupTotpSchema,
   totpCodeSchema,
   updateProfileSchema,
   upgradeOwnerSchema,
@@ -312,29 +313,57 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
   app.post(
     '/auth/2fa/setup',
-    { preHandler: app.requireAuth },
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
     async (request) => {
       const user = request.currentUser!;
-      const result = await authService.setupTotp(user.id, user.email);
+      const body = setupTotpSchema.parse(request.body);
+      const result = await authService.setupTotp(
+        user.id,
+        user.email,
+        body.password,
+      );
       return result;
     },
   );
 
   app.post(
     '/auth/2fa/confirm',
-    { preHandler: app.requireAuth },
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: '15 minutes' } },
+    },
     async (request) => {
       const body = totpCodeSchema.parse(request.body);
-      return authService.confirmTotp(request.currentUser!.id, body.code);
+      const result = await authService.confirmTotp(
+        request.currentUser!.id,
+        body.code,
+      );
+      // Un secondo fattore appena attivato deve invalidare le sessioni aperte
+      // prima dell'attivazione, tranne quella corrente.
+      await revokeAllUserSessions(
+        request.currentUser!.id,
+        request.currentSessionId ?? undefined,
+      );
+      return result;
     },
   );
 
   app.post(
     '/auth/2fa/disable',
-    { preHandler: app.requireAuth },
+    {
+      preHandler: app.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '15 minutes' } },
+    },
     async (request) => {
       const body = disableTotpSchema.parse(request.body);
-      await authService.disableTotp(request.currentUser!.id, body.password);
+      await authService.disableTotp(
+        request.currentUser!.id,
+        body.password,
+        body.code,
+      );
       return { ok: true };
     },
   );

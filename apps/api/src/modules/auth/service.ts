@@ -472,14 +472,21 @@ export interface LoginInput {
 
 export type LoginResult = { userId: string };
 
+// Hash Argon2id fisso usato per uniformare i tempi di risposta quando l'email
+// non esiste. Non corrisponde a nessuna password reale.
+const DUMMY_PASSWORD_HASH =
+  '$argon2id$v=19$m=65536,t=3,p=4$HrMUBguelCo+D9I3koWLWw$LUdvD5BZErz8H6Pm9UlnBquxojXP40MovPKTrv0s4Hg';
+
 export async function login(
   input: LoginInput,
   meta: RequestMeta,
 ): Promise<LoginResult> {
   const user = await findUserByEmail(input.email);
 
-  // Messaggio identico per utente inesistente o password errata.
+  // Messaggio e costo computazionale identici per utente inesistente,
+  // cancellato o password errata.
   if (!user || user.deletedAt) {
+    await verifyPassword(DUMMY_PASSWORD_HASH, input.password);
     throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
   }
 
@@ -524,7 +531,28 @@ export async function login(
       throw new AppError(ErrorCode.AUTH_2FA_REQUIRED);
     }
     const valid = await verifyTotpOrRecovery(user, input.totpCode);
-    if (!valid) throw new AppError(ErrorCode.AUTH_2FA_INVALID);
+    if (!valid) {
+      const attempts = user.failedLoginAttempts + 1;
+      let lockedUntil: Date | null = null;
+      if (attempts >= LOGIN_MAX_ATTEMPTS) {
+        const exponent = Math.min(attempts - LOGIN_MAX_ATTEMPTS, 4);
+        lockedUntil = new Date(Date.now() + LOGIN_LOCK_BASE_MS * 2 ** exponent);
+      }
+      await db
+        .update(users)
+        .set({ failedLoginAttempts: attempts, lockedUntil, updatedAt: new Date() })
+        .where(eq(users.id, user.id));
+      await logAudit({
+        actorUserId: user.id,
+        action: 'auth.2fa_failed',
+        resource: 'user',
+        resourceId: user.id,
+        ipAddress: meta.ipAddress,
+        userAgent: meta.userAgent,
+      });
+      if (lockedUntil) throw new AppError(ErrorCode.AUTH_ACCOUNT_LOCKED);
+      throw new AppError(ErrorCode.AUTH_2FA_INVALID);
+    }
   }
 
   await db
@@ -717,7 +745,16 @@ export async function deleteAccount(
 export async function setupTotp(
   userId: string,
   email: string,
+  password: string,
 ): Promise<{ secret: string; otpauthUrl: string }> {
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const user = rows[0];
+  if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+  if (user.totpEnabled) throw new AppError(ErrorCode.AUTH_2FA_ALREADY_ENABLED);
+
+  const ok = await verifyPassword(user.passwordHash, password);
+  if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
   const secret = authenticator.generateSecret();
   await db
     .update(users)
@@ -735,6 +772,7 @@ export async function confirmTotp(
   const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   const user = rows[0];
   if (!user?.totpSecretEncrypted) throw new AppError(ErrorCode.TOKEN_INVALID);
+  if (user.totpEnabled) throw new AppError(ErrorCode.AUTH_2FA_ALREADY_ENABLED);
 
   const secret = decryptString(user.totpSecretEncrypted);
   if (!authenticator.check(code, secret)) {
@@ -774,13 +812,18 @@ export async function confirmTotp(
 export async function disableTotp(
   userId: string,
   password: string,
+  code: string,
 ): Promise<void> {
   const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   const user = rows[0];
   if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+  if (!user.totpEnabled) throw new AppError(ErrorCode.AUTH_2FA_NOT_ENABLED);
 
   const ok = await verifyPassword(user.passwordHash, password);
   if (!ok) throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
+
+  const codeValid = await verifyTotpOrRecovery(user, code);
+  if (!codeValid) throw new AppError(ErrorCode.AUTH_2FA_INVALID);
 
   await db
     .update(users)

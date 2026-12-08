@@ -12,9 +12,10 @@ import { devicesRoutes } from './modules/devices/routes.js';
 import { notificationsRoutes } from './modules/notifications/routes.js';
 import { sharingRoutes } from './modules/sharing/routes.js';
 import { consentRoutes } from './modules/consent/routes.js';
+import { securityRoutes } from './modules/security/routes.js';
 import { db } from './db/index.js';
 import { sql } from 'drizzle-orm';
-import { buildInfo } from './lib/version.js';
+import { buildInfo, publicVersionInfo } from './lib/version.js';
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -23,7 +24,10 @@ export async function buildApp(): Promise<FastifyInstance> {
       // Mai loggare header sensibili.
       redact: ['req.headers.cookie', 'req.headers.authorization'],
     },
-    trustProxy: true,
+    // In produzione c'è un solo reverse proxy fidato (Caddy): non fidarsi di
+    // una catena arbitraria di X-Forwarded-For, altrimenti si può falsificare
+    // l'IP usato da rate limit e audit.
+    trustProxy: config.isProduction ? (_address: string, hop: number) => hop < 1 : true,
     bodyLimit: 1_000_000, // 1 MB
   });
 
@@ -88,8 +92,9 @@ export async function buildApp(): Promise<FastifyInstance> {
     };
   });
 
-  // Versione/build info: usata dallo smoke test e dalla UI.
-  app.get('/api/version', async () => buildInfo());
+  // Versione pubblica minima: il commit e il timestamp restano in /health per
+  // il monitoraggio interno, non per il fingerprinting anonimo.
+  app.get('/api/version', async () => publicVersionInfo());
 
   // API versionata sotto /api.
   await app.register(
@@ -102,6 +107,7 @@ export async function buildApp(): Promise<FastifyInstance> {
       await api.register(notificationsRoutes);
       await api.register(sharingRoutes);
       await api.register(consentRoutes);
+      await api.register(securityRoutes);
     },
     { prefix: '/api' },
   );

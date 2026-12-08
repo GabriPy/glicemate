@@ -23,18 +23,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Glicemate</title>
     <!-- Applica il tema prima del paint per evitare il flash chiaro/scuro. -->
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem('glicemate.theme');
-          var dark =
-            stored === 'dark' ||
-            ((!stored || stored === 'system') &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', dark);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <!-- Umami Analytics: self-hosted, senza cookie e senza dati personali. -->
     <script defer src="https://analytics.ghibiri.it/script.js" data-website-id="11e7ffda-7c99-4226-91e9-97de9a86fbb3"></script>
   </head>

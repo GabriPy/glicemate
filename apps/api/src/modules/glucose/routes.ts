@@ -3,8 +3,10 @@ import { eq } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import { glurooAccounts } from '../../db/schema/index.js';
 import { logAudit } from '../../lib/audit.js';
+import { AppError, ErrorCode } from '../../lib/errors.js';
 import { encryptCredentials, syncAccount } from '../../services/gluroo/sync.js';
 import type { GlurooCredentials } from '../../services/gluroo/client.js';
+import { assertPublicProviderUrl } from '../../lib/ssrf.js';
 import {
   readingsQuerySchema,
   upsertConnectionSchema,
@@ -31,6 +33,16 @@ export async function glucoseRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       const userId = request.currentUser!.id;
       const body = upsertConnectionSchema.parse(request.body);
+
+      try {
+        // In sviluppo il mock può usare HTTP/localhost; in produzione solo
+        // provider HTTPS pubblici.
+        if (process.env.NODE_ENV === 'production') {
+          await assertPublicProviderUrl(body.baseUrl);
+        }
+      } catch {
+        throw new AppError(ErrorCode.GLUROO_URL_NOT_ALLOWED);
+      }
 
       const creds: GlurooCredentials = {
         ...(body.token ? { token: body.token } : {}),
