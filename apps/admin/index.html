@@ -19,8 +19,9 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <span class="protected">Protetto da Cloudflare Access</span>
-        <a href="https://glicemate.it" class="link">Apri il sito</a>
+        <span class="protected">Cloudflare Access</span>
+        <button id="refresh" class="button ghost" type="button">Aggiorna</button>
+        <a href="https://glicemate.it" class="link">Sito</a>
       </div>
     </header>
 
@@ -30,60 +31,149 @@
           <p class="eyebrow">Amministrazione</p>
           <h1>Utenti registrati</h1>
           <p class="muted">
-            Elenco account owner e caregiver. Nessun valore glicemico, segreto o
-            token viene mostrato in questa pagina.
+            Account owner e caregiver. Nessun valore glicemico, segreto o token viene
+            mostrato qui.
           </p>
         </div>
-        <button id="refresh" class="button secondary" type="button">Aggiorna</button>
       </div>
 
-      <section class="panel filters" aria-label="Filtri">
-        <form id="filters" class="filters-form">
-          <label class="field">
-            <span>Cerca</span>
-            <input id="search" type="search" placeholder="Email, username o nome" maxlength="100" />
-          </label>
-          <label class="field">
-            <span>Ruolo</span>
-            <select id="role">
-              <option value="all">Tutti</option>
-              <option value="owner">Proprietari</option>
-              <option value="caregiver">Caregiver</option>
-            </select>
-          </label>
-          <button class="button" type="submit">Filtra</button>
-        </form>
-        <p id="summary" class="muted summary">Caricamento…</p>
+      <section class="stats" aria-label="Riepilogo utenti">
+        <article class="stat">
+          <span>Totale</span>
+          <strong id="stat-total">—</strong>
+        </article>
+        <article class="stat">
+          <span>Proprietari</span>
+          <strong id="stat-owners">—</strong>
+        </article>
+        <article class="stat">
+          <span>Caregiver</span>
+          <strong id="stat-caregivers">—</strong>
+        </article>
+        <article class="stat">
+          <span>Sospesi</span>
+          <strong id="stat-suspended">—</strong>
+        </article>
+        <article class="stat">
+          <span>Non verificati</span>
+          <strong id="stat-unverified">—</strong>
+        </article>
       </section>
 
-      <section class="panel">
+      <section class="panel toolbar" aria-label="Filtri">
+        <div id="roles" class="role-tabs" role="tablist" aria-label="Ruolo">
+          <button class="role-tab is-active" data-role="all" type="button" role="tab">
+            Tutti <span id="role-count-all"></span>
+          </button>
+          <button class="role-tab" data-role="owner" type="button" role="tab">
+            Proprietari <span id="role-count-owner"></span>
+          </button>
+          <button class="role-tab" data-role="caregiver" type="button" role="tab">
+            Caregiver <span id="role-count-caregiver"></span>
+          </button>
+        </div>
+
+        <div class="toolbar-right">
+          <label class="search-wrap" aria-label="Cerca utenti">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              id="search"
+              type="search"
+              placeholder="Cerca email, username o nome…"
+              autocomplete="off"
+              maxlength="100"
+            />
+            <button id="clear-search" class="clear" type="button" aria-label="Cancella ricerca" hidden>
+              ×
+            </button>
+          </label>
+          <label class="compact">
+            <span>Ordina</span>
+            <select id="sort">
+              <option value="newest">Più recenti</option>
+              <option value="oldest">Più vecchi</option>
+              <option value="lastSeen">Ultimo accesso</option>
+              <option value="email">Email A–Z</option>
+            </select>
+          </label>
+          <label class="compact">
+            <span>Righe</span>
+            <select id="page-size">
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel table-panel">
         <div id="error" class="alert" hidden></div>
-        <div class="table-wrap">
-          <table>
+        <div id="table-wrap" class="table-wrap">
+          <table id="users-table">
             <thead>
               <tr>
-                <th>Utente</th>
+                <th class="col-user">Utente</th>
                 <th>Ruolo</th>
                 <th>Stato</th>
                 <th>Ultimo accesso</th>
-                <th>Dati</th>
-                <th>Condivisioni</th>
-                <th>Sessioni</th>
-                <th>Azioni</th>
+                <th>Attività</th>
+                <th class="col-actions">Azioni</th>
               </tr>
             </thead>
             <tbody id="rows">
-              <tr><td colspan="8" class="empty">Caricamento…</td></tr>
+              <tr><td colspan="6" class="empty">Caricamento…</td></tr>
             </tbody>
           </table>
         </div>
-        <div class="pagination">
-          <button id="prev" class="button secondary" type="button">Precedente</button>
-          <span id="page-label" class="muted"></span>
-          <button id="next" class="button secondary" type="button">Successiva</button>
+        <div id="empty-state" class="empty-state" hidden>
+          <strong>Nessun utente trovato</strong>
+          <span>Prova a cambiare ricerca, ruolo o ordinamento.</span>
+        </div>
+        <div class="table-footer">
+          <span id="range" class="muted"></span>
+          <nav id="pager" class="pager" aria-label="Paginazione"></nav>
         </div>
       </section>
     </main>
+
+    <aside id="drawer" class="drawer" hidden aria-label="Dettaglio utente">
+      <div class="drawer-backdrop" data-close-drawer></div>
+      <section class="drawer-card" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">Dettaglio account</p>
+            <h2 id="drawer-title">Utente</h2>
+          </div>
+          <button id="drawer-close" class="icon-button" type="button" aria-label="Chiudi">×</button>
+        </div>
+        <div id="drawer-body" class="drawer-body"></div>
+      </section>
+    </aside>
+
+    <dialog id="action-dialog" class="action-dialog">
+      <form id="action-form" method="dialog">
+        <div class="dialog-head">
+          <h2 id="dialog-title">Conferma azione</h2>
+          <button class="icon-button" type="button" data-close-dialog aria-label="Chiudi">×</button>
+        </div>
+        <p id="dialog-description" class="muted"></p>
+        <label id="dialog-field" class="dialog-field">
+          <span id="dialog-label"></span>
+          <textarea id="dialog-input" rows="3" maxlength="500"></textarea>
+        </label>
+        <div id="dialog-error" class="form-error" hidden></div>
+        <div class="dialog-actions">
+          <button class="button secondary" type="button" data-close-dialog>Annulla</button>
+          <button id="dialog-confirm" class="button danger" type="submit">Conferma</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" hidden role="status"></div>
 
     <script type="module" src="/app.js"></script>
   </body>

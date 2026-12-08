@@ -28,11 +28,13 @@ import { AppError, ErrorCode } from '../../lib/errors.js';
 import { logAudit } from '../../lib/audit.js';
 import { revokeAllUserSessions } from '../auth/session.js';
 
-const PAGE_SIZE = 50;
-
 const querySchema = z.object({
   q: z.string().trim().max(100).optional(),
   role: z.enum(['all', 'owner', 'caregiver']).default('all'),
+  sort: z
+    .enum(['newest', 'oldest', 'lastSeen', 'email'])
+    .default('newest'),
+  pageSize: z.coerce.number().int().min(10).max(100).default(50),
   page: z.coerce.number().int().min(1).default(1),
 });
 
@@ -106,8 +108,27 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     }
     const where = and(...conditions);
 
-    const [totalRows, pageRows] = await Promise.all([
+    const orderBy =
+      query.sort === 'oldest'
+        ? sql`${users.createdAt} asc`
+        : query.sort === 'lastSeen'
+          ? sql`${users.lastSeenAt} desc nulls last`
+          : query.sort === 'email'
+            ? sql`lower(${users.email}) asc`
+            : sql`${users.createdAt} desc`;
+
+    const [totalRows, statsRows, pageRows] = await Promise.all([
       db.select({ value: count() }).from(users).where(where),
+      db
+        .select({
+          total: count(),
+          owners: sql<number>`count(*) filter (where ${users.role} = 'owner')`,
+          caregivers: sql<number>`count(*) filter (where ${users.role} = 'caregiver')`,
+          suspended: sql<number>`count(*) filter (where ${users.suspendedAt} is not null)`,
+          unverified: sql<number>`count(*) filter (where ${users.emailVerifiedAt} is null)`,
+        })
+        .from(users)
+        .where(isNull(users.deletedAt)),
       db
         .select({
           id: users.id,
@@ -130,9 +151,9 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
         })
         .from(users)
         .where(where)
-        .orderBy(sql`${users.createdAt} desc`)
-        .limit(PAGE_SIZE)
-        .offset((query.page - 1) * PAGE_SIZE),
+        .orderBy(orderBy)
+        .limit(query.pageSize)
+        .offset((query.page - 1) * query.pageSize),
     ]);
 
     const ids = pageRows.map((row) => row.id);
@@ -208,7 +229,14 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     return {
       total: Number(totalRows[0]?.value ?? 0),
       page: query.page,
-      pageSize: PAGE_SIZE,
+      pageSize: query.pageSize,
+      stats: {
+        total: Number(statsRows[0]?.total ?? 0),
+        owners: Number(statsRows[0]?.owners ?? 0),
+        caregivers: Number(statsRows[0]?.caregivers ?? 0),
+        suspended: Number(statsRows[0]?.suspended ?? 0),
+        unverified: Number(statsRows[0]?.unverified ?? 0),
+      },
       items: pageRows.map((row) => ({
         ...row,
         readingsCount: readings.get(row.id) ?? 0,
