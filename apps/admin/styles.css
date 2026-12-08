@@ -118,6 +118,20 @@ input:focus, select:focus { outline: 2px solid var(--primary-soft); border-color
 .button:hover { filter: brightness(0.96); }
 .button:disabled { opacity: 0.45; cursor: not-allowed; }
 .button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.mini {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 4px 7px;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.mini:hover { filter: brightness(0.97); }
+.mini.warning { color: var(--warning); border-color: #f0d7ae; background: var(--warning-soft); }
+.mini.danger { color: var(--danger); border-color: #f0c6c6; background: var(--danger-soft); }
+.mini.success { color: var(--success); border-color: #b9e6d6; background: var(--success-soft); }
 .summary { margin: 12px 2px 0; }
 
 .table-wrap { overflow-x: auto; }

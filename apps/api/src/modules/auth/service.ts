@@ -522,6 +522,10 @@ export async function login(
     throw new AppError(ErrorCode.AUTH_INVALID_CREDENTIALS);
   }
 
+  if (user.suspendedAt) {
+    throw new AppError(ErrorCode.AUTH_ACCOUNT_SUSPENDED);
+  }
+
   if (!user.emailVerifiedAt) {
     throw new AppError(ErrorCode.AUTH_EMAIL_NOT_VERIFIED);
   }
@@ -614,7 +618,7 @@ async function verifyTotpOrRecovery(
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await findUserByEmail(email);
   // Risposta neutra.
-  if (!user || user.deletedAt) return;
+  if (!user || user.deletedAt || user.suspendedAt) return;
 
   const token = generateToken(32);
   await db.insert(passwordResetTokens).values({

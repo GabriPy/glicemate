@@ -845,6 +845,7 @@
     "AUTH_INVALID_CREDENTIALS": "Email o password non corretti.",
     "AUTH_EMAIL_NOT_VERIFIED": "Devi prima verificare il tuo indirizzo email.",
     "AUTH_ACCOUNT_LOCKED": "Account temporaneamente bloccato per troppi tentativi.",
+    "AUTH_ACCOUNT_SUSPENDED": "Questo account è stato sospeso. Contatta l'assistenza.",
     "AUTH_SESSION_EXPIRED": "Sessione scaduta. Accedi di nuovo.",
     "AUTH_2FA_REQUIRED": "Inserisci il codice di verifica a due fattori.",
     "AUTH_2FA_INVALID": "Codice di verifica non valido.",

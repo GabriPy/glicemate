@@ -561,6 +561,13 @@ ruolo e paginazione. Non restituisce password, segreti TOTP, credenziali Gluroo,
 sessione, IP o valori glicemici: solo dati account, stato, attività, conteggi e
 condivisioni. Se `ADMIN_API_TOKEN` manca o non corrisponde, la risposta è `404`.
 
+L’admin può **sospendere** un account (con motivo obbligatorio), revocando tutte le
+sessioni e bloccando il login, oppure **eliminarlo definitivamente**: per l’eliminazione
+deve essere confermata l’email esatta. Entrambe le azioni sono registrate in `audit_logs`
+con `admin.user.suspended`, `admin.user.restored` o `admin.user.deleted`; l’identità
+Cloudflare Access, se presente, è salvata nei metadata. Non ci sono dati sanitari né
+valori glicemici nella dashboard.
+
 ---
 
 ## 10. Punti da rifinire per l'informativa

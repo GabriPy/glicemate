@@ -24,6 +24,7 @@ export interface AuthenticatedUser {
   inactivityPausedAt: Date | null;
   inactivityWarnedAt: Date | null;
   inactivityFinalWarnedAt: Date | null;
+  suspendedAt: Date | null;
 }
 
 /**
@@ -83,6 +84,7 @@ export async function resolveSession(
         inactivityPausedAt: users.inactivityPausedAt,
         inactivityWarnedAt: users.inactivityWarnedAt,
         inactivityFinalWarnedAt: users.inactivityFinalWarnedAt,
+        suspendedAt: users.suspendedAt,
       },
     })
     .from(sessions)
@@ -98,6 +100,7 @@ export async function resolveSession(
 
   const row = rows[0];
   if (!row) return null;
+  if (row.user.suspendedAt) return null;
 
   const now = Date.now();
   if (row.expiresAt.getTime() < now) return null;

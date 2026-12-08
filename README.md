@@ -159,6 +159,8 @@ ADMIN_HTTP_PORT=8449
 `X-Admin-Token`; il token non arriva mai al browser. La pagina mostra solo dati account,
 ruolo, stato, attività, conteggi e condivisioni: niente password, token, IP o valori
 glicemici. Il dominio admin va protetto da Cloudflare Access e il token va tenuto segreto.
+Dall’admin si può sospendere un account (con motivo, revocando le sessioni) o eliminarlo
+dopo aver confermato l’email esatta; le azioni sono in `audit_logs`.
 
 ---
 

@@ -25,6 +25,8 @@ import {
 } from '../../db/schema/index.js';
 import { config } from '../../config/index.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
+import { logAudit } from '../../lib/audit.js';
+import { revokeAllUserSessions } from '../auth/session.js';
 
 const PAGE_SIZE = 50;
 
@@ -33,6 +35,16 @@ const querySchema = z.object({
   role: z.enum(['all', 'owner', 'caregiver']).default('all'),
   page: z.coerce.number().int().min(1).default(1),
 });
+
+const suspendSchema = z.object({
+  reason: z.string().trim().min(3).max(500),
+});
+
+const deleteSchema = z.object({
+  confirmEmail: z.string().trim().email().max(255),
+});
+
+const idSchema = z.string().uuid();
 
 function hasAdminToken(request: FastifyRequest): boolean {
   const expected = config.ADMIN_API_TOKEN;
@@ -43,6 +55,20 @@ function hasAdminToken(request: FastifyRequest): boolean {
   const a = Buffer.from(expected);
   const b = Buffer.from(provided);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+function adminEmail(request: FastifyRequest): string | undefined {
+  const raw = request.headers['cf-access-authenticated-user-email'];
+  return typeof raw === 'string' && raw.includes('@') ? raw.slice(0, 255) : undefined;
+}
+
+function auditMeta(request: FastifyRequest, extra: Record<string, unknown> = {}) {
+  return {
+    ...extra,
+    adminEmail: adminEmail(request),
+    ipAddress: request.ip,
+    userAgent: request.headers['user-agent']?.slice(0, 255) ?? null,
+  };
 }
 
 function countMap(rows: { userId: string | null; value: number }[]): Map<string, number> {
@@ -97,6 +123,8 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
           inactivityWarnedAt: users.inactivityWarnedAt,
           inactivityFinalWarnedAt: users.inactivityFinalWarnedAt,
           totpEnabled: users.totpEnabled,
+          suspendedAt: users.suspendedAt,
+          suspendedReason: users.suspendedReason,
           failedLoginAttempts: users.failedLoginAttempts,
           lockedUntil: users.lockedUntil,
         })
@@ -195,4 +223,108 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       })),
     };
   });
+
+  app.post(
+    '/admin/users/:id/suspend',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async (request) => {
+      if (!hasAdminToken(request)) throw new AppError(ErrorCode.NOT_FOUND);
+      const id = idSchema.parse((request.params as { id: string }).id);
+      const body = suspendSchema.parse(request.body);
+      const rows = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+      if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
+
+      await db
+        .update(users)
+        .set({
+          suspendedAt: new Date(),
+          suspendedReason: body.reason,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, id));
+      await revokeAllUserSessions(id);
+      await logAudit({
+        targetUserId: id,
+        action: 'admin.user.suspended',
+        resource: 'user',
+        resourceId: id,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+        metadata: auditMeta(request, { reason: body.reason }),
+      });
+      return { ok: true };
+    },
+  );
+
+  app.delete(
+    '/admin/users/:id/suspend',
+    { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
+    async (request) => {
+      if (!hasAdminToken(request)) throw new AppError(ErrorCode.NOT_FOUND);
+      const id = idSchema.parse((request.params as { id: string }).id);
+      const rows = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+      if (!rows[0]) throw new AppError(ErrorCode.NOT_FOUND);
+
+      await db
+        .update(users)
+        .set({
+          suspendedAt: null,
+          suspendedReason: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, id));
+      await logAudit({
+        targetUserId: id,
+        action: 'admin.user.restored',
+        resource: 'user',
+        resourceId: id,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+        metadata: auditMeta(request),
+      });
+      return { ok: true };
+    },
+  );
+
+  app.delete(
+    '/admin/users/:id',
+    { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } },
+    async (request) => {
+      if (!hasAdminToken(request)) throw new AppError(ErrorCode.NOT_FOUND);
+      const id = idSchema.parse((request.params as { id: string }).id);
+      const body = deleteSchema.parse(request.body);
+      const rows = await db
+        .select({ id: users.id, email: users.email })
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+      const user = rows[0];
+      if (!user) throw new AppError(ErrorCode.NOT_FOUND);
+      if (user.email.toLowerCase() !== body.confirmEmail.toLowerCase()) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, {
+          confirmEmail: 'EMAIL_MISMATCH',
+        });
+      }
+
+      await logAudit({
+        targetUserId: id,
+        action: 'admin.user.deleted',
+        resource: 'user',
+        resourceId: id,
+        ipAddress: request.ip,
+        userAgent: request.headers['user-agent'] ?? null,
+        metadata: auditMeta(request, { email: user.email }),
+      });
+      await db.delete(users).where(eq(users.id, id));
+      return { ok: true };
+    },
+  );
 }

@@ -35,6 +35,7 @@ function formatDate(value) {
 }
 
 function statusOf(user) {
+  if (user.suspendedAt) return { label: 'Sospeso', tone: 'danger' };
   if (!user.emailVerifiedAt) return { label: 'Non verificato', tone: 'warning' };
   if (user.inactivityPausedAt) return { label: 'Sync sospesa', tone: 'warning' };
   if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) {
@@ -44,6 +45,94 @@ function statusOf(user) {
   if (user.inactivityWarnedAt) return { label: 'Avvisato', tone: 'warning' };
   return { label: 'Attivo', tone: 'success' };
 }
+
+function readCookie(name) {
+  const match = document.cookie.match(
+    new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'),
+  );
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+async function ensureCsrf() {
+  await fetch('/api/auth/csrf', { credentials: 'same-origin' }).catch(() => null);
+}
+
+async function mutate(path, method, body) {
+  await ensureCsrf();
+  const csrf = readCookie('glicemate_csrf');
+  const headers = { accept: 'application/json' };
+  if (csrf) headers['x-csrf-token'] = csrf;
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  const response = await fetch(path, {
+    method,
+    credentials: 'same-origin',
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    let code = `HTTP ${response.status}`;
+    try {
+      const payload = await response.json();
+      code = payload?.error?.code ?? code;
+    } catch {
+      /* ignore */
+    }
+    throw new Error(code);
+  }
+  return response;
+}
+
+async function performAction(action, id, email) {
+  let path = `/api/admin/users/${encodeURIComponent(id)}`;
+  let method = 'DELETE';
+  let body;
+
+  if (action === 'suspend') {
+    const reason = window.prompt(
+      'Motivo della sospensione (minimo 3 caratteri). L’utente verrà disconnesso:',
+    );
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      window.alert('Inserisci un motivo di almeno 3 caratteri.');
+      return;
+    }
+    path += '/suspend';
+    method = 'POST';
+    body = { reason: reason.trim() };
+  } else if (action === 'restore') {
+    if (!window.confirm('Riattivare questo account?')) return;
+    path += '/suspend';
+  } else if (action === 'delete') {
+    const confirmation = window.prompt(
+      `Eliminazione definitiva. Scrivi l'email esatta per confermare:\n${email}`,
+    );
+    if (confirmation === null) return;
+    if (confirmation.trim().toLowerCase() !== email.toLowerCase()) {
+      window.alert('Email non corrispondente. Eliminazione annullata.');
+      return;
+    }
+    body = { confirmEmail: confirmation.trim() };
+  } else {
+    return;
+  }
+
+  try {
+    await mutate(path, method, body);
+    await load();
+  } catch (error) {
+    window.alert(`Operazione non riuscita: ${error instanceof Error ? error.message : error}`);
+  }
+}
+
+rows.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button) return;
+  const action = button.getAttribute('data-action');
+  const id = button.getAttribute('data-id');
+  const email = button.getAttribute('data-email');
+  if (!action || !id) return;
+  void performAction(action, id, email || '');
+});
 
 function renderRow(user) {
   const status = statusOf(user);
@@ -89,6 +178,17 @@ function renderRow(user) {
         </div>
       </td>
       <td>${user.activeSessionsCount}</td>
+      <td>
+        <div class="actions">
+          ${
+            user.suspendedAt
+              ? `<button class="mini success" data-action="restore" data-id="${escapeHtml(user.id)}">Riattiva</button>`
+              : `<button class="mini warning" data-action="suspend" data-id="${escapeHtml(user.id)}">Sospendi</button>`
+          }
+          <button class="mini danger" data-action="delete" data-id="${escapeHtml(user.id)}" data-email="${escapeHtml(user.email)}">Elimina</button>
+        </div>
+        ${user.suspendedReason ? `<div class="sub">${escapeHtml(user.suspendedReason)}</div>` : ''}
+      </td>
     </tr>`;
 }
 
@@ -129,7 +229,7 @@ async function load() {
     if (data.items?.length) {
       rows.innerHTML = data.items.map(renderRow).join('');
     } else {
-      rows.innerHTML = '<tr><td colspan="7" class="empty">Nessun utente trovato.</td></tr>';
+      rows.innerHTML = '<tr><td colspan="8" class="empty">Nessun utente trovato.</td></tr>';
     }
     summary.textContent = `${state.total} account registrati`;
     render();
@@ -137,7 +237,7 @@ async function load() {
     errorBox.hidden = false;
     errorBox.textContent = error instanceof Error ? error.message : String(error);
     summary.textContent = '';
-    rows.innerHTML = '<tr><td colspan="7" class="empty">Impossibile caricare la lista.</td></tr>';
+    rows.innerHTML = '<tr><td colspan="8" class="empty">Impossibile caricare la lista.</td></tr>';
     render();
   }
 }
@@ -165,4 +265,5 @@ next.addEventListener('click', () => {
 
 refresh.addEventListener('click', () => void load());
 
+void ensureCsrf();
 void load();

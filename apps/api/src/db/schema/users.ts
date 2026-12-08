@@ -60,6 +60,9 @@ export const users = pgTable(
     inactivityFinalWarnedAt: timestamp('inactivity_final_warned_at', {
       withTimezone: true,
     }),
+    // Sospensione amministrativa (distinta dal lockout per password errate).
+    suspendedAt: timestamp('suspended_at', { withTimezone: true }),
+    suspendedReason: text('suspended_reason'),
 
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()

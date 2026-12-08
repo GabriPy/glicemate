@@ -404,6 +404,7 @@ async function loadPublicUser(userId: string): Promise<AuthenticatedUser> {
       inactivityPausedAt: users.inactivityPausedAt,
       inactivityWarnedAt: users.inactivityWarnedAt,
       inactivityFinalWarnedAt: users.inactivityFinalWarnedAt,
+      suspendedAt: users.suspendedAt,
     })
     .from(users)
     .where(eq(users.id, userId))

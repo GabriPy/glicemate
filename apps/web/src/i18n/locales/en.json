@@ -845,6 +845,7 @@
     "AUTH_INVALID_CREDENTIALS": "Incorrect email or password.",
     "AUTH_EMAIL_NOT_VERIFIED": "You must verify your email address first.",
     "AUTH_ACCOUNT_LOCKED": "Account temporarily locked due to too many attempts.",
+    "AUTH_ACCOUNT_SUSPENDED": "This account has been suspended. Contact support.",
     "AUTH_SESSION_EXPIRED": "Session expired. Please sign in again.",
     "AUTH_2FA_REQUIRED": "Enter your two-factor verification code.",
     "AUTH_2FA_INVALID": "Invalid verification code.",
