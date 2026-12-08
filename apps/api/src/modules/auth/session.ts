@@ -20,6 +20,10 @@ export interface AuthenticatedUser {
   timezone: string;
   emailVerifiedAt: Date | null;
   totpEnabled: boolean;
+  lastSeenAt: Date | null;
+  inactivityPausedAt: Date | null;
+  inactivityWarnedAt: Date | null;
+  inactivityFinalWarnedAt: Date | null;
 }
 
 /**
@@ -75,6 +79,10 @@ export async function resolveSession(
         timezone: users.timezone,
         emailVerifiedAt: users.emailVerifiedAt,
         totpEnabled: users.totpEnabled,
+        lastSeenAt: users.lastSeenAt,
+        inactivityPausedAt: users.inactivityPausedAt,
+        inactivityWarnedAt: users.inactivityWarnedAt,
+        inactivityFinalWarnedAt: users.inactivityFinalWarnedAt,
       },
     })
     .from(sessions)

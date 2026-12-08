@@ -560,6 +560,10 @@ export async function login(
     .set({
       failedLoginAttempts: 0,
       lockedUntil: null,
+      lastSeenAt: new Date(),
+      inactivityPausedAt: null,
+      inactivityWarnedAt: null,
+      inactivityFinalWarnedAt: null,
       updatedAt: new Date(),
     })
     .where(eq(users.id, user.id));

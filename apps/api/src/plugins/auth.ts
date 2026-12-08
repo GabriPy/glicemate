@@ -6,6 +6,10 @@ import {
   type AuthenticatedUser,
 } from '../modules/auth/session.js';
 import { hasAcceptedCurrentLegal } from '../modules/consent/service.js';
+import {
+  ACTIVITY_TOUCH_INTERVAL_MS,
+  touchUserActivity,
+} from '../modules/auth/activity.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -30,6 +34,22 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     if (resolved) {
       request.currentUser = resolved.user;
       request.currentSessionId = resolved.sessionId;
+
+      // Throttle: una scrittura al giorno è sufficiente per la retention.
+      const needsTouch =
+        !resolved.user.lastSeenAt ||
+        Date.now() - resolved.user.lastSeenAt.getTime() >
+          ACTIVITY_TOUCH_INTERVAL_MS ||
+        resolved.user.inactivityPausedAt !== null ||
+        resolved.user.inactivityWarnedAt !== null ||
+        resolved.user.inactivityFinalWarnedAt !== null;
+      if (needsTouch) {
+        await touchUserActivity(resolved.user.id);
+        resolved.user.lastSeenAt = new Date();
+        resolved.user.inactivityPausedAt = null;
+        resolved.user.inactivityWarnedAt = null;
+        resolved.user.inactivityFinalWarnedAt = null;
+      }
     }
   });
 

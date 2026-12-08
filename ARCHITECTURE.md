@@ -279,6 +279,11 @@ essere scritti nel database, con una **busta versionata** gestita da
 - **Header**: Caddy applica CSP, HSTS, X-Frame-Options, Referrer-Policy e Permissions-Policy
   al frontend; Helmet li applica all’API. Il tema pre-paint è in `public/theme-init.js` per
   evitare `unsafe-inline` negli script.
+- **Account inattivi**: `last_seen_at` (throttle 24h) e `last_caregiver_access_at`
+  determinano l’attività; l’accesso del caregiver conta per l’owner. A 90 giorni sync e
+  notifiche si fermano, a 18 mesi parte il primo avviso, a 24 mesi l’account viene
+  cancellato. La policy è **disabilitata di default** (`INACTIVE_ACCOUNT_RETENTION_ENABLED`)
+  finché privacy/termini non sono approvati.
 
 ---
 
@@ -370,6 +375,7 @@ con `emailVerifiedAt IS NULL`; **nessun account verificato** viene mai eliminato
 | Sessioni                            | fino a scadenza (30gg) o revoca, poi rimosse dal job                  |
 | `audit_logs`                        | **12 mesi** (`AUDIT_LOG_RETENTION_DAYS`, default 365); `actor/target` → NULL se l'utente è cancellato |
 | `alert_logs`                        | **90 giorni** (`ALERT_LOG_RETENTION_DAYS`); solo esito tecnico, nessun valore glicemico |
+| Account verificati inattivi         | **90 giorni**: pausa sync/notifiche; **18 mesi**: avviso; **30 giorni prima di 24 mesi**: ultimo avviso; **24 mesi**: cancellazione (`INACTIVE_ACCOUNT_*`, disabilitata di default) |
 | Account mai verificati              | **7 giorni** (`UNVERIFIED_ACCOUNT_RETENTION_DAYS`, default)           |
 | Backup database                     | `BACKUP_RETENTION_DAYS` (default 30); dump `pg_dump` + gzip + **AES-256-GCM** (`.sql.gz.enc`) + checksum `.sha256` |
 | Inviti caregiver                    | scadenza a 7 giorni; revocabili in qualsiasi momento                  |
@@ -570,7 +576,9 @@ registrarlo nel registro dei trattamenti (§10). Localizzazione dei server: UE.
 
 - ~~Retention dell'email del caregiver invitato~~: **decisa a 7 giorni** se l'invito non
   viene accettato (allineata al TTL dei token di invito), come dichiarato nella Informativa.
-- Se e dopo quanto **cancellare gli account inattivi**.
+- ~~Se e dopo quanto **cancellare gli account inattivi**~~: **deciso** con pausa a 90
+  giorni, avviso a 18 mesi, ultimo avviso a 30 giorni dalla cancellazione e cancellazione a
+  24 mesi (`INACTIVE_ACCOUNT_*`, disabilitata di default fino alla revisione legale).
 - ~~Email di contatto privacy~~: **`ghibiri@gmail.com`**; risposta alle richieste entro 1 mese
   (prorogabile di 2 mesi in casi complessi), come dichiarato nella Informativa.
 
@@ -639,7 +647,8 @@ risolvere **prima** di dichiarare il servizio pronto per la produzione.
 - **`users.deleted_at`**: colonna **dormiente** (mai valorizzata). Va **rimossa** o le va
   attribuito un significato preciso, per evitare ambiguità nell'informativa.
 - **Retention dell'email del caregiver invitato** (terza persona, se l'invito non viene
-  accettato) e **account inattivi**: da decidere (§10.3).
+  accettato) e **account inattivi**: la prima è decisa (7 giorni); la seconda è implementata
+  con pausa a 90 giorni, avvisi a 18 mesi e cancellazione a 24 mesi (default disabilitato).
 
 ### 11.4 Comportamenti ancora da riverificare
 

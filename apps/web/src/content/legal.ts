@@ -30,7 +30,7 @@ export interface LegalContent {
 const it: LegalContent = {
   privacy: {
     title: 'Informativa sul trattamento dei dati personali',
-    updated: 'Ultimo aggiornamento: 8 dicembre 2026 (rev. 4)',
+    updated: 'Ultimo aggiornamento: 8 dicembre 2026 (rev. 5)',
     sections: [
       {
         title: '1. Titolare del trattamento',
@@ -38,7 +38,7 @@ const it: LegalContent = {
       },
       {
         title: '2. Categorie di dati trattati',
-        body: `Glicemate tratta le seguenti categorie di dati:\n\n• Dati di account: indirizzo email, nome utente, nome visualizzato, lingua e fuso orario. La password è conservata esclusivamente come impronta crittografica (hash Argon2id). Se richiedi il cambio email, il nuovo indirizzo resta in attesa di conferma e viene conservato come "pending" fino alla verifica.\n• Dati relativi alla salute (categoria particolare, art. 9 GDPR): valori glicemici in mg/dL importati dal provider dell'utente; dosi di insulina; carboidrati; note testuali; dati su sensori e penne di insulina (dispositivi) e relative scadenze.\n• Dati derivati e report: statistiche calcolate nel browser (media, tempo nel target, variabilità, GMI stimata, copertura del dato) e profilo medio; i file CSV/PDF sono generati su richiesta e non vengono conservati sui server.\n• Dati di connessione al provider glicemico: indirizzo del server e credenziali fornite dall'utente, conservate cifrate (AES-256-GCM).\n• Dati di sicurezza e tecnici: sessioni (indirizzo IP, user agent, date di accesso), log di audit delle operazioni sensibili e degli accessi caregiver, preferenze di notifica, storico degli avvisi (solo esito tecnico, senza valori glicemici), eventuale secondo fattore di autenticazione (2FA).\n• Dati per le notifiche: sottoscrizioni push del dispositivo (endpoint e chiavi di cifratura).\n• Dati di condivisione: indirizzo email del caregiver invitato e stato dell'invito.\n• Segnalazioni di sicurezza: nome ed email di contatto, categoria, descrizione, URL, passi di riproduzione, indirizzo IP e user agent, inviati volontariamente dal modulo /security/report. Non richiediamo dati sanitari.\n• Dati di utilizzo (statistiche): informazioni aggregate e anonime sulle visite (pagine viste, provenienza, tipo di dispositivo e browser) raccolte senza cookie e senza identificatori personali tramite il software di analisi self-hosted Umami, ospitato su infrastruttura del Titolare (analytics.ghibiri.it).\n\nNon sono trattati dati di profilazione pubblicitaria né dati non necessari alle finalità indicate.`,
+        body: `Glicemate tratta le seguenti categorie di dati:\n\n• Dati di account: indirizzo email, nome utente, nome visualizzato, lingua e fuso orario. La password è conservata esclusivamente come impronta crittografica (hash Argon2id). Se richiedi il cambio email, il nuovo indirizzo resta in attesa di conferma e viene conservato come "pending" fino alla verifica.\n• Dati relativi alla salute (categoria particolare, art. 9 GDPR): valori glicemici in mg/dL importati dal provider dell'utente; dosi di insulina; carboidrati; note testuali; dati su sensori e penne di insulina (dispositivi) e relative scadenze.\n• Dati derivati e report: statistiche calcolate nel browser (media, tempo nel target, variabilità, GMI stimata, copertura del dato) e profilo medio; i file CSV/PDF sono generati su richiesta e non vengono conservati sui server.\n• Dati di connessione al provider glicemico: indirizzo del server e credenziali fornite dall'utente, conservate cifrate (AES-256-GCM).\n• Dati di sicurezza e tecnici: sessioni (indirizzo IP, user agent, date di accesso), data dell'ultimo accesso e dell'ultimo accesso caregiver per la retention, log di audit delle operazioni sensibili e degli accessi caregiver, preferenze di notifica, storico degli avvisi (solo esito tecnico, senza valori glicemici), eventuale secondo fattore di autenticazione (2FA).\n• Dati per le notifiche: sottoscrizioni push del dispositivo (endpoint e chiavi di cifratura).\n• Dati di condivisione: indirizzo email del caregiver invitato e stato dell'invito.\n• Segnalazioni di sicurezza: nome ed email di contatto, categoria, descrizione, URL, passi di riproduzione, indirizzo IP e user agent, inviati volontariamente dal modulo /security/report. Non richiediamo dati sanitari.\n• Dati di utilizzo (statistiche): informazioni aggregate e anonime sulle visite (pagine viste, provenienza, tipo di dispositivo e browser) raccolte senza cookie e senza identificatori personali tramite il software di analisi self-hosted Umami, ospitato su infrastruttura del Titolare (analytics.ghibiri.it).\n\nNon sono trattati dati di profilazione pubblicitaria né dati non necessari alle finalità indicate.`,
       },
       {
         title: '3. Finalita\u2019 e base giuridica',
@@ -59,6 +59,7 @@ const it: LegalContent = {
       {
         title: '7. Periodo di conservazione',
         body: `I dati sono conservati per il tempo strettamente necessario alle finalità indicate:\n\n• Dati di account e dati sanitari: fino alla cancellazione dell'account. La cancellazione dell'account comporta l'eliminazione definitiva di tutti i dati collegati (letture, eventi, dispositivi, notifiche, condivisioni e consensi).\n• Sessioni: fino a scadenza (massimo 30 giorni) o revoca.
+• Account verificati inattivi: dopo 90 giorni senza accesso sospendiamo la sincronizzazione con il provider e le notifiche; a 18 mesi inviamo un primo avviso, circa 30 giorni prima dei 24 mesi un ultimo avviso e a 24 mesi cancelliamo l'account e i dati collegati. L'accesso del caregiver ai dati condivisi conta come attività; l'utente può esportare i dati o accedere per riattivare l'account.
 • Storico avvisi: 90 giorni, salvo cancellazione anticipata.\n• Token monouso (verifica email, reimpostazione password, inviti): fino a scadenza (24 ore, 60 minuti, 7 giorni) o al consumo.\n• Account mai verificati: eliminati trascorsi 7 giorni dalla registrazione.\n• Log di audit: 12 mesi.\n• Backup del database: conservati cifrati per 30 giorni. I backup sono istantanee: un dato cancellato può permanere nei backup fino a 30 giorni, trascorsi i quali viene eliminato con la rotazione automatica.\n• Email del caregiver invitato: fino all'accettazione dell'invito; se non accettato, l'invito e i dati correlati sono eliminati allo scadere (7 giorni).
 • Segnalazioni di sicurezza: 12 mesi dalla ricezione, salvo necessità di gestione della segnalazione.
 • Nuova email in attesa di verifica: fino alla conferma, alla sostituzione con una nuova richiesta o alla cancellazione dell'account.\n• Statistiche di utilizzo: conservate in forma aggregata e anonima sul server di analisi del Titolare; non sono associate a singoli utenti identificabili.\n• Report e file esportati: generati su richiesta nel browser; non sono conservati sui server oltre la sessione.`,
@@ -91,7 +92,7 @@ const it: LegalContent = {
   },
   terms: {
     title: 'Termini e condizioni di servizio',
-    updated: 'Ultimo aggiornamento: 7 dicembre 2026 (rev. 3)',
+    updated: 'Ultimo aggiornamento: 8 dicembre 2026 (rev. 4)',
     sections: [
       {
         title: '1. Oggetto e accettazione',
@@ -135,7 +136,7 @@ const it: LegalContent = {
       },
       {
         title: '11. Sospensione e cancellazione dell\u2019account',
-        body: `L'utente può cancellare il proprio account in qualsiasi momento dalle Impostazioni; la cancellazione è definitiva e comporta l'eliminazione di tutti i dati collegati. Il Titolare può sospendere o chiudere l'account in caso di violazione dei Termini.`,
+        body: `L'utente può cancellare il proprio account in qualsiasi momento dalle Impostazioni; la cancellazione è definitiva e comporta l'eliminazione di tutti i dati collegati. Il Titolare può sospendere o chiudere l'account in caso di violazione dei Termini. In caso di inattività prolungata si applica la policy dell'Informativa privacy: sospensione di sincronizzazione e notifiche dopo 90 giorni, avvisi a 18 mesi e cancellazione dopo 24 mesi.`,
       },
       {
         title: '12. Modifiche ai Termini',
@@ -156,7 +157,7 @@ const it: LegalContent = {
 const en: LegalContent = {
   privacy: {
     title: 'Privacy Policy',
-    updated: 'Last updated: 8 December 2026 (rev. 4)',
+    updated: 'Last updated: 8 December 2026 (rev. 5)',
     sections: [
       {
         title: '1. Data controller',
@@ -164,7 +165,7 @@ const en: LegalContent = {
       },
       {
         title: '2. Categories of data processed',
-        body: `Glicemate processes the following categories of data:\n\n• Account data: email address, username, display name, language and time zone. The password is stored only as a cryptographic fingerprint (Argon2id hash). If you request an email change, the new address stays pending until verification.\n• Health-related data (special category, Art. 9 GDPR): glucose values in mg/dL imported from the user's provider; insulin doses; carbohydrates; free-text notes; data on sensors and insulin pens (devices) and their expiry dates.\n• Derived data and reports: statistics calculated in the browser (average, time in range, variability, estimated GMI, data coverage) and average profile; CSV/PDF files are generated on request and are not stored on the servers.\n• Provider connection data: the provider server address and the credentials supplied by the user, stored encrypted (AES-256-GCM).\n• Security and technical data: sessions (IP address, user agent, access times), audit logs of sensitive operations and caregiver access, notification preferences, alert history (technical outcome only, no glucose values), optional two-factor authentication (2FA).\n• Notification data: device push subscriptions (endpoint and encryption keys).\n• Sharing data: the invited caregiver's email address and the invitation status.\n• Security reports: contact name and email, category, description, URL, reproduction steps, IP address and user agent, voluntarily submitted through /security/report. We do not ask for health data.\n• Usage data (statistics): aggregated and anonymous information about visits (pages viewed, referrer, device and browser type) collected without cookies and without personal identifiers through the self-hosted analytics software Umami, hosted on the controller's own infrastructure (analytics.ghibiri.it).\n\nNo advertising-profiling data is processed, nor any data unnecessary for the stated purposes.`,
+        body: `Glicemate processes the following categories of data:\n\n• Account data: email address, username, display name, language and time zone. The password is stored only as a cryptographic fingerprint (Argon2id hash). If you request an email change, the new address stays pending until verification.\n• Health-related data (special category, Art. 9 GDPR): glucose values in mg/dL imported from the user's provider; insulin doses; carbohydrates; free-text notes; data on sensors and insulin pens (devices) and their expiry dates.\n• Derived data and reports: statistics calculated in the browser (average, time in range, variability, estimated GMI, data coverage) and average profile; CSV/PDF files are generated on request and are not stored on the servers.\n• Provider connection data: the provider server address and the credentials supplied by the user, stored encrypted (AES-256-GCM).\n• Security and technical data: sessions (IP address, user agent, access times), last access and last caregiver access for retention, audit logs of sensitive operations and caregiver access, notification preferences, alert history (technical outcome only, no glucose values), optional two-factor authentication (2FA).\n• Notification data: device push subscriptions (endpoint and encryption keys).\n• Sharing data: the invited caregiver's email address and the invitation status.\n• Security reports: contact name and email, category, description, URL, reproduction steps, IP address and user agent, voluntarily submitted through /security/report. We do not ask for health data.\n• Usage data (statistics): aggregated and anonymous information about visits (pages viewed, referrer, device and browser type) collected without cookies and without personal identifiers through the self-hosted analytics software Umami, hosted on the controller's own infrastructure (analytics.ghibiri.it).\n\nNo advertising-profiling data is processed, nor any data unnecessary for the stated purposes.`,
       },
       {
         title: '3. Purposes and legal basis',
@@ -185,6 +186,7 @@ const en: LegalContent = {
       {
         title: '7. Retention',
         body: `Data is kept only for as long as necessary for the stated purposes:\n\n• Account data and health data: until the account is deleted. Deleting the account permanently removes all linked data (readings, events, devices, notifications, shares and consents).\n• Sessions: until expiry (maximum 30 days) or revocation.
+• Verified inactive accounts: after 90 days without access we pause provider sync and notifications; at 18 months we send a first notice, about 30 days before 24 months a final notice, and at 24 months we delete the account and related data. Caregiver access to shared data counts as activity; the user can export data or sign in to reactivate the account.
 • Alert history: 90 days, unless deleted earlier.\n• One-time tokens (email verification, password reset, invitations): until expiry (24 hours, 60 minutes, 7 days) or use.\n• Never-verified accounts: deleted 7 days after registration.\n• Audit logs: 12 months.\n• Database backups: kept encrypted for 30 days. Backups are snapshots: deleted data may remain in backups for up to 30 days, after which it is removed by automatic rotation.\n• Invited caregiver email: until the invitation is accepted; if not accepted, the invitation and related data are deleted on expiry (7 days).\n• Security reports: 12 months from receipt, unless needed to handle the report.
 • Pending new email: until confirmation, replacement by a new request, or account deletion.\n• Usage statistics: kept in aggregated and anonymous form on the controller's analytics server; they are not linked to identifiable individual users.\n• Reports and exported files: generated on request in the browser; they are not stored on the servers beyond the session.`,
       },
@@ -216,7 +218,7 @@ const en: LegalContent = {
   },
   terms: {
     title: 'Terms of Service',
-    updated: 'Last updated: 7 December 2026 (rev. 3)',
+    updated: 'Last updated: 8 December 2026 (rev. 4)',
     sections: [
       {
         title: '1. Subject and acceptance',
@@ -260,7 +262,7 @@ const en: LegalContent = {
       },
       {
         title: '11. Suspension and account deletion',
-        body: `You may delete your account at any time from Settings; deletion is permanent and removes all linked data. The controller may suspend or close the account in case of breach of the Terms.`,
+        body: `You may delete your account at any time from Settings; deletion is permanent and removes all linked data. The controller may suspend or close the account in case of breach of the Terms. Prolonged inactivity is governed by the Privacy Policy: sync and notifications are paused after 90 days, notices are sent at 18 months, and the account is deleted after 24 months.`,
       },
       {
         title: '12. Changes to the Terms',

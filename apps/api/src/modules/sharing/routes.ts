@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { logAudit } from '../../lib/audit.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
+import { touchUserActivity } from '../auth/activity.js';
 import { acceptInviteSchema, inviteCaregiverSchema, invitePreviewQuerySchema } from './schemas.js';
 import {
   acceptInvite,
@@ -124,6 +125,9 @@ export async function sharingRoutes(app: FastifyInstance): Promise<void> {
     const { ownerId } = request.params as { ownerId: string };
     const allowed = await hasCaregiverAccess(caregiverId, ownerId);
     if (!allowed) throw new AppError(ErrorCode.FORBIDDEN);
+    // L'accesso del caregiver è attività reale per l'owner: evita che un
+    // account seguito attivamente venga considerato abbandonato.
+    await touchUserActivity(ownerId, { caregiver: true });
     await logAudit({
       actorUserId: caregiverId,
       targetUserId: ownerId,

@@ -1,4 +1,4 @@
-import { desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, or } from 'drizzle-orm';
 import { db } from '../../db/index.js';
 import {
   glucoseReadings,
@@ -43,9 +43,12 @@ export function startGlucoseAlertScheduler(
         .from(userSettings)
         .innerJoin(users, eq(users.id, userSettings.userId))
         .where(
-          or(
-            eq(userSettings.pushEnabled, true),
-            eq(userSettings.emailAlertsEnabled, true),
+          and(
+            or(
+              eq(userSettings.pushEnabled, true),
+              eq(userSettings.emailAlertsEnabled, true),
+            ),
+            isNull(users.inactivityPausedAt),
           ),
         );
 

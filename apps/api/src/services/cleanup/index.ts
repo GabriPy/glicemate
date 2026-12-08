@@ -11,6 +11,7 @@ import {
   users,
 } from '../../db/schema/index.js';
 import { config } from '../../config/index.js';
+import { runInactivityRetention, type InactivityRetentionResult } from '../retention/index.js';
 
 /**
  * Job periodico di pulizia. Tutte le operazioni sono idempotenti: rieseguirle
@@ -26,6 +27,7 @@ export interface CleanupResult {
   alertLogs: number;
   caregiverInvites: number;
   securityReports: number;
+  inactivity: InactivityRetentionResult;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -162,6 +164,7 @@ export async function runCleanupOnce(
       config.SECURITY_REPORT_RETENTION_DAYS,
       now,
     ),
+    inactivity: await runInactivityRetention(now),
   };
 
   // Solo conteggi: nessun dato sanitario, nessun segreto, nessuna email.
@@ -169,7 +172,9 @@ export async function runCleanupOnce(
     `[cleanup] sessioni=${result.sessions} token_email=${result.emailTokens} ` +
       `token_reset=${result.resetTokens} account_non_verificati=${result.unverifiedAccounts} ` +
       `audit_log=${result.auditLogs} alert_log=${result.alertLogs} ` +
-      `inviti_caregiver=${result.caregiverInvites} security_report=${result.securityReports}`,
+      `inviti_caregiver=${result.caregiverInvites} security_report=${result.securityReports} ` +
+      `inattivi_pausati=${result.inactivity.paused} inattivi_avvisati=${result.inactivity.warned} ` +
+      `inattivi_ultimo_avviso=${result.inactivity.finalWarned} inattivi_cancellati=${result.inactivity.deleted}`,
   );
 
   return result;

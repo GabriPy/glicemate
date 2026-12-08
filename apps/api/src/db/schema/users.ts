@@ -49,6 +49,18 @@ export const users = pgTable(
     // Consenso a eta' minima (dichiarazione utente).
     ageConfirmed: boolean('age_confirmed').notNull().default(false),
 
+    // Attività e retention per account inattivi.
+    // lastSeenAt è aggiornato al login e, al massimo una volta al giorno,
+    // durante l'uso autenticato. lastCaregiverAccessAt conta l'accesso di un
+    // caregiver ai dati dell'owner.
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
+    lastCaregiverAccessAt: timestamp('last_caregiver_access_at', { withTimezone: true }),
+    inactivityPausedAt: timestamp('inactivity_paused_at', { withTimezone: true }),
+    inactivityWarnedAt: timestamp('inactivity_warned_at', { withTimezone: true }),
+    inactivityFinalWarnedAt: timestamp('inactivity_final_warned_at', {
+      withTimezone: true,
+    }),
+
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -62,6 +74,7 @@ export const users = pgTable(
     emailUnique: uniqueIndex('users_email_unique').on(table.email),
     usernameUnique: uniqueIndex('users_username_unique').on(table.username),
     createdIdx: index('users_created_idx').on(table.createdAt),
+    lastSeenIdx: index('users_last_seen_idx').on(table.lastSeenAt),
   }),
 );
 

@@ -1,6 +1,6 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../../db/index.js';
-import { glurooAccounts, glucoseReadings } from '../../db/schema/index.js';
+import { glurooAccounts, glucoseReadings, users } from '../../db/schema/index.js';
 import { decryptString, encryptString } from '../../lib/crypto.js';
 import { AppError, ErrorCode } from '../../lib/errors.js';
 import { config } from '../../config/index.js';
@@ -114,7 +114,13 @@ export function startGlurooSyncScheduler(
       const accounts = await db
         .select({ userId: glurooAccounts.userId })
         .from(glurooAccounts)
-        .where(eq(glurooAccounts.enabled, true));
+        .innerJoin(users, eq(users.id, glurooAccounts.userId))
+        .where(
+          and(
+            eq(glurooAccounts.enabled, true),
+            isNull(users.inactivityPausedAt),
+          ),
+        );
 
       for (const { userId } of accounts) {
         try {

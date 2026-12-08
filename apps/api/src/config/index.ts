@@ -68,6 +68,21 @@ const envSchema = z.object({
   ALERT_LOG_RETENTION_DAYS: z.coerce.number().int().positive().default(90),
   // Account registrati ma mai verificati: eliminati dopo N giorni.
   UNVERIFIED_ACCOUNT_RETENTION_DAYS: z.coerce.number().int().positive().default(7),
+
+  // Retention degli account verificati inattivi. Disabilitata di default:
+  // va attivata solo dopo approvazione di privacy/termini.
+  INACTIVE_ACCOUNT_RETENTION_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  INACTIVE_ACCOUNT_PAUSE_DAYS: z.coerce.number().int().positive().default(90),
+  INACTIVE_ACCOUNT_WARNING_DAYS: z.coerce.number().int().positive().default(548),
+  INACTIVE_ACCOUNT_DELETION_DAYS: z.coerce.number().int().positive().default(730),
+  INACTIVE_ACCOUNT_FINAL_WARNING_DAYS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(30),
 });
 
 export type AppConfig = z.infer<typeof envSchema> & {

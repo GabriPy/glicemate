@@ -400,6 +400,10 @@ async function loadPublicUser(userId: string): Promise<AuthenticatedUser> {
       timezone: users.timezone,
       emailVerifiedAt: users.emailVerifiedAt,
       totpEnabled: users.totpEnabled,
+      lastSeenAt: users.lastSeenAt,
+      inactivityPausedAt: users.inactivityPausedAt,
+      inactivityWarnedAt: users.inactivityWarnedAt,
+      inactivityFinalWarnedAt: users.inactivityFinalWarnedAt,
     })
     .from(users)
     .where(eq(users.id, userId))
